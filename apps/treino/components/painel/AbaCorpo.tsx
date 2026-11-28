@@ -1,24 +1,23 @@
 import { LinhaSerie } from "@/components/painel/graficos/LinhaSerie";
 import type { Intervalo, MedicaoCorpo } from "@/lib/painel/intervalos";
 import { Cartao } from "./Cartao";
+import { serie } from "./serie";
 
 const fmt = (v: number | null, un = "", sinal = false) =>
   v === null ? "—" : `${sinal && v > 0 ? "+" : ""}${v.toLocaleString("pt-BR")}${un ? ` ${un}` : ""}`;
 
 export function AbaCorpo({ corpo, intervalos }: { corpo: MedicaoCorpo[]; intervalos: Intervalo[] }) {
-  const serie = (f: (m: MedicaoCorpo) => number | null) => corpo.flatMap((m) => (f(m) === null ? [] : [{ data: m.data, valor: f(m) as number }]));
-
   return (
     <div className="space-y-4">
       <div className="grid gap-4 md:grid-cols-3">
         <Cartao titulo="Peso">
-          <LinhaSerie pontos={serie((m) => m.pesoKg)} rotulo="Peso" unidade="kg" altura={170} />
+          <LinhaSerie pontos={serie(corpo, (m) => m.pesoKg)} rotulo="Peso" unidade="kg" altura={170} />
         </Cartao>
         <Cartao titulo="Gordura corporal">
-          <LinhaSerie pontos={serie((m) => m.gorduraPct)} rotulo="Gordura" unidade="%" cor="danger" altura={170} />
+          <LinhaSerie pontos={serie(corpo, (m) => m.gorduraPct)} rotulo="Gordura" unidade="%" cor="danger" altura={170} />
         </Cartao>
         <Cartao titulo="Massa magra">
-          <LinhaSerie pontos={serie((m) => m.massaMagraKg)} rotulo="Massa magra" unidade="kg" cor="accent" altura={170} />
+          <LinhaSerie pontos={serie(corpo, (m) => m.massaMagraKg)} rotulo="Massa magra" unidade="kg" cor="accent" altura={170} />
         </Cartao>
       </div>
       <Cartao titulo="O que aconteceu entre cada medição" sub="Treino e recuperação média em cada intervalo, ao lado da variação do corpo">

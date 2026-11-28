@@ -3,7 +3,10 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { getDataInicio, getSessaoEscolhida, migrarParaMeso1, seriesDoExercicioNaData, setSessaoEscolhida, ultimaExecucao } from "@/lib/storage";
 import { recordesPessoais } from "@/lib/relatorio";
-import { addDiasISO, getStatusAderencia, getStatusPrograma, sessaoSugerida as calcularSessaoSugerida, toISODate } from "@/lib/program";
+import { addDiasISO, getStatusAderencia, getStatusPrograma, sessaoSugerida as calcularSessaoSugerida } from "@/lib/program";
+import { toISODate } from "@/lib/datas";
+import { REDUCAO_DELOAD } from "@/lib/progressao";
+import { sessaoEfetiva as calcularSessaoEfetiva } from "@/lib/sessaoDoDia";
 import { getSessaoCompleta, SESSAO_LABEL, SESSAO_NOME } from "@/lib/exercicios";
 import { calcularStreak, gerarInsightHoje, gerarInsightProximo } from "@/lib/motivacao";
 import { ExercicioCard } from "@/components/ExercicioCard";
@@ -18,12 +21,14 @@ import { AlertTriangle, CalendarClock, Coffee, CheckCircle2 } from "lucide-react
 import { ICON } from "@/lib/icones";
 import { cn } from "@/lib/cn";
 import { useDadosAtualizados } from "@/hooks/useDadosAtualizados";
+import { PREF_UI, usePrefLocal } from "@/hooks/usePrefLocal";
 import { AiCoachModal } from "@/components/ai/AiCoachModal";
 import { DetalhesDoDia } from "@/components/DetalhesDoDia";
 import { GarminCard, type GarminBiometria } from "@/components/GarminCard";
 import { ProntidaoBanner } from "@/components/ProntidaoBanner";
 import { avaliarProntidao, diasDaJanela, type AvaliacaoVfc } from "@/lib/prontidao";
 import { contextoIntegrado } from "@/lib/ai/contextoIntegrado";
+import { biometriaParaContexto, contextoBaseDe } from "@/lib/ai/contextoBase";
 import type { ContextoTreinoIA, GarminJanela } from "@/lib/ai/prompts";
 
 
@@ -46,24 +51,8 @@ export default function HojePage() {
 
   const hojeISO = toISODate(hoje);
   // Preferência só deste aparelho (não entra no backup): "ignorar o ajuste de recuperação hoje".
-  const [ignorarProntidao, setIgnorarProntidao] = useState(false);
-  useEffect(() => {
-    try {
-      setIgnorarProntidao(localStorage.getItem(`biofit-ui:prontidao-ignorada:${hojeISO}`) === "1");
-    } catch {
-      // armazenamento indisponível: o ajuste fica ligado
-    }
-  }, [hojeISO]);
-  function alternarProntidao() {
-    const novo = !ignorarProntidao;
-    setIgnorarProntidao(novo);
-    try {
-      if (novo) localStorage.setItem(`biofit-ui:prontidao-ignorada:${hojeISO}`, "1");
-      else localStorage.removeItem(`biofit-ui:prontidao-ignorada:${hojeISO}`);
-    } catch {
-      // idem
-    }
-  }
+  const [ignorarProntidao, definirIgnorarProntidao] = usePrefLocal(PREF_UI.prontidaoIgnorada(hojeISO));
+  const alternarProntidao = () => definirIgnorarProntidao(!ignorarProntidao);
   // Sobe quando o sync traz algo gravado fora deste aparelho (ex.: pelo MCP): remonta os
   // cards que leem o storage no mount.
   const versaoDados = useDadosAtualizados();
@@ -84,17 +73,15 @@ export default function HojePage() {
       })
       .catch(() => {})
       .finally(() => setGarminCarregando(false));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [hojeISO]);
 
   useEffect(() => {
     setDataInicioState(getDataInicio() ?? hojeISO);
     setEscolha(getSessaoEscolhida(hojeISO));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [versaoDados]);
+  }, [hojeISO, versaoDados]);
 
   const sessaoSugerida = pronto ? calcularSessaoSugerida(dataInicio, hojeISO) : "A";
-  const sessaoEfetiva = escolha === "DESCANSO" ? null : (escolha ?? sessaoSugerida);
+  const sessaoEfetiva = pronto ? calcularSessaoEfetiva(dataInicio, hojeISO, escolha) : null;
   const status = pronto ? getStatusPrograma(dataInicio, hojeISO, sessaoEfetiva) : null;
   const aderencia = pronto ? getStatusAderencia(dataInicio, hojeISO) : null;
   const mesoAtual = status?.meso;
@@ -133,8 +120,7 @@ export default function HojePage() {
       });
       return proximo ? proximo.id : null;
     });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sessaoEfetiva, progressoPorExercicio]);
+  }, [exercicios, progressoPorExercicio]);
 
   const handleToggleExercicio = useCallback((id: string) => {
     setExercicioAbertoId((atual) => (atual === id ? null : id));
@@ -159,13 +145,7 @@ export default function HojePage() {
   }, [exercicioAbertoId, exercicios]);
 
   const contextoCoach: ContextoTreinoIA | null = status ? {
-    sessao: sessaoEfetiva,
-    sessaoNome: sessaoEfetiva ? SESSAO_NOME[sessaoEfetiva] : undefined,
-    statusPrograma: {
-      meso: status.meso,
-      rodada: status.rodada,
-      isDeload: status.isDeload,
-    },
+    ...contextoBaseDe(sessaoEfetiva, status),
     exercicioAtual: coachExercicio ? {
       id: coachExercicio.id,
       nome: coachExercicio.nome,
@@ -180,12 +160,7 @@ export default function HojePage() {
     seriesHoje: coachExercicio ? seriesDoExercicioNaData(coachExercicio.id, hojeISO) : undefined,
     historicoUltimaSessao: coachExercicio ? ultimaExecucao(coachExercicio.id, hojeISO) : undefined,
     recorde1RM: coachExercicio ? recordesPessoais(coachExercicio.id, hojeISO).melhor1RM?.kg ?? null : null,
-    biometriaGarmin: garminBiometria ? {
-      bodyBattery: garminBiometria.bodyBattery ?? undefined,
-      sonoHoras: garminBiometria.sonoHoras ?? undefined,
-      stress: garminBiometria.stress ?? undefined,
-      hrvStatus: garminBiometria.hrvStatus ?? undefined,
-    } : null,
+    biometriaGarmin: garminBiometria ? biometriaParaContexto(garminBiometria) : null,
     streakDias: calcularStreak(hojeISO),
     ...(coachAberto ? contextoIntegrado(garminJanela) : {}),
   } : null;
@@ -283,7 +258,7 @@ export default function HojePage() {
       {status?.isDeload && sessaoEfetiva && (
         <p className="mb-3 flex items-center gap-2 rounded-xl border border-danger/30 bg-danger-soft px-3 py-2.5 text-xs font-semibold text-danger">
           <AlertTriangle aria-hidden="true" size={ICON.sm} className="shrink-0" />
-          Deload: metade das séries, carga −10%, longe da falha
+          Deload: metade das séries, carga −{Math.round(REDUCAO_DELOAD * 100)}%, longe da falha
         </p>
       )}
 
@@ -311,7 +286,7 @@ export default function HojePage() {
               const feito = Boolean(p && p.total > 0 && p.feitas >= p.total);
               const aberto = exercicioAbertoId === ex.id;
               return (
-                <li key={`${ex.id}:${versaoDados}`} className="relative flex gap-3 pb-2.5">
+                <li key={ex.id} className="relative flex gap-3 pb-2.5">
                   <span
                     aria-hidden="true"
                     className={cn(

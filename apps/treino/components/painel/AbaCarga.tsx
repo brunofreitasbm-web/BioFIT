@@ -1,38 +1,50 @@
+import { useMemo } from "react";
 import { LinhaSerie } from "@/components/painel/graficos/LinhaSerie";
 import { BarrasEmpilhadas } from "@/components/painel/graficos/BarrasEmpilhadas";
-import { resumoCarga } from "@/lib/painel/carga";
-import { ehNum, diaDaSemana, somarDiasIso } from "@/lib/painel/estatistica";
+import { somaDias } from "@/lib/datas";
+import { ehNum } from "@/lib/numeros";
+import { ACWR_ALTA_MAX, ACWR_IDEAL_MAX, ACWR_IDEAL_MIN, resumoCarga } from "@/lib/painel/carga";
+import { diaDaSemana } from "@/lib/painel/estatistica";
 import type { DadosPainel } from "@/lib/painel/dados";
 import { Cartao, Metrica } from "./Cartao";
+import { serie } from "./serie";
 
 const ZONA_TEXTO = { baixa: "abaixo do ideal (destreino)", ideal: "na faixa ideal", alta: "alta", "muito-alta": "muito alta (risco de sobrecarga)" } as const;
+const CLASSES_ZONA = ["fill-base-500", "fill-accent/50", "fill-accent", "fill-brand", "fill-danger"];
+const fmtLimite = (n: number) => String(n).replace(".", ",");
 
 // Segunda-feira da semana de `iso`.
 function segunda(iso: string): string {
   const dow = diaDaSemana(iso);
-  return somarDiasIso(iso, -((dow + 6) % 7));
+  return somaDias(iso, -((dow + 6) % 7));
 }
 
 export function AbaCarga({ d }: { d: DadosPainel }) {
   const r = d.resumo;
-  const acwr = d.carga.flatMap((c) => {
-    const x = resumoCarga(d.carga, c.data);
-    return x && ehNum(x.acwr) && x.confiavel ? [{ data: c.data, valor: x.acwr }] : [];
-  });
+  const acwr = useMemo(
+    () =>
+      d.carga.flatMap((c) => {
+        const x = resumoCarga(d.carga, c.data);
+        return x && ehNum(x.acwr) && x.confiavel ? [{ data: c.data, valor: x.acwr }] : [];
+      }),
+    [d.carga],
+  );
   const ultimos28 = d.carga.slice(-28);
 
-  const semanas = new Map<string, number[]>();
-  for (const t of d.painel.treinos) {
-    if (!t.zonasFcS) continue;
-    const k = segunda(t.data);
-    const z = semanas.get(k) ?? [0, 0, 0, 0, 0];
-    t.zonasFcS.forEach((s, i) => (z[i] += s / 60));
-    semanas.set(k, z);
-  }
-  const CLASSES = ["fill-base-500", "fill-accent/50", "fill-accent", "fill-brand", "fill-danger"];
+  const semanas = useMemo(() => {
+    const porSemana = new Map<string, number[]>();
+    for (const t of d.painel.treinos) {
+      if (!t.zonasFcS) continue;
+      const k = segunda(t.data);
+      const z = porSemana.get(k) ?? [0, 0, 0, 0, 0];
+      t.zonasFcS.forEach((s, i) => (z[i] += s / 60));
+      porSemana.set(k, z);
+    }
+    return porSemana;
+  }, [d.painel.treinos]);
 
-  const garminAguda = d.painel.dias.flatMap((x) => (ehNum(x.cargaAguda) ? [{ data: x.data, valor: x.cargaAguda }] : []));
-  const garminCronica = d.painel.dias.flatMap((x) => (ehNum(x.cargaCronica) ? [{ data: x.data, valor: x.cargaCronica }] : []));
+  const garminAguda = serie(d.painel.dias, (x) => x.cargaAguda);
+  const garminCronica = serie(d.painel.dias, (x) => x.cargaCronica);
 
   return (
     <div className="space-y-4">
@@ -48,8 +60,8 @@ export function AbaCarga({ d }: { d: DadosPainel }) {
         </p>
       )}
       <div className="grid gap-4 md:grid-cols-2">
-        <Cartao titulo="ACWR (aguda ÷ crônica)" sub="Faixa verde 0,8–1,3 = progressão segura">
-          <LinhaSerie pontos={acwr} rotulo="ACWR" unidade="" faixaIdeal={{ de: 0.8, ate: 1.3 }} linhaRef={[{ valor: 1.5, rotulo: "risco" }]} />
+        <Cartao titulo="ACWR (aguda ÷ crônica)" sub={`Faixa verde ${fmtLimite(ACWR_IDEAL_MIN)}–${fmtLimite(ACWR_IDEAL_MAX)} = progressão segura`}>
+          <LinhaSerie pontos={acwr} rotulo="ACWR" unidade="" faixaIdeal={{ de: ACWR_IDEAL_MIN, ate: ACWR_IDEAL_MAX }} linhaRef={[{ valor: ACWR_ALTA_MAX, rotulo: "risco" }]} />
         </Cartao>
         <Cartao titulo="Carga diária" sub="TRIMP do relógio + séries de força × 3 (últimos 28 dias)">
           <BarrasEmpilhadas
@@ -71,7 +83,7 @@ export function AbaCarga({ d }: { d: DadosPainel }) {
             ehData
             barras={[...semanas.entries()]
               .sort(([a], [b]) => a.localeCompare(b))
-              .map(([chave, z]) => ({ chave, segmentos: z.map((v, i) => ({ rotulo: `Z${i + 1}`, valor: Math.round(v), classe: CLASSES[i] })) }))}
+              .map(([chave, z]) => ({ chave, segmentos: z.map((v, i) => ({ rotulo: `Z${i + 1}`, valor: Math.round(v), classe: CLASSES_ZONA[i] })) }))}
           />
         </Cartao>
         <Cartao titulo="Carga calculada pela Garmin" sub="Aguda (7 d) e crônica (28 d) do relógio, para comparar com a sua">

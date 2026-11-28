@@ -7,7 +7,6 @@ import { EstadoVazio } from "@/components/EstadoVazio";
 import { GraficoTempo } from "@/components/GraficoTempo";
 import { RelatorioTabs } from "@/components/RelatorioTabs";
 import { useDadosAtualizados } from "@/hooks/useDadosAtualizados";
-import { cn } from "@/lib/cn";
 import { ICON } from "@/lib/icones";
 import {
   analisarPostura,
@@ -69,7 +68,7 @@ export default function PosturaPage() {
       <header className="mb-2 space-y-2">
         <h1 className="text-xl font-semibold text-ink">Postura</h1>
         <p className="text-sm text-ink-muted">Cifose, cabeça e alinhamento medidos por foto, sessão a sessão</p>
-        <RelatorioTabs ativa="/relatorio/postura" />
+        <RelatorioTabs />
       </header>
 
       <Link

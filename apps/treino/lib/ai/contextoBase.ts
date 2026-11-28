@@ -1,7 +1,8 @@
 import { SESSAO_NOME } from "../exercicios";
-import { getStatusPrograma } from "../program";
+import { getStatusPrograma, type StatusPrograma } from "../program";
 import { sessaoEfetiva } from "../sessaoDoDia";
 import { getDataInicio, getSessaoEscolhida } from "../storage";
+import type { SessaoTreino } from "../tipos";
 import type { ContextoTreinoIA } from "./prompts";
 
 interface BiometriaGarminBruta {
@@ -20,14 +21,18 @@ export function biometriaParaContexto(b: BiometriaGarminBruta): NonNullable<Cont
   };
 }
 
-/** Sessão do dia e posição no programa, lidos do storage local. */
-export function montarContextoBase(hojeISO: string): ContextoTreinoIA {
-  const dataInicio = getDataInicio() ?? hojeISO;
-  const sessao = sessaoEfetiva(dataInicio, hojeISO, getSessaoEscolhida(hojeISO));
-  const { meso, rodada, isDeload } = getStatusPrograma(dataInicio, hojeISO, sessao);
+/** Sessão do dia e posição no programa. */
+export function contextoBaseDe(sessao: SessaoTreino | null, status: Pick<StatusPrograma, "meso" | "rodada" | "isDeload">): ContextoTreinoIA {
   return {
     sessao,
     sessaoNome: sessao ? SESSAO_NOME[sessao] : "Descanso",
-    statusPrograma: { meso, rodada, isDeload },
+    statusPrograma: { meso: status.meso, rodada: status.rodada, isDeload: status.isDeload },
   };
+}
+
+/** O mesmo, lendo início do programa e escolha do dia do storage local. */
+export function montarContextoBase(hojeISO: string): ContextoTreinoIA {
+  const dataInicio = getDataInicio() ?? hojeISO;
+  const sessao = sessaoEfetiva(dataInicio, hojeISO, getSessaoEscolhida(hojeISO));
+  return contextoBaseDe(sessao, getStatusPrograma(dataInicio, hojeISO, sessao));
 }

@@ -8,7 +8,7 @@ import { AbaHoje } from "@/components/painel/AbaHoje";
 import { AbaRecuperacao } from "@/components/painel/AbaRecuperacao";
 import { AbaRoadmap } from "@/components/painel/AbaRoadmap";
 import { cn } from "@/lib/cn";
-import { somarDiasIso } from "@/lib/painel/estatistica";
+import { somaDias } from "@/lib/datas";
 import { cruzarIntervalos, type MedicaoCorpo } from "@/lib/painel/intervalos";
 import { montarDadosPainel } from "@/lib/painel/dados";
 import type { DiaForca, PainelGarmin } from "@/lib/painel/tipos";
@@ -59,7 +59,7 @@ export default function Painel() {
   // O período só afeta séries longas; prontidão e carga sempre usam o histórico todo.
   const diasVisiveis = useMemo(() => {
     if (!dados) return [];
-    const corte = somarDiasIso(dados.hoje, -(periodo - 1));
+    const corte = somaDias(dados.hoje, -(periodo - 1));
     return dados.painel.dias.filter((d) => d.data >= corte);
   }, [dados, periodo]);
 

@@ -18,3 +18,6 @@ export const formatarKg = (kg: number): string => numeroBR(kg);
 
 /** Variação com sinal explícito para positivos: "+1,2", "-0,4", "—" quando ausente. */
 export const sinal = (n: number | null | undefined): string => (n == null ? "—" : `${n > 0 ? "+" : ""}${fmt(n)}`);
+
+/** Carga como o usuário digita: "42,5". */
+export const kgComVirgula = (kg: number): string => String(kg).replace(".", ",");

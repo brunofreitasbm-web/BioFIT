@@ -1,4 +1,7 @@
+"use client";
+
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 
 const ABAS = [
   { href: "/relatorio", label: "Visão Geral" },
@@ -9,7 +12,8 @@ const ABAS = [
 ] as const;
 
 // Alternador entre as sub-páginas do Relatório.
-export function RelatorioTabs({ ativa }: { ativa: (typeof ABAS)[number]["href"] }) {
+export function RelatorioTabs() {
+  const ativa = usePathname();
   return (
     <div className="flex gap-1.5 vidro-barra rounded-full border p-1 text-sm font-medium">
       {ABAS.map((aba) =>

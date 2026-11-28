@@ -4,6 +4,8 @@ import { useState } from "react";
 import { AlertTriangle, ChevronDown } from "lucide-react";
 import { ICON } from "@/lib/icones";
 import { cn } from "@/lib/cn";
+import { Chip } from "@/components/ui/Chip";
+import { escolhaEfetiva } from "@/lib/sessaoDoDia";
 import { statusDescansoPorSessao } from "@/lib/descanso";
 import { SESSOES, SESSAO_NOME } from "@/lib/exercicios";
 import type { EscolhaDoDia, SessaoTreino } from "@/lib/tipos";
@@ -21,7 +23,7 @@ export function SeletorSessao({
   valorAtual: EscolhaDoDia | null;
   onEscolher: (valor: EscolhaDoDia) => void;
 }) {
-  const efetivo: EscolhaDoDia = valorAtual ?? sessaoSugerida;
+  const efetivo = escolhaEfetiva(valorAtual, sessaoSugerida);
   const [aberto, setAberto] = useState(false);
 
   return (
@@ -46,18 +48,7 @@ export function SeletorSessao({
           const algumEmRecuperacao = status.some((s) => s.emRecuperacao);
           const selecionado = efetivo === op.tipo;
           return (
-            <button
-              key={op.tipo}
-              type="button"
-              aria-pressed={selecionado}
-              onClick={() => onEscolher(op.tipo)}
-              className={cn(
-                "toque flex min-h-11 items-center gap-1.5 rounded-full border px-4 text-sm font-semibold",
-                selecionado
-                  ? "border-brand bg-brand text-on-solid shadow-sm"
-                  : "border-line bg-base-800 text-ink-muted hover:border-brand/40 hover:text-ink",
-              )}
-            >
+            <Chip key={op.tipo} variante="sessao" ativo={selecionado} onClick={() => onEscolher(op.tipo)}>
               {op.label}
               {algumEmRecuperacao && (
                 <AlertTriangle
@@ -69,22 +60,12 @@ export function SeletorSessao({
               {op.tipo === sessaoSugerida && !selecionado && (
                 <span className="rounded-full bg-brand-soft px-1.5 py-0.5 text-[11px] font-semibold text-brand">próximo</span>
               )}
-            </button>
+            </Chip>
           );
         })}
-        <button
-          type="button"
-          aria-pressed={efetivo === "DESCANSO"}
-          onClick={() => onEscolher("DESCANSO")}
-          className={cn(
-            "toque min-h-11 rounded-full border px-4 text-sm font-semibold",
-            efetivo === "DESCANSO"
-              ? "border-brand bg-brand text-on-solid shadow-sm"
-              : "border-line bg-base-800 text-ink-muted hover:border-brand/40 hover:text-ink",
-          )}
-        >
+        <Chip variante="sessao" ativo={efetivo === "DESCANSO"} onClick={() => onEscolher("DESCANSO")}>
           Descanso
-        </button>
+        </Chip>
       </div>
 
       {efetivo !== "DESCANSO" &&

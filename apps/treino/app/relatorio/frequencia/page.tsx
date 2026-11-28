@@ -13,6 +13,7 @@ import { corCalor } from "@/lib/cor";
 import { SESSAO_NOME } from "@/lib/exercicios";
 import { RelatorioTabs } from "@/components/RelatorioTabs";
 import { HeatmapAnual } from "@/components/HeatmapAnual";
+import { useDadosAtualizados } from "@/hooks/useDadosAtualizados";
 import { SeletorPeriodo, type Periodo } from "@/components/SeletorPeriodo";
 import { formatarDataBR } from "@/lib/format";
 import { Card } from "@/components/ui/Card";
@@ -25,11 +26,12 @@ export default function FrequenciaPage() {
   const [periodo, setPeriodo] = useState<Periodo>(30);
   const [porSessao, setPorSessao] = useState<FrequenciaSessao[]>([]);
   const [porGrupo, setPorGrupo] = useState<FrequenciaGrupo[]>([]);
+  const versaoDados = useDadosAtualizados();
 
   useEffect(() => {
     setPorSessao(calcularFrequenciaPorSessao(periodo));
     setPorGrupo(calcularFrequenciaPorGrupo(periodo));
-  }, [periodo]);
+  }, [periodo, versaoDados]);
 
   const maxDias = Math.max(1, ...porGrupo.map((g) => g.diasTreinados));
   const totalSessoes = porSessao.reduce((sum, s) => sum + s.sessoesConcluidas, 0);
@@ -39,7 +41,7 @@ export default function FrequenciaPage() {
       <header className="mb-2 space-y-2">
         <h1 className="text-xl font-semibold text-ink">Frequência de Treinos</h1>
         <p className="text-sm text-ink-muted">Quais treinos e grupos musculares você tem feito com mais regularidade</p>
-        <RelatorioTabs ativa="/relatorio/frequencia" />
+        <RelatorioTabs />
       </header>
 
       {/* Últimos 12 meses — independe do seletor de período abaixo */}

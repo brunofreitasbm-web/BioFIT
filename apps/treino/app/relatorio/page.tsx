@@ -132,7 +132,7 @@ export default function RelatorioPage() {
     <div className="p-4 space-y-6">
       <header className="mb-2 space-y-2">
         <h1 className="text-3xl font-extrabold uppercase leading-none text-ink">Relatório</h1>
-        <RelatorioTabs ativa="/relatorio" />
+        <RelatorioTabs />
       </header>
 
       {mapaMeso && <MapaMeso status={mapaMeso.status} dias={mapaMeso.dias} />}

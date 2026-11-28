@@ -1,16 +1,16 @@
 import { cn } from "@/lib/cn";
+import { Card } from "@/components/ui/Card";
 import { RODADA_DELOAD, SESSOES_POR_RODADA, type StatusPrograma } from "@/lib/program";
 import { SESSOES } from "@/lib/exercicios";
 import { labelRodada } from "@/lib/motivacao";
-import { celulasDoMeso } from "@/lib/mapaMeso";
+import { gradeDoMeso } from "@/components/ui/gradeMeso";
 
 // Mapa do meso: cada quadrado é uma sessão (linhas = rodadas, colunas = A–E); o número é o dia
 // do mês em que foi feita. Ocupa a Visão Geral do Relatório.
 export function MapaMeso({ status, dias }: { status: StatusPrograma; dias: string[] }) {
-  const concluidasNoMeso = (status.rodada - 1) * SESSOES_POR_RODADA + status.concluidasNaRodada;
-  const grade = celulasDoMeso(concluidasNoMeso, dias);
+  const grade = gradeDoMeso(status, dias);
   return (
-    <section aria-label={`Mapa do meso ${status.meso}`} className="rounded-xl border vidro p-4 shadow-sm">
+    <Card as="section" aria-label={`Mapa do meso ${status.meso}`}>
       <div className="mb-3 flex items-baseline justify-between">
         <h2 className="text-base font-semibold text-ink">Mapa do meso {status.meso}</h2>
         <span className="text-xs text-ink-muted">{labelRodada(status)}</span>
@@ -58,6 +58,6 @@ export function MapaMeso({ status, dias }: { status: StatusPrograma; dias: strin
           <span aria-hidden="true" className="h-3.5 w-3.5 rounded-[3px] bg-base-600" /> deload
         </li>
       </ul>
-    </section>
+    </Card>
   );
 }

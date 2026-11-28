@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { ArrowLeft, Check, Minus, Plus } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { ICON, STROKE } from "@/lib/icones";
+import { kgComVirgula } from "@/lib/format";
 import { ajustar } from "@/lib/serieEmFoco";
 import type { SerieRegistrada } from "@/lib/tipos";
 
@@ -18,15 +19,13 @@ export interface SerieEmFocoProps {
   series: SerieRegistrada[];
   kgInicial: string;
   repsInicial: string;
-  unidadeReps: string;
+  repsEmSegundos: boolean;
   cargaOpcional: boolean;
   ultimaResumo: string | null;
   sugestaoTexto: string | null;
   onConfirmar: (serieNumero: number, kg: string, reps: string, rir: number | null) => void;
   onFechar: () => void;
 }
-
-const formatarKg = (kg: number) => String(kg).replace(".", ",");
 
 // Tela cheia para registrar uma série por vez. O pai remonta o componente (key) a cada série
 // confirmada, então o estado local sempre começa nos valores iniciais da série da vez.
@@ -39,7 +38,7 @@ export function SerieEmFoco({
   series,
   kgInicial,
   repsInicial,
-  unidadeReps,
+  repsEmSegundos,
   cargaOpcional,
   ultimaResumo,
   sugestaoTexto,
@@ -65,6 +64,7 @@ export function SerieEmFoco({
   const valido = repsOk && kgOk;
   const feitas = series.filter((s) => s.cargaKg !== null || s.reps !== null).sort((a, b) => a.serieNumero - b.serieNumero);
 
+  const rotuloReps = repsEmSegundos ? "Segundos" : "Repetições";
   const botaoPasso =
     "toque flex shrink-0 items-center justify-center rounded-xl border-2 border-brand bg-base-900 text-brand disabled:opacity-40";
 
@@ -142,7 +142,7 @@ export function SerieEmFoco({
 
             <div className="grid gap-3">
               <div className="rounded-2xl border border-line/60 bg-base-800 p-3.5">
-                <p className="mb-2 text-[15px] font-semibold text-ink-muted">{unidadeReps === "Seg" ? "Segundos" : "Repetições"}</p>
+                <p className="mb-2 text-[15px] font-semibold text-ink-muted">{rotuloReps}</p>
                 <div className="flex items-center justify-between gap-2">
                   <button type="button" aria-label="Menos uma" onClick={() => setReps(ajustar(reps, -1))} className={cn(botaoPasso, "h-14 w-14")}>
                     <Minus aria-hidden="true" size={ICON.md} strokeWidth={STROKE.forte} />
@@ -155,7 +155,7 @@ export function SerieEmFoco({
                     step="1"
                     value={reps}
                     placeholder="0"
-                    aria-label={unidadeReps === "Seg" ? "Segundos" : "Repetições"}
+                    aria-label={rotuloReps}
                     onChange={(e) => setReps(e.target.value)}
                     className="w-24 min-w-0 bg-transparent text-center font-mono text-[44px] font-semibold leading-none text-ink placeholder:text-ink-faint"
                   />
@@ -195,7 +195,7 @@ export function SerieEmFoco({
                 <li key={s.serieNumero} className="flex justify-between rounded-lg bg-accent-soft px-3 py-2.5">
                   <span>S{s.serieNumero}</span>
                   <span className="font-semibold">
-                    {s.cargaKg !== null ? `${formatarKg(s.cargaKg)} kg` : "sem carga"}
+                    {s.cargaKg !== null ? `${kgComVirgula(s.cargaKg)} kg` : "sem carga"}
                     {s.reps !== null ? ` × ${s.reps}` : ""}
                     {s.rir != null ? ` · RIR ${s.rir}` : ""}
                   </span>

@@ -1,38 +1,18 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { ChevronDown } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { ICON } from "@/lib/icones";
-
-const CHAVE = "biofit-ui:detalhes-dia";
+import { PREF_UI, usePrefLocal } from "@/hooks/usePrefLocal";
 
 // Tudo que é contexto (sessão, Garmin, programa, bike, próximo treino) fica recolhido aqui
 // para a tela Hoje mostrar só o treino. `forcarAberto` abre quando há algo que pede atenção
 // (dia de descanso, queda de aderência). Aberto/fechado é preferência só deste aparelho.
 export function DetalhesDoDia({ forcarAberto = false, children }: { forcarAberto?: boolean; children: ReactNode }) {
-  const [aberto, setAberto] = useState(false);
-
-  useEffect(() => {
-    try {
-      setAberto(localStorage.getItem(CHAVE) === "1");
-    } catch {
-      // armazenamento indisponível: começa fechado
-    }
-  }, []);
-
-  function alternar() {
-    const novo = !mostrar;
-    setAberto(novo);
-    try {
-      if (novo) localStorage.setItem(CHAVE, "1");
-      else localStorage.removeItem(CHAVE);
-    } catch {
-      // idem
-    }
-  }
-
+  const [aberto, setAberto] = usePrefLocal(PREF_UI.detalhesDia);
   const mostrar = aberto || forcarAberto;
+  const alternar = () => setAberto(!mostrar);
 
   return (
     <section className="mt-4" aria-label="Detalhes do dia">

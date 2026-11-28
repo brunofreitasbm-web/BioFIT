@@ -1,16 +1,9 @@
 import { LinhaSerie } from "@/components/painel/graficos/LinhaSerie";
 import { BarrasEmpilhadas } from "@/components/painel/graficos/BarrasEmpilhadas";
-import { ehNum } from "@/lib/painel/estatistica";
+import { ehNum } from "@/lib/numeros";
 import type { DiaRecuperacao } from "@/lib/painel/tipos";
 import { Cartao } from "./Cartao";
-
-// Série de um campo numérico, descartando dias sem valor.
-function serie(dias: DiaRecuperacao[], f: (d: DiaRecuperacao) => number | null) {
-  return dias.flatMap((d) => {
-    const v = f(d);
-    return ehNum(v) ? [{ data: d.data, valor: v }] : [];
-  });
-}
+import { serie } from "./serie";
 
 export function AbaRecuperacao({ dias }: { dias: DiaRecuperacao[] }) {
   const temFases = dias.some((d) => ehNum(d.sonoProfundoMin));

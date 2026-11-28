@@ -11,28 +11,15 @@ import type { ExercicioEfetivo, SerieRegistrada } from "@/lib/tipos";
 import { GrupoBadge } from "./GrupoBadge";
 import { ImagemExercicio } from "./ImagemExercicio";
 import { cn } from "@/lib/cn";
-import { alvoDeEsforco, e1rm, parseDescansoSegundos } from "@/lib/descanso";
-import { deslocarRir, type Prontidao } from "@/lib/prontidao";
-import { EXERCICIOS_ASSISTIDOS, GRUPOS_INFERIORES, partidaKg } from "@/lib/exercicios";
-import { sugerirProximaCarga } from "@/lib/progressao";
-import { estimar1RM, recordesPessoais } from "@/lib/relatorio";
-import { seriesDaRodada, type StatusPrograma } from "@/lib/program";
+import { parseDescansoSegundos } from "@/lib/descanso";
+import { derivarExercicio } from "@/lib/exercicioDia";
+import type { Prontidao } from "@/lib/prontidao";
+import { recordesPessoais } from "@/lib/relatorio";
+import type { StatusPrograma } from "@/lib/program";
 import { getPalpite, salvarPalpite, seriesDoExercicioNaData, ultimaExecucao, upsertSerie } from "@/lib/storage";
+import { kgComVirgula } from "@/lib/format";
 import { iniciarDescanso } from "@/lib/timerDescanso";
-
-function melhorE1rm(series: SerieRegistrada[]): number | null {
-  let melhor: number | null = null;
-  for (const s of series) {
-    if (s.cargaKg == null || s.reps == null || s.cargaKg <= 0) continue;
-    const v = e1rm(s.cargaKg, s.reps);
-    if (melhor === null || v > melhor) melhor = v;
-  }
-  return melhor;
-}
-
-function arredondarMeioKg(kg: number): number {
-  return Math.round(kg * 2) / 2;
-}
+import { useDadosAtualizados } from "@/hooks/useDadosAtualizados";
 
 // `exercicio` é a posição da sessão já resolvida para o mesociclo corrente. Não existe troca
 // manual: os exercícios mudam todos juntos na virada do mesociclo.
@@ -44,18 +31,16 @@ export function ExercicioCard({
   onToggleExpandido,
   onProgresso,
   onConsultarCoach,
-  ajusteRecuperacao = null,
+  ajusteRecuperacao,
 }: {
   exercicio: ExercicioEfetivo;
   status: StatusPrograma;
   data: string;
   expandido: boolean;
   onToggleExpandido: () => void;
-  onProgresso?: (exercicioId: string, feitas: number, total: number) => void;
-  onConsultarCoach?: (exercicio: ExercicioEfetivo) => void;
-  // Ajuste vindo da prontidão Garmin (sono + Body Battery). Muda só o alvo de RIR e a sugestão
-  // de carga; o total de séries e a contagem de "completo" continuam os do programa.
-  ajusteRecuperacao?: Prontidao["ajuste"];
+  onProgresso: (exercicioId: string, feitas: number, total: number) => void;
+  onConsultarCoach: (exercicio: ExercicioEfetivo) => void;
+  ajusteRecuperacao: Prontidao["ajuste"];
 }) {
   const [series, setSeries] = useState<SerieRegistrada[]>([]);
   const [ultima, setUltima] = useState<SerieRegistrada[]>([]);
@@ -75,6 +60,8 @@ export function ExercicioCard({
   const [seriesIndividuais, setSeriesIndividuais] = useState(false);
   const [erroSalvar, setErroSalvar] = useState(false);
   const [palpite, setPalpite] = useState("");
+  // Sobe quando o sync traz dados gravados fora deste aparelho: o card relê o storage.
+  const versaoDados = useDadosAtualizados();
 
   useEffect(() => {
     setSeries(seriesDoExercicioNaData(exercicio.id, data));
@@ -86,51 +73,32 @@ export function ExercicioCard({
     setPalpite(getPalpite(exercicio.id, data)?.toString() ?? "");
     setDicasAbertas(false);
     setSeriesIndividuais(false);
-  }, [exercicio.id, data]);
+  }, [exercicio.id, data, versaoDados]);
 
-  const totalSeries = seriesDaRodada(exercicio.series, status.isDeload);
-  const feitas = series.filter((s) => s.cargaKg !== null || s.reps !== null).length;
-  const completo = feitas >= totalSeries;
-  const alvo = alvoDeEsforco(exercicio, status);
-  const ultimaSerieHoje = series.find((s) => s.serieNumero === totalSeries);
-  const unidadeReps = exercicio.reps.includes(" s") ? "Seg" : "Reps";
-
-  // Carga pré-preenchida: última carga usada; no deload, ela −10%; sem histórico, a
-  // "Partida (kg)" da planilha.
-  const ultimaCarga = ultima.find((s) => s.serieNumero === 1)?.cargaKg ?? null;
-  const cargaDeload = status.isDeload && ultimaCarga ? arredondarMeioKg(ultimaCarga * 0.9) : null;
-  const cargaInicial = cargaDeload ?? ultimaCarga ?? partidaKg(exercicio.partida);
-
-  const assistencia = EXERCICIOS_ASSISTIDOS.has(exercicio.id);
-  const sugestaoBase = sugerirProximaCarga(
-    exercicio.reps,
-    ultima,
-    anterior,
-    { inferior: GRUPOS_INFERIORES.has(exercicio.grupoMuscular), assistencia },
-    status.isDeload,
-  );
-  // Recuperação ruim: não subir carga hoje. Reduções da própria progressão (falhou o piso) ficam.
-  const subiria =
-    sugestaoBase !== null && ultimaCarga !== null && (assistencia ? sugestaoBase.cargaKg < ultimaCarga : sugestaoBase.cargaKg > ultimaCarga);
-  const sugestao =
-    ajusteRecuperacao?.naoProgredirCarga && sugestaoBase && subiria && ultimaCarga !== null
-      ? { ...sugestaoBase, cargaKg: ultimaCarga, motivo: "recuperação baixa: sem subir carga hoje (a progressão fica para o próximo treino)" }
-      : sugestaoBase;
-  const rirAlvoHoje = ajusteRecuperacao ? deslocarRir(alvo.rirAlvo, ajusteRecuperacao.rirExtra) : alvo.rirAlvo;
-  // PR de hoje: alguma série confirmada hoje supera o melhor 1RM estimado de antes de hoje.
-  // No Graviton o número é assistência, então "mais kg" não é recorde.
-  const bateuPR =
-    !assistencia &&
-    recorde1RMAnterior !== null &&
-    series.some((s) => s.cargaKg != null && s.reps != null && s.cargaKg > 0 && s.reps > 0 && estimar1RM(s.cargaKg, s.reps) > recorde1RMAnterior + 1e-9);
+  const {
+    totalSeries,
+    feitas,
+    completo,
+    alvo,
+    ultimaSerieHoje,
+    repsEmSegundos,
+    cargaInicial,
+    sugestao,
+    rirAlvoHoje,
+    bateuPR,
+    e1rmHoje,
+    ultimaResumo,
+    partidaTexto,
+    realCalibracao,
+    erroCalibracao,
+  } = derivarExercicio({ exercicio, status, series, ultima, anterior, recorde1RMAnterior, palpite, ajusteRecuperacao });
 
   useEffect(() => {
-    onProgresso?.(exercicio.id, feitas, totalSeries);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [exercicio.id, feitas, totalSeries]);
+    onProgresso(exercicio.id, feitas, totalSeries);
+  }, [onProgresso, exercicio.id, feitas, totalSeries]);
 
   function registrar(serieNumero: number, kgStr: string, repsStr: string, registradoEm: string, rirNovo?: number | null): boolean {
-    const anterior = series.find((s) => s.serieNumero === serieNumero);
+    const existente = series.find((s) => s.serieNumero === serieNumero);
     return upsertSerie({
       exercicioId: exercicio.id,
       sessao: exercicio.sessao,
@@ -138,7 +106,7 @@ export function ExercicioCard({
       serieNumero,
       cargaKg: kgStr === "" ? null : Number(kgStr),
       reps: repsStr === "" ? null : Number(repsStr),
-      rir: rirNovo !== undefined ? rirNovo : anterior?.rir ?? null,
+      rir: rirNovo !== undefined ? rirNovo : existente?.rir ?? null,
       registradoEm,
     });
   }
@@ -187,32 +155,12 @@ export function ExercicioCard({
     return { kgInicial: v.kg, repsInicial: v.reps };
   }
 
-  const e1rmHoje = melhorE1rm(series);
-  const e1rmUltima = melhorE1rm(ultima);
-  const ultimaResumo =
-    ultima.length > 0
-      ? `Última vez: ${ultima
-          .map((s) => (s.cargaKg != null ? `${s.cargaKg}kg${s.reps != null ? `×${s.reps}` : ""}` : s.reps != null ? `${s.reps}` : null))
-          .filter(Boolean)
-          .join(", ")}${e1rmUltima ? ` · e1RM ${e1rmUltima}` : ""}`
-      : null;
-  const partidaTexto =
-    exercicio.partida === "calibrar"
-      ? "Partida: calibrar — na 1ª exposição, ache a carga que dá o topo da faixa com ~2 reps sobrando"
-      : exercicio.partida === "peso corporal"
-        ? "Partida: peso corporal"
-        : `Partida: ${exercicio.partida} kg`;
-
-  const realCalibracao = ultimaSerieHoje?.reps ?? null;
-  const palpiteNum = palpite === "" ? null : Number(palpite);
-  const erroCalibracao = realCalibracao !== null && palpiteNum !== null ? realCalibracao - palpiteNum : null;
-
   const acoes: AcaoMenu[] = [
     ...(exercicio.imagem ? [{ label: "Ver foto", Icon: ImageIcon, onSelect: () => setFotoAberta(true) }] : []),
     ...(exercicio.notas
       ? [{ label: dicasAbertas ? "Esconder notas" : "Notas", Icon: Lightbulb, onSelect: () => setDicasAbertas((v) => !v) }]
       : []),
-    ...(onConsultarCoach ? [{ label: "BioFIT Coach", Icon: Sparkles, onSelect: () => onConsultarCoach(exercicio) }] : []),
+    { label: "BioFIT Coach", Icon: Sparkles, onSelect: () => onConsultarCoach(exercicio) },
     {
       label: seriesIndividuais ? "Usar 1 campo para todas" : "Ajustar série por série",
       Icon: seriesIndividuais ? Layers : ListOrdered,
@@ -328,7 +276,7 @@ export function ExercicioCard({
               <TrendingUp aria-hidden="true" size={ICON.sm} className="shrink-0 text-brand" />
               <span className="min-w-0 flex-1">
                 <span className="block text-xs font-semibold text-brand">
-                  Hoje: {String(sugestao.cargaKg).replace(".", ",")} kg × {sugestao.repsAlvo}
+                  Hoje: {kgComVirgula(sugestao.cargaKg)} kg × {sugestao.repsAlvo}
                 </span>
                 <span className="block truncate text-xs text-ink-muted">{sugestao.motivo}</span>
               </span>
@@ -372,17 +320,18 @@ export function ExercicioCard({
             <div className="grid grid-cols-[1.25rem_1fr_1fr_auto] items-center gap-x-2.5 gap-y-2 text-xs">
               <span className="text-ink-faint">Série</span>
               <span className="text-ink-faint">Carga (kg)</span>
-              <span className="text-ink-faint">{unidadeReps}</span>
+              <span className="text-ink-faint">{repsEmSegundos ? "Seg" : "Reps"}</span>
               <span />
               {Array.from({ length: totalSeries }, (_, i) => i + 1).map((n) => {
                 const s = series.find((x) => x.serieNumero === n);
-                const ultimaValor = ultima.find((x) => x.serieNumero === n);
                 return (
-                  <FragmentoLinha
+                  <LinhaSerie
                     key={n}
                     n={n}
-                    s={s}
-                    ultimaValor={ultimaValor}
+                    totalSeries={totalSeries}
+                    salva={s}
+                    ultimaValor={ultima.find((x) => x.serieNumero === n)}
+                    feita={s !== undefined && (s.cargaKg !== null || s.reps !== null)}
                     cargaInicial={cargaInicial}
                     cargaOpcional={exercicio.pesoCorporal}
                     onConfirmar={(kg, reps) => confirmarSerie(n, kg, reps)}
@@ -393,16 +342,18 @@ export function ExercicioCard({
           ) : (
             <div className="grid grid-cols-[1fr_1fr_auto] items-center gap-x-2.5 text-xs">
               <span className="mb-1 text-xs font-medium text-ink-muted">Carga (kg)</span>
-              <span className="mb-1 text-xs font-medium text-ink-muted">{unidadeReps}</span>
+              <span className="mb-1 text-xs font-medium text-ink-muted">{repsEmSegundos ? "Seg" : "Reps"}</span>
               <span />
-              <LinhaReplicada
+              <LinhaSerie
+                n={null}
                 totalSeries={totalSeries}
-                series={series}
-                ultima={ultima}
+                salva={series.find((s) => s.serieNumero === 1)}
+                ultimaValor={ultima.find((s) => s.serieNumero === 1)}
+                feita={completo && totalSeries > 0}
                 cargaInicial={cargaInicial}
                 cargaOpcional={exercicio.pesoCorporal}
                 preenchimento={preenchimento}
-                onConfirmarTodas={confirmarTodas}
+                onConfirmar={confirmarTodas}
               />
             </div>
           )}
@@ -439,10 +390,10 @@ export function ExercicioCard({
           serieNumero={proximaSerie(series, totalSeries)}
           series={series}
           {...valoresFoco(proximaSerie(series, totalSeries) ?? totalSeries)}
-          unidadeReps={unidadeReps}
+          repsEmSegundos={repsEmSegundos}
           cargaOpcional={exercicio.pesoCorporal}
           ultimaResumo={ultimaResumo}
-          sugestaoTexto={sugestao ? `Hoje: ${String(sugestao.cargaKg).replace(".", ",")} kg × ${sugestao.repsAlvo}` : null}
+          sugestaoTexto={sugestao ? `Hoje: ${kgComVirgula(sugestao.cargaKg)} kg × ${sugestao.repsAlvo}` : null}
           onConfirmar={(n, kg, reps, rir) => aposSalvar(registrar(n, kg, reps, new Date().toISOString(), rir))}
           onFechar={() => setFocoAberto(false)}
         />
@@ -455,38 +406,41 @@ export function ExercicioCard({
   );
 }
 
-// Campo único que confirma as `totalSeries` séries de uma vez, todas com a mesma carga/reps.
-// As séries em si continuam existindo (e ficam acessíveis via "Ajustar série por série");
-// aqui só entra o valor uma vez e o check aplica pra todas.
-function LinhaReplicada({
+// Uma linha de carga/reps com o botão de confirmar. `n` é o número da série; `null` é a linha
+// única que confirma as `totalSeries` de uma vez, todas com a mesma carga/reps (as séries em si
+// continuam existindo e ficam acessíveis via "Ajustar série por série").
+function LinhaSerie({
+  n,
   totalSeries,
-  series,
-  ultima,
+  salva,
+  ultimaValor,
+  feita,
   cargaInicial,
   cargaOpcional,
   preenchimento,
-  onConfirmarTodas,
+  onConfirmar,
 }: {
+  n: number | null;
   totalSeries: number;
-  series: SerieRegistrada[];
-  ultima: SerieRegistrada[];
+  salva: SerieRegistrada | undefined;
+  ultimaValor: SerieRegistrada | undefined;
+  feita: boolean;
   cargaInicial: number | null;
   cargaOpcional: boolean;
-  preenchimento: { kg: string; reps: string; n: number } | null;
-  onConfirmarTodas: (kg: string, reps: string) => void;
+  preenchimento?: { kg: string; reps: string; n: number } | null;
+  onConfirmar: (kg: string, reps: string) => void;
 }) {
-  const primeira = series.find((s) => s.serieNumero === 1);
-  const ultimaPrimeira = ultima.find((s) => s.serieNumero === 1);
-  const [kg, setKg] = useState(() => (primeira?.cargaKg ?? cargaInicial ?? "").toString());
-  const [reps, setReps] = useState(() => (primeira?.reps ?? ultimaPrimeira?.reps ?? "").toString());
-  const todasFeitas =
-    series.filter((s) => s.cargaKg !== null || s.reps !== null).length >= totalSeries && totalSeries > 0;
+  const cargaSalva = salva?.cargaKg;
+  const repsSalvas = salva?.reps;
+  const repsUltima = ultimaValor?.reps;
+  const [kg, setKg] = useState(() => (cargaSalva ?? cargaInicial ?? "").toString());
+  const [reps, setReps] = useState(() => (repsSalvas ?? repsUltima ?? "").toString());
 
+  // Repopula os campos se o registro salvo mudar por fora (ex.: dado carregado do storage).
   useEffect(() => {
-    setKg((primeira?.cargaKg ?? cargaInicial ?? "").toString());
-    setReps((primeira?.reps ?? ultimaPrimeira?.reps ?? "").toString());
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [primeira?.cargaKg, primeira?.reps, cargaInicial, ultimaPrimeira?.reps]);
+    setKg((cargaSalva ?? cargaInicial ?? "").toString());
+    setReps((repsSalvas ?? repsUltima ?? "").toString());
+  }, [cargaSalva, repsSalvas, cargaInicial, repsUltima]);
 
   // Toque em "usar" na sugestão de progressão: sobrescreve os campos (sem confirmar).
   useEffect(() => {
@@ -496,19 +450,19 @@ function LinhaReplicada({
   }, [preenchimento]);
 
   const isDisabled = !entradaValida(kg, reps, cargaOpcional);
-  const kgPlaceholder = cargaOpcional ? "opcional" : "kg";
-  const repsPlaceholder = ultimaPrimeira?.reps != null ? `${ultimaPrimeira.reps}` : "reps";
+  const alvo = n === null ? "todas as séries" : `série ${n}`;
 
   return (
     <>
+      {n !== null && <span className="text-center text-sm font-semibold tabular-nums text-ink-muted">{n}</span>}
       <input
         type="number"
         inputMode="decimal"
         min="0"
         max="999"
         step="0.5"
-        placeholder={kgPlaceholder}
-        aria-label="Carga em quilos, todas as séries"
+        placeholder={cargaOpcional ? "opcional" : "kg"}
+        aria-label={`Carga em quilos, ${alvo}`}
         value={kg}
         onChange={(e) => setKg(e.target.value)}
         className="campo-serie"
@@ -519,85 +473,8 @@ function LinhaReplicada({
         min="0"
         max="999"
         step="1"
-        placeholder={repsPlaceholder}
-        aria-label="Repetições, todas as séries"
-        value={reps}
-        onChange={(e) => setReps(e.target.value)}
-        className="campo-serie"
-      />
-      <button
-        type="button"
-        disabled={isDisabled}
-        onClick={() => !isDisabled && onConfirmarTodas(kg, reps)}
-        className={cn(
-          "toque flex h-12 w-12 shrink-0 items-center justify-center rounded-full border text-base font-semibold",
-          isDisabled
-            ? "cursor-not-allowed border-line bg-base-800 text-ink-faint opacity-40"
-            : todasFeitas
-            ? "anim-confirmar border-accent bg-accent text-on-solid"
-            : "border-brand bg-brand text-on-solid shadow-sm hover:bg-brand-hover",
-        )}
-        aria-label={`Confirmar as ${totalSeries} séries`}
-      >
-        <Check aria-hidden="true" size={ICON.md} strokeWidth={STROKE.forte} />
-      </button>
-    </>
-  );
-}
-
-function FragmentoLinha({
-  n,
-  s,
-  ultimaValor,
-  cargaInicial,
-  cargaOpcional,
-  onConfirmar,
-}: {
-  n: number;
-  s: SerieRegistrada | undefined;
-  ultimaValor: SerieRegistrada | undefined;
-  cargaInicial: number | null;
-  cargaOpcional: boolean;
-  onConfirmar: (kg: string, reps: string) => void;
-}) {
-  const [kg, setKg] = useState(() => (s?.cargaKg ?? cargaInicial ?? "").toString());
-  const [reps, setReps] = useState(() => (s?.reps ?? ultimaValor?.reps ?? "").toString());
-  const feita = s !== undefined && (s.cargaKg !== null || s.reps !== null);
-
-  // Repopula os campos se o registro salvo mudar por fora (ex.: dado carregado do storage).
-  useEffect(() => {
-    setKg((s?.cargaKg ?? cargaInicial ?? "").toString());
-    setReps((s?.reps ?? ultimaValor?.reps ?? "").toString());
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [s?.cargaKg, s?.reps, cargaInicial, ultimaValor?.reps]);
-
-  const isDisabled = !entradaValida(kg, reps, cargaOpcional);
-  const kgPlaceholder = cargaOpcional ? "opcional" : "kg";
-  const repsPlaceholder = ultimaValor?.reps != null ? `${ultimaValor.reps}` : "reps";
-
-  return (
-    <>
-      <span className="text-center text-sm font-semibold tabular-nums text-ink-muted">{n}</span>
-      <input
-        type="number"
-        inputMode="decimal"
-        min="0"
-        max="999"
-        step="0.5"
-        placeholder={kgPlaceholder}
-        aria-label={`Carga em quilos, série ${n}`}
-        value={kg}
-        onChange={(e) => setKg(e.target.value)}
-        className="campo-serie"
-      />
-      <input
-        type="number"
-        inputMode="numeric"
-        min="0"
-        max="999"
-        step="1"
-        placeholder={repsPlaceholder}
-        aria-label={`Repetições, série ${n}`}
+        placeholder={repsUltima != null ? `${repsUltima}` : "reps"}
+        aria-label={`Repetições, ${alvo}`}
         value={reps}
         onChange={(e) => setReps(e.target.value)}
         className="campo-serie"
@@ -614,7 +491,7 @@ function FragmentoLinha({
             ? "anim-confirmar border-accent bg-accent text-on-solid"
             : "border-brand bg-brand text-on-solid shadow-sm hover:bg-brand-hover",
         )}
-        aria-label={`Confirmar série ${n}`}
+        aria-label={n === null ? `Confirmar as ${totalSeries} séries` : `Confirmar série ${n}`}
       >
         <Check aria-hidden="true" size={ICON.md} strokeWidth={STROKE.forte} />
       </button>

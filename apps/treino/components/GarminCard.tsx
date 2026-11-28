@@ -22,11 +22,11 @@ export interface GarminBiometria {
 
 interface GarminCardProps {
   biometria: GarminBiometria | null;
-  carregando?: boolean;
-  prontidao?: Prontidao | null;
-  dias?: DiaGarmin[];
-  hojeISO?: string;
-  vfc?: AvaliacaoVfc | null;
+  carregando: boolean;
+  prontidao: Prontidao | null;
+  dias: DiaGarmin[];
+  hojeISO: string;
+  vfc: AvaliacaoVfc | null;
 }
 
 // Cor + texto: o nível nunca depende só da cor (daltonismo, sol na academia).
@@ -67,11 +67,7 @@ function Metrica({ rotulo, Icone, valor, detalhe, nivel: nivelReal, antigo }: { 
   );
 }
 
-export function GarminCard({ biometria, carregando, prontidao, dias = [], hojeISO, vfc }: GarminCardProps) {
-  if (!biometria && !carregando) {
-    return null; // Não exibe se ainda não sincronizou
-  }
-
+export function GarminCard({ biometria, carregando, prontidao, dias, hojeISO, vfc }: GarminCardProps) {
   if (carregando) {
     return (
       <div className="mb-4 animate-pulse rounded-xl border vidro p-3">
@@ -86,14 +82,16 @@ export function GarminCard({ biometria, carregando, prontidao, dias = [], hojeIS
     );
   }
 
-  const bb = biometria?.bodyBattery ?? null;
-  const sono = biometria?.sonoHoras ?? null;
-  const score = biometria?.sonoScore ?? null;
-  const hrv = biometria?.hrvMs ?? null;
-  const fc = biometria?.fcRepouso ?? null;
-  const defasado = Boolean(hojeISO && biometria?.data && biometria.data !== hojeISO);
+  if (!biometria) return null; // ainda não sincronizou
+
+  // JSON da API: campos ausentes chegam como undefined.
+  const bb = biometria.bodyBattery ?? null;
+  const sono = biometria.sonoHoras ?? null;
+  const score = biometria.sonoScore ?? null;
+  const hrv = biometria.hrvMs ?? null;
+  const fc = biometria.fcRepouso ?? null;
+  const defasado = Boolean(biometria.data && biometria.data !== hojeISO);
   const selo = prontidao ? SELO[prontidao.nivel] : null;
-  const hoje = hojeISO ?? biometria?.data ?? "";
 
   return (
     <Card compacto className="mb-4">
@@ -103,7 +101,7 @@ export function GarminCard({ biometria, carregando, prontidao, dias = [], hojeIS
           <span className="font-display text-xs font-bold uppercase tracking-wider text-ink">Recuperação Garmin</span>
         </div>
         <span className={cn("text-xs", defasado ? "font-semibold text-brand" : "text-ink-faint")}>
-          {biometria?.data ? (defasado ? `Dado de ${formatarDataCurta(biometria.data)}` : `Hoje · ${formatarDataCurta(biometria.data)}`) : "Hoje"}
+          {biometria.data ? (defasado ? `Dado de ${formatarDataCurta(biometria.data)}` : `Hoje · ${formatarDataCurta(biometria.data)}`) : "Hoje"}
         </span>
       </div>
 
@@ -123,7 +121,7 @@ export function GarminCard({ biometria, carregando, prontidao, dias = [], hojeIS
         <Metrica rotulo="Battery" Icone={BatteryCharging} valor={bb !== null ? String(bb) : "—"} nivel={nivelBodyBattery(bb)} antigo={defasado} />
         <Metrica rotulo="Sono" Icone={Moon} valor={sono !== null ? `${sono}h` : "—"} detalhe={score !== null ? `score ${score}` : null} nivel={nivelSono(sono, score)} antigo={defasado} />
         <Metrica rotulo="VFC" Icone={Activity} valor={hrv !== null ? `${hrv}ms` : "—"} detalhe={vfc?.nivel === "sem_base" ? `base ${vfc.diasBase}/${VFC_MIN_BASE} d` : null} nivel={nivelVfc(vfc)} antigo={defasado} />
-        <Metrica rotulo="FC rep." Icone={Heart} valor={fc !== null ? `${fc}` : "—"} nivel={hoje ? nivelTendencia(dias, hoje, "fcRepouso") : "sem_dado"} antigo={defasado} />
+        <Metrica rotulo="FC rep." Icone={Heart} valor={fc !== null ? `${fc}` : "—"} nivel={nivelTendencia(dias, hojeISO, "fcRepouso")} antigo={defasado} />
       </div>
       <p className="mt-1.5 text-[11px] text-ink-faint">A VFC compara a média de 7 dias com a sua base das semanas anteriores e só pesa na prontidão com histórico suficiente; a FC de repouso só informa.</p>
     </Card>

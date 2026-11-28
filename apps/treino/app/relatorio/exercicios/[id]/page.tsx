@@ -10,6 +10,7 @@ import { getExercicio } from "@/lib/exercicios";
 import { historicoExercicio, recordesPessoais, type PontoHistorico, type RecordesPessoais } from "@/lib/relatorio";
 import { GrupoBadge } from "@/components/GrupoBadge";
 import { Card } from "@/components/ui/Card";
+import { useDadosAtualizados } from "@/hooks/useDadosAtualizados";
 import { GraficoLinha } from "@/components/GraficoLinha";
 import { formatarDataCurta, formatarKg } from "@/lib/format";
 
@@ -71,11 +72,12 @@ export default function ExercicioEvolucaoPage() {
   const exercicio = getExercicio(id);
   const [hist, setHist] = useState<PontoHistorico[] | null>(null);
   const [recordes, setRecordes] = useState<RecordesPessoais | null>(null);
+  const versaoDados = useDadosAtualizados();
 
   useEffect(() => {
     setHist(historicoExercicio(id));
     setRecordes(recordesPessoais(id));
-  }, [id]);
+  }, [id, versaoDados]);
 
   const prs = hist ? datasDePR(hist) : new Set<string>();
 

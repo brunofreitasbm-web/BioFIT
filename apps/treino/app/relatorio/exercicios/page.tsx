@@ -9,21 +9,23 @@ import { resumoExercicios, type ResumoExercicio } from "@/lib/relatorio";
 import { GrupoBadge } from "@/components/GrupoBadge";
 import { RelatorioTabs } from "@/components/RelatorioTabs";
 import { cn } from "@/lib/cn";
+import { useDadosAtualizados } from "@/hooks/useDadosAtualizados";
 import { formatarDataBR, formatarKg } from "@/lib/format";
 
 export default function ExerciciosPage() {
   const [lista, setLista] = useState<ResumoExercicio[] | null>(null);
+  const versaoDados = useDadosAtualizados();
 
   useEffect(() => {
     setLista(resumoExercicios());
-  }, []);
+  }, [versaoDados]);
 
   return (
     <div className="p-4 space-y-6">
       <header className="mb-2 space-y-2">
         <h1 className="text-xl font-semibold text-ink">Evolução por Exercício</h1>
         <p className="text-sm text-ink-muted">1RM estimado (Epley) e recordes de cada exercício que você já registrou</p>
-        <RelatorioTabs ativa="/relatorio/exercicios" />
+        <RelatorioTabs />
       </header>
 
       {lista && lista.length === 0 && (

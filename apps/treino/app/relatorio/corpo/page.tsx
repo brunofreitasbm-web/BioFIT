@@ -11,7 +11,6 @@ import { toISODate } from "@/lib/datas";
 import { fmt, formatarDataBR, sinal } from "@/lib/format";
 import { getLog, getTodosCorpo } from "@/lib/storage";
 import { cn } from "@/lib/cn";
-import { ICON } from "@/lib/icones";
 import type { RegistroCorpo } from "@/lib/tipos";
 import { Card } from "@/components/ui/Card";
 import { Chip } from "@/components/ui/Chip";
@@ -65,7 +64,7 @@ export default function CorpoPage() {
       <header className="mb-2 space-y-2">
         <h1 className="text-xl font-semibold text-ink">Composição Corporal</h1>
         <p className="text-sm text-ink-muted">Bioimpedância importada dos relatórios da Avanutri</p>
-        <RelatorioTabs ativa="/relatorio/corpo" />
+        <RelatorioTabs />
       </header>
 
       {regs !== null && regs.length === 0 && (
