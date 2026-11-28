@@ -6,19 +6,7 @@ import { ICON } from "@/lib/icones";
 import { formatarDataCurta } from "@/lib/format";
 import { nivelBodyBattery, nivelSono, nivelTendencia, nivelVfc, VFC_MIN_BASE, type AvaliacaoVfc, type DiaGarmin, type NivelMetrica, type Prontidao } from "@/lib/prontidao";
 import { Card } from "@/components/ui/Card";
-
-export interface GarminBiometria {
-  data: string;
-  bodyBattery: number | null;
-  sonoMinutos: number | null;
-  sonoHoras: number | null;
-  sonoScore: number | null;
-  hrvStatus: string | null;
-  hrvMs: number | null;
-  stress: number | null;
-  fcRepouso: number | null;
-  passos: number | null;
-}
+import type { GarminBiometria } from "@/lib/garminHoje";
 
 interface GarminCardProps {
   biometria: GarminBiometria | null;

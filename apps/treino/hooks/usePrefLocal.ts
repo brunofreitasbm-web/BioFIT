@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { tentarGravar } from "@/lib/armazenamentoLocal";
 
 // Preferências de interface que valem só neste aparelho (não entram no backup nem no sync).
 export const PREF_UI = {
@@ -23,10 +24,7 @@ export function usePrefLocal(chave: string): [boolean, (valor: boolean) => void]
   const definir = useCallback(
     (novo: boolean) => {
       setValor(novo);
-      try {
-        if (novo) localStorage.setItem(chave, "1");
-        else localStorage.removeItem(chave);
-      } catch {}
+      tentarGravar(chave, novo ? "1" : null);
     },
     [chave],
   );

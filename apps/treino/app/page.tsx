@@ -25,7 +25,8 @@ import { useDadosAtualizados } from "@/hooks/useDadosAtualizados";
 import { PREF_UI, usePrefLocal } from "@/hooks/usePrefLocal";
 import { AiCoachModal } from "@/components/ai/AiCoachModal";
 import { DetalhesDoDia } from "@/components/DetalhesDoDia";
-import { GarminCard, type GarminBiometria } from "@/components/GarminCard";
+import { GarminCard } from "@/components/GarminCard";
+import { buscarGarminHoje, type GarminBiometria } from "@/lib/garminHoje";
 import { ProntidaoBanner } from "@/components/ProntidaoBanner";
 import { avaliarProntidao, diasDaJanela, type AvaliacaoVfc } from "@/lib/prontidao";
 import { contextoIntegradoLocal } from "@/lib/ai/contextoLocal";
@@ -64,17 +65,14 @@ export default function HojePage() {
     migrarParaMeso1(hojeISO);
     setPronto(true);
     setGarminCarregando(true);
-    fetch("/api/garmin/today")
-      .then((r) => r.json())
-      .then((data) => {
-        if (data?.disponivel && data.biometria) {
-          setGarminBiometria(data.biometria);
-          setGarminJanela(data.janela ?? null);
-          setGarminVfc(data.vfc ?? null);
-        }
-      })
-      .catch(() => {})
-      .finally(() => setGarminCarregando(false));
+    void buscarGarminHoje().then((garmin) => {
+      if (garmin) {
+        setGarminBiometria(garmin.biometria);
+        setGarminJanela(garmin.janela);
+        setGarminVfc(garmin.vfc);
+      }
+      setGarminCarregando(false);
+    });
   }, [hojeISO]);
 
   useEffect(() => {

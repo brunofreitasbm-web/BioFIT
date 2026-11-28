@@ -14,8 +14,11 @@ import type { GrupoMuscular } from "@/lib/tipos";
 type Corpo = { front: VistaCorpo; back: VistaCorpo };
 let cache: Corpo | null = null;
 
-function useCorpo(): Corpo | null {
+// `falhou`: o trecho não carregou (sem rede e fora do cache); o mapa some em vez de ficar um
+// espaço vazio, e o resto do relatório segue.
+function useCorpo(): { corpo: Corpo | null; falhou: boolean } {
   const [corpo, setCorpo] = useState<Corpo | null>(cache);
+  const [falhou, setFalhou] = useState(false);
   useEffect(() => {
     if (cache) return;
     let vivo = true;
@@ -24,12 +27,14 @@ function useCorpo(): Corpo | null {
         cache = m.default;
         if (vivo) setCorpo(cache);
       })
-      .catch(() => {});
+      .catch(() => {
+        if (vivo) setFalhou(true);
+      });
     return () => {
       vivo = false;
     };
   }, []);
-  return corpo;
+  return { corpo, falhou };
 }
 
 function Vista({
@@ -67,9 +72,11 @@ function Vista({
 }
 
 export function MapaMuscular({ volumes }: { volumes: VolumeGrupo[] }) {
-  const corpo = useCorpo();
+  const { corpo, falhou } = useCorpo();
   const series = new Map(volumes.map((v) => [v.grupo, v.seriesFeitas] as const));
   const intensidade = intensidadePorGrupo(Object.fromEntries(series));
+
+  if (falhou) return null;
 
   // Altura reservada enquanto a geometria carrega, para nada abaixo pular.
   if (!corpo) return <div className="aspect-[1454/1280] w-full" aria-hidden="true" />;

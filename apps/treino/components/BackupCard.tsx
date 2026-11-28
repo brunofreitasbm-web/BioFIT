@@ -1,19 +1,15 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { CheckCircle2, CircleAlert, Download, HardDriveDownload, RefreshCw, Upload, Watch } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Download, RefreshCw, Watch } from "lucide-react";
 import { ICON } from "@/lib/icones";
 import { fitDaSessao, sessoesExportaveis, type SessaoExportavel } from "@/lib/exportarFit";
 import { exportarTudo, getHistorico, importarTudo } from "@/lib/storage";
-import { toISODate } from "@/lib/datas";
 import { getTokenSync, getUltimoSync, restaurarDoServidor, setTokenSync, sincronizarAgora } from "@/lib/sync";
-import { Card } from "@/components/ui/Card";
+import { CardBackup, type MensagemBackup } from "@/components/CardBackup";
 
-// Os dados só existem no localStorage deste navegador: sem backup, limpar os dados do site
-// ou trocar de aparelho apaga todo o histórico (e os gráficos de evolução junto).
 export function BackupCard() {
-  const inputRef = useRef<HTMLInputElement>(null);
-  const [mensagem, setMensagem] = useState<{ tipo: "ok" | "erro"; texto: string } | null>(null);
+  const [mensagem, setMensagem] = useState<MensagemBackup>(null);
   const [token, setToken] = useState("");
   const [ultimoSync, setUltimoSync] = useState<string | null>(null);
   const [sincronizando, setSincronizando] = useState(false);
@@ -54,18 +50,6 @@ export function BackupCard() {
     }
   }
 
-  function baixar() {
-    const backup = exportarTudo();
-    const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `treino-backup-${toISODate(new Date())}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
-    setMensagem({ tipo: "ok", texto: "Backup baixado." });
-  }
-
   // Arquivo .FIT de uma sessão para importar no Garmin Connect (Cirqa).
   function baixarFit() {
     const alvo = exportaveis.find((e) => e.chave === fitEscolhido);
@@ -80,55 +64,8 @@ export function BackupCard() {
     setMensagem({ tipo: "ok", texto: "Arquivo FIT baixado. Importe no Garmin Connect (web: Importar dados)." });
   }
 
-  async function restaurar(arquivo: File) {
-    const texto = await arquivo.text();
-    if (!window.confirm("Restaurar este backup vai SUBSTITUIR todo o histórico atual deste aparelho. Continuar?")) return;
-    const erro = importarTudo(texto);
-    if (erro) {
-      setMensagem({ tipo: "erro", texto: erro });
-      return;
-    }
-    setMensagem({ tipo: "ok", texto: "Backup restaurado. Recarregando…" });
-    window.location.reload();
-  }
-
   return (
-    <Card as="section" className="space-y-3">
-      <div>
-        <h2 className="flex items-center gap-2 text-base font-semibold text-ink">
-          <HardDriveDownload aria-hidden="true" size={ICON.md} className="text-ink-muted" /> Backup do histórico
-        </h2>
-        <p className="text-xs text-ink-muted">
-          Seus treinos ficam só neste navegador. Baixe um backup de vez em quando para não perder a evolução.
-        </p>
-      </div>
-      <div className="flex gap-2">
-        <button
-          type="button"
-          onClick={baixar}
-          className="flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-full border border-brand bg-brand text-xs font-semibold text-on-solid shadow-sm hover:opacity-90"
-        >
-          <Download aria-hidden="true" size={ICON.sm} /> Baixar backup
-        </button>
-        <button
-          type="button"
-          onClick={() => inputRef.current?.click()}
-          className="flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-full border border-line bg-base-700 text-xs font-semibold text-ink-muted hover:text-ink"
-        >
-          <Upload aria-hidden="true" size={ICON.sm} /> Restaurar
-        </button>
-        <input
-          ref={inputRef}
-          type="file"
-          accept="application/json,.json"
-          className="hidden"
-          onChange={(e) => {
-            const arquivo = e.target.files?.[0];
-            e.target.value = "";
-            if (arquivo) void restaurar(arquivo);
-          }}
-        />
-      </div>
+    <CardBackup exportar={exportarTudo} importar={importarTudo} prefixoArquivo="treino-backup" mensagem={mensagem} aoMensagem={setMensagem}>
       <div className="space-y-2 border-t border-line pt-3">
         <p className="text-xs text-ink-muted">
           Envio automático para o servidor (usado pelo MCP com Claude/Gemini). Cole o token de sync uma vez neste aparelho.
@@ -197,23 +134,6 @@ export function BackupCard() {
           </div>
         )}
       </div>
-      {mensagem && (
-        <p
-          role="status"
-          className={
-            mensagem.tipo === "erro"
-              ? "flex items-start gap-1.5 text-xs font-medium text-danger"
-              : "flex items-start gap-1.5 text-xs text-accent"
-          }
-        >
-          {mensagem.tipo === "erro" ? (
-            <CircleAlert aria-hidden="true" size={ICON.sm} className="shrink-0" />
-          ) : (
-            <CheckCircle2 aria-hidden="true" size={ICON.sm} className="shrink-0" />
-          )}
-          {mensagem.texto}
-        </p>
-      )}
-    </Card>
+    </CardBackup>
   );
 }

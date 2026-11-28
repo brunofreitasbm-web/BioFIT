@@ -1,3 +1,5 @@
+import { tentarGravar } from "../armazenamentoLocal";
+
 export interface SavedMessage {
   id: string;
   role: "user" | "assistant";
@@ -19,15 +21,7 @@ export function getLocalDeepSeekKey(): string {
 
 export function setLocalDeepSeekKey(key: string): void {
   if (typeof window === "undefined") return;
-  try {
-    if (!key.trim()) {
-      window.localStorage.removeItem(KEY_API_KEY);
-    } else {
-      window.localStorage.setItem(KEY_API_KEY, key.trim());
-    }
-  } catch {
-    // storage indisponível
-  }
+  tentarGravar(KEY_API_KEY, key.trim() || null);
 }
 
 export function getSavedChatHistory(): SavedMessage[] {
@@ -42,17 +36,10 @@ export function getSavedChatHistory(): SavedMessage[] {
 
 export function saveChatHistory(history: SavedMessage[]): void {
   if (typeof window === "undefined") return;
-  try {
-    const trimmed = history.slice(-30);
-    window.localStorage.setItem(KEY_HISTORY, JSON.stringify(trimmed));
-  } catch {
-    // storage indisponível
-  }
+  tentarGravar(KEY_HISTORY, JSON.stringify(history.slice(-30)));
 }
 
 export function clearSavedChatHistory(): void {
   if (typeof window === "undefined") return;
-  try {
-    window.localStorage.removeItem(KEY_HISTORY);
-  } catch {}
+  tentarGravar(KEY_HISTORY, null);
 }

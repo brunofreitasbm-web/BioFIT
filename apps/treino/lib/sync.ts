@@ -1,3 +1,4 @@
+import { tentarGravar } from "./armazenamentoLocal";
 import { KEY_LOG, KEY_SESSOES } from "./dados";
 import { aplicarDadosSincronizados, exportarTudo, registrarAoGravar } from "./storage";
 
@@ -22,12 +23,7 @@ export function getTokenSync(): string {
 }
 
 export function setTokenSync(token: string): void {
-  try {
-    if (token) window.localStorage.setItem(KEY_TOKEN, token);
-    else window.localStorage.removeItem(KEY_TOKEN);
-  } catch {
-    // sem storage: o sync simplesmente fica desligado
-  }
+  tentarGravar(KEY_TOKEN, token || null); // sem storage, o sync simplesmente fica desligado
 }
 
 export function getUltimoSync(): string | null {
@@ -61,9 +57,7 @@ export async function sincronizarAgora(): Promise<ResultadoSync> {
       window.dispatchEvent(new Event(EVENTO_DADOS_ATUALIZADOS));
     }
     const quando = new Date().toISOString();
-    try {
-      window.localStorage.setItem(KEY_ULTIMO, quando);
-    } catch {}
+    tentarGravar(KEY_ULTIMO, quando); // o envio já deu certo; "último sync" volta a ficar vazio se o storage recusar
     return { ok: true, quando };
   } catch {
     return { ok: false, motivo: "Sem conexão." };
@@ -80,9 +74,7 @@ export async function restaurarDoServidor(): Promise<ResultadoSync> {
     if (!res.ok || !corpo.dados) return { ok: false, motivo: corpo.erro ?? `Erro ${res.status}` };
     if (aplicarDadosSincronizados(corpo.dados)) window.dispatchEvent(new Event(EVENTO_DADOS_ATUALIZADOS));
     const quando = new Date().toISOString();
-    try {
-      window.localStorage.setItem(KEY_ULTIMO, quando);
-    } catch {}
+    tentarGravar(KEY_ULTIMO, quando); // o envio já deu certo; "último sync" volta a ficar vazio se o storage recusar
     return { ok: true, quando };
   } catch {
     return { ok: false, motivo: "Sem conexão." };

@@ -33,6 +33,18 @@ export function criarArmazenamentoLocal(aoGravar?: () => void) {
   return { gravarLocal, gravarJson, lerLocal };
 }
 
+// Grava (ou remove, com `valor` null) uma chave fora do registro de dados do app, sem disparar
+// o sync. false se o storage recusar (cota cheia, aba privada, fora do navegador).
+export function tentarGravar(chave: string, valor: string | null): boolean {
+  try {
+    if (valor === null) window.localStorage.removeItem(chave);
+    else window.localStorage.setItem(chave, valor);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 // `comSerie` e as funções `*NoMapa` alteram o log/mapa recebido no lugar.
 
 interface ChaveSerie {
