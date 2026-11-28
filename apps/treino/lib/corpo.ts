@@ -1,4 +1,6 @@
+import { diaAbsoluto, diasEntre, somaDias } from "./datas";
 import { EXERCICIOS_ASSISTIDOS } from "./exercicios";
+import { arred, media } from "./numeros";
 import { historicoExercicio } from "./relatorio";
 import type { NomeSegmento, RegistroCorpo, SerieRegistrada } from "./tipos";
 
@@ -18,13 +20,13 @@ export const RUIDO_MASSA_MAGRA_KG = 1;
 // Variação média de 1RM (%) a partir da qual a força conta como subindo/caindo.
 export const LIMIAR_FORCA_PCT = 2;
 export const JANELA_DIAS = 180;
-export const MAX_LEITURAS = 6;
+const MAX_LEITURAS = 6;
 export const MIN_LEITURAS = 4;
 export const MIN_SPAN_DIAS = 28;
 export const LEMBRETE_DIAS = 14;
-export const INTERVALO_LONGO_DIAS = 45;
+const INTERVALO_LONGO_DIAS = 45;
 
-export type PeriodoDia = "manha" | "tarde" | "noite";
+type PeriodoDia = "manha" | "tarde" | "noite";
 export type Confianca = "alta" | "media" | "baixa";
 export type Veredito =
   | "dados_insuficientes"
@@ -38,9 +40,7 @@ export type Veredito =
 export const ordenarCorpo = (corpo: Record<string, RegistroCorpo>): RegistroCorpo[] =>
   Object.values(corpo).sort((a, b) => a.quando.localeCompare(b.quando));
 
-const MS_DIA = 86_400_000;
-const diaAbsoluto = (iso: string) => Math.floor(new Date(`${iso.slice(0, 10)}T12:00:00Z`).getTime() / MS_DIA);
-export const diasEntre = (de: string, ate: string) => diaAbsoluto(ate) - diaAbsoluto(de);
+export { diasEntre };
 
 export function periodoDoDia(quando: string): PeriodoDia {
   const hora = Number(quando.slice(11, 13));
@@ -77,7 +77,7 @@ function tendenciaDe(regs: RegistroCorpo[], campo: Metrica): Tendencia | null {
   return tendencia(pontos);
 }
 
-export interface VariacaoForca {
+interface VariacaoForca {
   variacaoMediaPct: number;
   exercicios: number;
 }
@@ -95,7 +95,7 @@ export function variacaoForcaNaJanela(log: SerieRegistrada[], inicio: string, fi
     variacoes.push(((hist[hist.length - 1].melhor1RM - hist[0].melhor1RM) / hist[0].melhor1RM) * 100);
   }
   if (variacoes.length < 3) return null;
-  return { variacaoMediaPct: variacoes.reduce((a, b) => a + b, 0) / variacoes.length, exercicios: variacoes.length };
+  return { variacaoMediaPct: media(variacoes)!, exercicios: variacoes.length };
 }
 
 export interface AnaliseCorpo {
@@ -115,16 +115,13 @@ export interface AnaliseCorpo {
   explicacao: string;
 }
 
-const r1 = (n: number) => Math.round(n * 10) / 10;
-const r2 = (n: number) => Math.round(n * 100) / 100;
-
 export function analisarCorpo(
   todas: RegistroCorpo[],
   opcoes: { hoje: string; log: SerieRegistrada[] },
 ): AnaliseCorpo {
   const { hoje, log } = opcoes;
   const ordenadas = [...todas].sort((a, b) => a.quando.localeCompare(b.quando));
-  const limite = new Date(diaAbsoluto(hoje) * MS_DIA - JANELA_DIAS * MS_DIA).toISOString().slice(0, 10);
+  const limite = somaDias(hoje, -JANELA_DIAS);
   const regs = ordenadas.filter((r) => r.data >= limite && r.data <= hoje).slice(-MAX_LEITURAS);
 
   const horarios: Record<PeriodoDia, number> = { manha: 0, tarde: 0, noite: 0 };
@@ -169,8 +166,8 @@ export function analisarCorpo(
     const t = tendenciaDe(regs, m);
     if (!t) continue;
     tend[m] = t;
-    porMes[m] = r2(t.porMes);
-    variacao[m] = r2(t.variacao);
+    porMes[m] = arred(t.porMes, 2);
+    variacao[m] = arred(t.variacao, 2);
   }
 
   if (regs.length < MIN_LEITURAS || span < MIN_SPAN_DIAS) {
@@ -201,22 +198,22 @@ export function analisarCorpo(
   let explicacao: string;
   if (magraCai && (forcaCai || forca === null)) {
     veredito = "alerta_perda_de_massa";
-    explicacao = `Massa livre de gordura caiu ${r1(-dMagra)} kg na tendência${forcaCai ? " e a força também caiu" : " (sem dados de força para confirmar)"}.`;
+    explicacao = `Massa livre de gordura caiu ${arred(-dMagra)} kg na tendência${forcaCai ? " e a força também caiu" : " (sem dados de força para confirmar)"}.`;
   } else if (gorduraSobe && !magraSobe) {
     veredito = "ganho_sem_retorno";
-    explicacao = `Gordura subiu ${r1(dGordura)} pp na tendência sem ganho claro de massa magra.`;
+    explicacao = `Gordura subiu ${arred(dGordura)} pp na tendência sem ganho claro de massa magra.`;
   } else if (magraSobe && gorduraSobe) {
     veredito = "ganho_de_massa";
-    explicacao = `Massa magra subiu ${r1(dMagra)} kg, junto com ${r1(dGordura)} pp de gordura.`;
+    explicacao = `Massa magra subiu ${arred(dMagra)} kg, junto com ${arred(dGordura)} pp de gordura.`;
   } else if (gorduraCai && !magraCai && !forcaCai) {
     veredito = "recomposicao_em_curso";
-    explicacao = `Gordura caiu ${r1(-dGordura)} pp com massa magra ${magraSobe ? `subindo ${r1(dMagra)} kg` : "estável"}${forcaSobe ? " e força subindo" : forca ? " e força estável" : ""}.`;
+    explicacao = `Gordura caiu ${arred(-dGordura)} pp com massa magra ${magraSobe ? `subindo ${arred(dMagra)} kg` : "estável"}${forcaSobe ? " e força subindo" : forca ? " e força estável" : ""}.`;
   } else if (magraSobe && !gorduraSobe && !forcaCai) {
     veredito = "recomposicao_em_curso";
-    explicacao = `Massa magra subiu ${r1(dMagra)} kg com gordura estável${forcaSobe ? " e força subindo" : ""}.`;
+    explicacao = `Massa magra subiu ${arred(dMagra)} kg com gordura estável${forcaSobe ? " e força subindo" : ""}.`;
   } else {
     veredito = "dentro_do_ruido";
-    explicacao = `Peso ${dPeso >= 0 ? "+" : ""}${r1(dPeso)} kg, gordura ${dGordura >= 0 ? "+" : ""}${r1(dGordura)} pp e massa magra ${dMagra >= 0 ? "+" : ""}${r1(dMagra)} kg: tudo dentro da faixa de ruído da bioimpedância.`;
+    explicacao = `Peso ${dPeso >= 0 ? "+" : ""}${arred(dPeso)} kg, gordura ${dGordura >= 0 ? "+" : ""}${arred(dGordura)} pp e massa magra ${dMagra >= 0 ? "+" : ""}${arred(dMagra)} kg: tudo dentro da faixa de ruído da bioimpedância.`;
   }
 
   let confianca: Confianca = regs.length >= MAX_LEITURAS && span >= 56 && parteDominante >= 0.6 ? "alta" : "media";
@@ -234,7 +231,7 @@ export function analisarCorpo(
   return { ...base, veredito, leituraProvisoria, confianca, porMes, variacao, forca, explicacao };
 }
 
-export const NOMES_SEGMENTO: Record<NomeSegmento, string> = {
+const NOMES_SEGMENTO: Record<NomeSegmento, string> = {
   bracoDireito: "Braço direito",
   bracoEsquerdo: "Braço esquerdo",
   tronco: "Tronco",
@@ -257,7 +254,7 @@ export function resumoSegmentos(regs: RegistroCorpo[]) {
       massaMagraKg: atual.massaMagraKg,
       massaGordaKg: atual.massaGordaKg,
       variacaoMassaMagraKg:
-        com.length > 1 && atual.massaMagraKg != null && antes.massaMagraKg != null ? r2(atual.massaMagraKg - antes.massaMagraKg) : null,
+        com.length > 1 && atual.massaMagraKg != null && antes.massaMagraKg != null ? arred(atual.massaMagraKg - antes.massaMagraKg, 2) : null,
     };
   });
 }

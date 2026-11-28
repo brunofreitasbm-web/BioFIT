@@ -11,7 +11,7 @@ export function proximaSerie(series: SerieRegistrada[], total: number): number |
   return null;
 }
 
-export interface SugestaoFoco {
+interface SugestaoFoco {
   cargaKg: number;
   repsPreencher: number;
 }

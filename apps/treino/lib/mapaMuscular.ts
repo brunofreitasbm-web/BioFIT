@@ -3,7 +3,7 @@ import type { GrupoMuscular } from "./tipos";
 // Liga os 11 grupos musculares da planilha às regiões do desenho (lib/body-paths.ts).
 // Postura = face pull, Y-raise, crucifixo inverso e extensão torácica → trapézio (médio/
 // inferior) é o alvo comum. Core = abdominal na polia/máquina e pranchas → abdome e oblíquos.
-export const REGIOES_DO_GRUPO: Record<GrupoMuscular, string[]> = {
+const REGIOES_DO_GRUPO: Record<GrupoMuscular, string[]> = {
   Peito: ["chest"],
   Costas: ["upper-back"],
   Deltoides: ["deltoids"],

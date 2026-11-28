@@ -1,4 +1,5 @@
-import { KEY_BIKE, KEY_CORPO, KEY_LOG, KEY_POSTURA, KEY_REMOVIDOS, KEY_SESSOES } from "./dados";
+import { analisar, KEY_BIKE, KEY_CORPO, KEY_LOG, KEY_POSTURA, KEY_REMOVIDOS, KEY_SESSOES } from "./dados";
+import { MS_DIA } from "./datas";
 import type { RegistroBikeIndoor, RegistroCorpo, RegistroPostura, RegistroSessao, SerieRegistrada } from "./tipos";
 
 // Sync com merge entre o app e o servidor (onde o MCP também grava). Cada registro tem uma
@@ -29,15 +30,6 @@ export function registrarRemocao(lista: Removido[], chave: string, quando: strin
   return [...lista.filter((r) => r.chave !== chave), { chave, removidoEm: quando }];
 }
 
-function analisar<T>(bruto: string | undefined, padrao: T): T {
-  if (!bruto) return padrao;
-  try {
-    return JSON.parse(bruto) as T;
-  } catch {
-    return padrao;
-  }
-}
-
 // União por chave: a entrada vem primeiro (preserva a ordem dela), a base completa o resto.
 function unir<T>(entrada: T[], base: T[], chave: (x: T) => string, carimbo: (x: T) => string): Map<string, T> {
   const mapa = new Map<string, T>();
@@ -59,10 +51,77 @@ function semRemovidos<T>(mapa: Map<string, T>, carimbo: (x: T) => string, lapide
     .map(([, x]) => x);
 }
 
+// Uma coleção sincronizada: como ler os itens do texto bruto, a chave natural e o carimbo de
+// cada um, e como remontar o valor da chave a partir dos itens que sobraram.
+interface Colecao<T> {
+  chave: string;
+  itens: (bruto: string | undefined) => T[];
+  id: (x: T) => string;
+  carimbo: (x: T) => string;
+  montar: (itens: T[]) => unknown;
+}
+
+function colecao<T>(c: Colecao<T>) {
+  return {
+    chave: c.chave,
+    mesclar(entrada: string | undefined, base: string | undefined, lapides: Map<string, string>): string {
+      const unidos = unir(c.itens(entrada), c.itens(base), c.id, c.carimbo);
+      return JSON.stringify(c.montar(semRemovidos(unidos, c.carimbo, lapides)));
+    },
+  };
+}
+
+// Itens de um registro { chave → item } (bike, corpo, postura).
+const doRegistro = <T>(bruto: string | undefined): T[] => Object.values(analisar<Record<string, T>>(bruto, {}));
+
+const porCampo = <T>(itens: T[], campo: (x: T) => string): Record<string, T> => Object.fromEntries(itens.map((x) => [campo(x), x]));
+
+const COLECOES = [
+  colecao<SerieRegistrada>({
+    chave: KEY_LOG,
+    itens: (bruto) => analisar<SerieRegistrada[]>(bruto, []),
+    id: chaveSerie,
+    carimbo: (s) => s.registradoEm,
+    montar: (itens) => itens,
+  }),
+  colecao<RegistroSessao>({
+    chave: KEY_SESSOES,
+    itens: (bruto) => Object.values(analisar<Record<string, RegistroSessao[]>>(bruto, {})).flat(),
+    id: chaveSessao,
+    carimbo: carimboSessao,
+    montar: (itens) => {
+      const porDia: Record<string, RegistroSessao[]> = {};
+      for (const r of itens) (porDia[r.data] ??= []).push(r);
+      return porDia;
+    },
+  }),
+  colecao<RegistroBikeIndoor>({
+    chave: KEY_BIKE,
+    itens: doRegistro<RegistroBikeIndoor>,
+    id: (b) => chaveBike(b.data),
+    carimbo: (b) => b.registradoEm,
+    montar: (itens) => porCampo(itens, (b) => b.data),
+  }),
+  colecao<RegistroCorpo>({
+    chave: KEY_CORPO,
+    itens: doRegistro<RegistroCorpo>,
+    id: (c) => chaveCorpo(c.chave),
+    carimbo: (c) => c.registradoEm,
+    montar: (itens) => porCampo(itens, (c) => c.chave),
+  }),
+  colecao<RegistroPostura>({
+    chave: KEY_POSTURA,
+    itens: doRegistro<RegistroPostura>,
+    id: (p) => chavePostura(p.chave),
+    carimbo: (p) => p.registradoEm,
+    montar: (itens) => porCampo(itens, (p) => p.chave),
+  }),
+];
+
 export function mesclar(base: Record<string, string>, entrada: Record<string, string>, agora = new Date()): Record<string, string> {
   const resultado: Record<string, string> = { ...base, ...entrada };
 
-  const limite = new Date(agora.getTime() - DIAS_LAPIDE * 86_400_000).toISOString();
+  const limite = new Date(agora.getTime() - DIAS_LAPIDE * MS_DIA).toISOString();
   const removidos = Array.from(
     unir(
       analisar<Removido[]>(entrada[KEY_REMOVIDOS], []),
@@ -73,55 +132,11 @@ export function mesclar(base: Record<string, string>, entrada: Record<string, st
   ).filter((r) => r.removidoEm >= limite);
   const lapides = new Map(removidos.map((r) => [r.chave, r.removidoEm]));
 
-  const log = semRemovidos(
-    unir(analisar<SerieRegistrada[]>(entrada[KEY_LOG], []), analisar<SerieRegistrada[]>(base[KEY_LOG], []), chaveSerie, (s) => s.registradoEm),
-    (s) => s.registradoEm,
-    lapides,
-  );
-
-  const sessoesEntrada = Object.values(analisar<Record<string, RegistroSessao[]>>(entrada[KEY_SESSOES], {})).flat();
-  const sessoesBase = Object.values(analisar<Record<string, RegistroSessao[]>>(base[KEY_SESSOES], {})).flat();
-  const sessoes: Record<string, RegistroSessao[]> = {};
-  for (const r of semRemovidos(unir(sessoesEntrada, sessoesBase, chaveSessao, carimboSessao), carimboSessao, lapides)) {
-    (sessoes[r.data] ??= []).push(r);
-  }
-
-  const bikeEntrada = Object.values(analisar<Record<string, RegistroBikeIndoor>>(entrada[KEY_BIKE], {}));
-  const bikeBase = Object.values(analisar<Record<string, RegistroBikeIndoor>>(base[KEY_BIKE], {}));
-  const bike: Record<string, RegistroBikeIndoor> = {};
-  for (const b of semRemovidos(unir(bikeEntrada, bikeBase, (b) => chaveBike(b.data), (b) => b.registradoEm), (b) => b.registradoEm, lapides)) {
-    bike[b.data] = b;
-  }
-
-  const corpoEntrada = Object.values(analisar<Record<string, RegistroCorpo>>(entrada[KEY_CORPO], {}));
-  const corpoBase = Object.values(analisar<Record<string, RegistroCorpo>>(base[KEY_CORPO], {}));
-  const corpo: Record<string, RegistroCorpo> = {};
-  for (const c of semRemovidos(
-    unir(corpoEntrada, corpoBase, (c) => chaveCorpo(c.chave), (c) => c.registradoEm),
-    (c) => c.registradoEm,
-    lapides,
-  )) {
-    corpo[c.chave] = c;
-  }
-
-  const posturaEntrada = Object.values(analisar<Record<string, RegistroPostura>>(entrada[KEY_POSTURA], {}));
-  const posturaBase = Object.values(analisar<Record<string, RegistroPostura>>(base[KEY_POSTURA], {}));
-  const postura: Record<string, RegistroPostura> = {};
-  for (const p of semRemovidos(
-    unir(posturaEntrada, posturaBase, (p) => chavePostura(p.chave), (p) => p.registradoEm),
-    (p) => p.registradoEm,
-    lapides,
-  )) {
-    postura[p.chave] = p;
-  }
-
   // Só escreve a chave se algum dos lados a tinha: não cria "[]" onde não havia nada.
   const algum = (k: string) => k in base || k in entrada;
-  if (algum(KEY_LOG)) resultado[KEY_LOG] = JSON.stringify(log);
-  if (algum(KEY_SESSOES)) resultado[KEY_SESSOES] = JSON.stringify(sessoes);
-  if (algum(KEY_BIKE)) resultado[KEY_BIKE] = JSON.stringify(bike);
-  if (algum(KEY_CORPO)) resultado[KEY_CORPO] = JSON.stringify(corpo);
-  if (algum(KEY_POSTURA)) resultado[KEY_POSTURA] = JSON.stringify(postura);
+  for (const c of COLECOES) {
+    if (algum(c.chave)) resultado[c.chave] = c.mesclar(entrada[c.chave], base[c.chave], lapides);
+  }
   if (algum(KEY_REMOVIDOS)) resultado[KEY_REMOVIDOS] = JSON.stringify(removidos);
   return resultado;
 }

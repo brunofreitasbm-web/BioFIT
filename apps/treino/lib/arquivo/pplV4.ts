@@ -9,7 +9,7 @@ import type { GrupoMuscular } from "../tipos";
 
 export type SessaoLegada = "PUSH" | "PULL" | "LEGS";
 
-export interface ExercicioLegado {
+interface ExercicioLegado {
   id: string;
   nome: string;
   grupoMuscular: GrupoMuscular;

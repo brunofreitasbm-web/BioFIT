@@ -1,3 +1,4 @@
+import { KEY_LOG, KEY_SESSOES } from "./dados";
 import { aplicarDadosSincronizados, exportarTudo, registrarAoGravar } from "./storage";
 
 // Envia o histórico (mesmo JSON do backup) para /api/sync. O servidor mescla com o que já tem
@@ -10,7 +11,7 @@ const KEY_ULTIMO = "biofit:syncUltimo";
 const ATRASO_MS = 3000;
 export const EVENTO_DADOS_ATUALIZADOS = "biofit:dadosAtualizados";
 
-export type ResultadoSync = { ok: true; quando: string } | { ok: false; motivo: string };
+type ResultadoSync = { ok: true; quando: string } | { ok: false; motivo: string };
 
 export function getTokenSync(): string {
   try {
@@ -42,7 +43,7 @@ export async function sincronizarAgora(): Promise<ResultadoSync> {
   if (!token) return { ok: false, motivo: "Token não configurado." };
   // Nunca envia um aparelho sem histórico: sobrescreveria o do servidor.
   const backup = exportarTudo();
-  if (!backup.dados["treino:log"] && !backup.dados["treino:sessoesPorDia"]) {
+  if (!backup.dados[KEY_LOG] && !backup.dados[KEY_SESSOES]) {
     return { ok: false, motivo: "Sem histórico neste aparelho." };
   }
   try {

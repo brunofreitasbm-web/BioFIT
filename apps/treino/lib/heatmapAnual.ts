@@ -1,5 +1,5 @@
 import type { SerieRegistrada } from "./tipos";
-import { addDiasISO, toISODate } from "./program";
+import { somaDias, toISODate } from "./datas";
 
 // Grade anual estilo GitHub (53 semanas × 7 dias, segunda a domingo), pintada pelo número de
 // séries registradas no dia. Ideia de openGym (frontend/src/components/Heatmap.jsx, AGPL-3.0):
@@ -31,8 +31,8 @@ function quartis(valores: number[]): [number, number, number] {
 // Colunas = semanas (a última contém hoje), linhas = seg..dom.
 export function gradeAnual(porDia: Map<string, number>, hoje: Date = new Date(), semanas = 53): DiaHeatmap[][] {
   const hojeISO = toISODate(hoje);
-  const segundaAtual = addDiasISO(hojeISO, -((hoje.getDay() + 6) % 7));
-  const inicio = addDiasISO(segundaAtual, -(semanas - 1) * 7);
+  const segundaAtual = somaDias(hojeISO, -((hoje.getDay() + 6) % 7));
+  const inicio = somaDias(segundaAtual, -(semanas - 1) * 7);
   const [t1, t2, t3] = quartis([...porDia.values()].filter((n) => n > 0));
   const nivel = (n: number): DiaHeatmap["nivel"] => (n <= 0 ? 0 : n >= t3 ? 4 : n >= t2 ? 3 : n >= t1 ? 2 : 1);
 
@@ -40,7 +40,7 @@ export function gradeAnual(porDia: Map<string, number>, hoje: Date = new Date(),
   for (let w = 0; w < semanas; w++) {
     const col: DiaHeatmap[] = [];
     for (let d = 0; d < 7; d++) {
-      const data = addDiasISO(inicio, w * 7 + d);
+      const data = somaDias(inicio, w * 7 + d);
       const series = porDia.get(data) ?? 0;
       col.push({ data, series, nivel: nivel(series), futuro: data > hojeISO });
     }

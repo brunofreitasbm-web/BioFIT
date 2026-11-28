@@ -2,7 +2,7 @@ import { getLog, getTodasSessoes } from "./storage";
 import { estimar1RM } from "./rm";
 export { estimar1RM };
 import { getExercicio } from "./exercicios";
-import { toISODate } from "./program";
+import { MS_DIA, somaDias, toISODate } from "./datas";
 import type { GrupoMuscular, RegistroSessao, SerieRegistrada, SessaoTreino } from "./tipos";
 
 export interface VolumeGrupo {
@@ -27,10 +27,9 @@ const TODOS_GRUPOS: GrupoMuscular[] = [
   "Core",
 ];
 
-function addDays(d: Date, days: number): Date {
-  const r = new Date(d);
-  r.setDate(r.getDate() + days);
-  return r;
+// Primeiro dia (inclusive) do período que termina em `hoje`; null em "tudo".
+function inicioDoPeriodo(periodoDias: number | "tudo", hoje: Date): string | null {
+  return periodoDias === "tudo" ? null : somaDias(toISODate(hoje), -periodoDias + 1);
 }
 
 // Volume por grupo contando os secundários: cada série soma 1 no grupo primário e o peso do
@@ -40,7 +39,7 @@ export function calcularVolumePorGrupo(
   hoje: Date = new Date(),
   log: SerieRegistrada[] = getLog(),
 ): VolumeGrupo[] {
-  const dataLimite = periodoDias === "tudo" ? null : toISODate(addDays(hoje, -periodoDias + 1));
+  const dataLimite = inicioDoPeriodo(periodoDias, hoje);
 
   const diretas = new Map<GrupoMuscular, number>();
   const indiretas = new Map<GrupoMuscular, number>();
@@ -77,7 +76,7 @@ export function semanasNoPeriodo(periodoDias: number | "tudo", hoje: Date = new 
   if (periodoDias !== "tudo") return Math.max(1, periodoDias / 7);
   const primeira = log.reduce<string | null>((min, s) => (min === null || s.data < min ? s.data : min), null);
   if (!primeira) return 1;
-  const dias = (hoje.getTime() - new Date(primeira + "T00:00:00").getTime()) / 86_400_000 + 1;
+  const dias = (hoje.getTime() - new Date(primeira + "T00:00:00").getTime()) / MS_DIA + 1;
   return Math.max(1, dias / 7);
 }
 
@@ -115,7 +114,7 @@ export function calcularFrequenciaPorSessao(
   hoje: Date = new Date(),
   sessoes: Record<string, RegistroSessao[]> = getTodasSessoes(),
 ): FrequenciaSessao[] {
-  const dataLimite = periodoDias === "tudo" ? null : toISODate(addDays(hoje, -periodoDias + 1));
+  const dataLimite = inicioDoPeriodo(periodoDias, hoje);
   const contagem = new Map<TipoFrequencia, number>();
   const ultima = new Map<TipoFrequencia, string>();
   for (const tipo of TIPOS_SESSAO) contagem.set(tipo, 0);
@@ -152,7 +151,7 @@ export function calcularFrequenciaPorGrupo(
   hoje: Date = new Date(),
   log: SerieRegistrada[] = getLog(),
 ): FrequenciaGrupo[] {
-  const dataLimite = periodoDias === "tudo" ? null : toISODate(addDays(hoje, -periodoDias + 1));
+  const dataLimite = inicioDoPeriodo(periodoDias, hoje);
 
   const diasPorGrupo = new Map<GrupoMuscular, Set<string>>();
   for (const grupo of TODOS_GRUPOS) diasPorGrupo.set(grupo, new Set());

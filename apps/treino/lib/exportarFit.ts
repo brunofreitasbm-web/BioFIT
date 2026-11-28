@@ -29,7 +29,7 @@ export function sessoesExportaveis(
   return lista.sort((a, b) => b.sessao.inicioISO.localeCompare(a.sessao.inicioISO));
 }
 
-export function montarSessaoFit(s: RegistroSessao, log: SerieRegistrada[]): SessaoFit {
+function montarSessaoFit(s: RegistroSessao, log: SerieRegistrada[]): SessaoFit {
   const series = seriesDaSessao(log, s)
     .sort((a, b) => a.registradoEm.localeCompare(b.registradoEm))
     .map((x) => ({

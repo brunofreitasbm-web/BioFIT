@@ -1,6 +1,7 @@
 import { diasTreinadosUnicos } from "./storage";
 import { getSessaoCompleta, SESSAO_LABEL } from "./exercicios";
-import { addDiasISO, proximaDaFila, RODADAS_TREINO, type StatusPrograma } from "./program";
+import { somaDias } from "./datas";
+import { proximaDaFila, RODADAS_TREINO, type StatusPrograma } from "./program";
 import type { SessaoTreino } from "./tipos";
 
 export function calcularStreak(hojeISO: string, diasTreinados: string[] = diasTreinadosUnicos()): number {
@@ -9,10 +10,10 @@ export function calcularStreak(hojeISO: string, diasTreinados: string[] = diasTr
   let streak = 0;
   let cursor = hojeISO;
   // se hoje ainda não treinou, começa a contagem em ontem
-  if (!dias.has(cursor)) cursor = addDiasISO(cursor, -1);
+  if (!dias.has(cursor)) cursor = somaDias(cursor, -1);
   while (dias.has(cursor)) {
     streak++;
-    cursor = addDiasISO(cursor, -1);
+    cursor = somaDias(cursor, -1);
   }
   return streak;
 }

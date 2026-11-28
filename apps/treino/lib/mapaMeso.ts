@@ -1,8 +1,8 @@
 import { RODADA_DELOAD, SESSOES_POR_MESO, SESSOES_POR_RODADA } from "./program";
 
-export type EstadoCelula = "feita" | "daVez" | "pendente";
+type EstadoCelula = "feita" | "daVez" | "pendente";
 
-export interface CelulaMapa {
+interface CelulaMapa {
   estado: EstadoCelula;
   dia: string | null; // dia do mês (DD) em que a sessão foi feita
 }

@@ -4,9 +4,10 @@ import type { SerieRegistrada } from "./tipos";
 // carga; quando TODAS as séries batem o topo da faixa, sobe a carga na próxima exposição —
 // menor incremento disponível no superior, +5% no inferior — e volta para o piso da faixa.
 export const INCREMENTO_SUPERIOR_KG = 2.5;
-const INCREMENTO_INFERIOR = 0.05;
-const REDUCAO_FALHA = 0.05; // falhou o piso 2 exposições seguidas → -5%
-const REDUCAO_DELOAD = 0.1; // deload: carga -10%
+export const INCREMENTO_INFERIOR = 0.05;
+export const INCREMENTO_MIN_KG = 0.5;
+export const REDUCAO_FALHA = 0.05; // falhou o piso 2 exposições seguidas → -5%
+export const REDUCAO_DELOAD = 0.1; // deload: carga -10%
 
 export interface FaixaReps {
   min: number;
@@ -93,7 +94,7 @@ export function sugerirProximaCarga(
   }
 
   if (bateuTopo) {
-    const incremento = opcoes.inferior ? Math.max(0.5, arredondar(carga * INCREMENTO_INFERIOR)) : INCREMENTO_SUPERIOR_KG;
+    const incremento = opcoes.inferior ? Math.max(INCREMENTO_MIN_KG, arredondar(carga * INCREMENTO_INFERIOR)) : INCREMENTO_SUPERIOR_KG;
     return {
       cargaKg: Math.max(0, arredondar(carga + sinal * incremento)),
       repsAlvo: `${faixa.min}+`,

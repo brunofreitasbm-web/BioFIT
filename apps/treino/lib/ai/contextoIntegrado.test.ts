@@ -79,7 +79,7 @@ describe("formatarContextoParaPrompt com dados integrados", () => {
       pesoKg: 92,
       gorduraPct: 24.5,
       historico: [
-        { data: "2026-06-03", hora: "17:09:49", pesoKg: 90.3, gorduraPct: 22.9, massaGorduraKg: 20.7, massaMagraKg: 64.4, gorduraVisceral: 9, suspeita: "salto de gordura incompatível com 17 dias" },
+        { data: "2026-06-03", hora: "17:09:49", pesoKg: 90.3, gorduraPct: 22.9, massaGorduraKg: 20.7, massaMagraKg: 64.4, gorduraVisceral: 9 },
         { data: "2026-10-20", hora: "08:06:24", pesoKg: 92, gorduraPct: 24.5, massaGorduraKg: 22.5, massaMagraKg: 64.2, gorduraVisceral: 10 },
       ],
       analise: {
@@ -105,11 +105,10 @@ describe("formatarContextoParaPrompt com dados integrados", () => {
     cruzamentos: cruzarIntervalos([med("2026-05-01"), med("2026-05-15")], [], garmin),
   };
 
-  it("inclui veredito, avisos, artefato, treino, Garmin e cruzamento, cada um em uma linha própria", () => {
+  it("inclui veredito, avisos, treino, Garmin e cruzamento, cada um em uma linha própria", () => {
     const texto = formatarContextoParaPrompt(ctx);
     expect(texto).toContain('veredito "ganho_sem_retorno", confiança media');
     expect(texto).toContain("Avisos: Intervalo de 90 dias");
-    expect(texto).toContain("⚠ possível artefato: salto de gordura");
     expect(texto).toContain("4 treinos/semana");
     expect(texto).toContain("Peito 12");
     expect(texto).toContain("Garmin, 2 dias com dados");

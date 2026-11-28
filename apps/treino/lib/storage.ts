@@ -10,6 +10,11 @@ import type {
 } from "./tipos";
 import { CHAVES_STORAGE_PPL_V4 } from "./arquivo/pplV4";
 import {
+  analisar,
+  CHAVES_BACKUP,
+  CHAVES_DADOS,
+  CHAVES_TEXTO,
+  chaveRascunho,
   dadosDoBackup,
   diasTreinadosUnicosEm,
   erroMedioCalibracaoEm,
@@ -24,14 +29,13 @@ import {
   KEY_REMOVIDOS,
   KEY_SESSOES,
   KEY_VERSAO,
-  sessoesConcluidasEm,
+  PREFIXO_RASCUNHO,
+  PREFIXO_TREINO,
   ultimaExecucaoEm,
   type DadosTreino,
-  type SessaoConcluida,
 } from "./dados";
 import { chaveBike, chavePostura, chavesAlteradas, chaveSerie, mesclar, registrarRemocao, type Removido } from "./merge";
 
-export type { SessaoConcluida };
 const VERSAO_PROGRAMA = "ulppl-meso1";
 
 // Gancho chamado após cada gravação, para o envio ao servidor (lib/sync.ts) agendar um sync.
@@ -44,6 +48,26 @@ function gravarLocal(chave: string, valor: string): void {
   aoGravar?.();
 }
 
+// Grava um valor como JSON; false se o storage recusar (cota cheia, aba privada).
+function gravarJson(chave: string, valor: unknown): boolean {
+  try {
+    gravarLocal(chave, JSON.stringify(valor));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+// Lê e interpreta uma chave JSON; sem storage (servidor, aba privada) ou com conteúdo
+// corrompido devolve `padrao`.
+function lerLocal<T>(chave: string, padrao: T): T {
+  if (typeof window === "undefined") return padrao;
+  try {
+    return analisar(window.localStorage.getItem(chave), padrao);
+  } catch {
+    return padrao;
+  }
+}
 
 export function getDataInicio(): string | null {
   if (typeof window === "undefined") return null;
@@ -59,24 +83,9 @@ export function setDataInicio(iso: string): boolean {
   }
 }
 
-export function getLog(): SerieRegistrada[] {
-  if (typeof window === "undefined") return [];
-  try {
-    const raw = window.localStorage.getItem(KEY_LOG);
-    return raw ? (JSON.parse(raw) as SerieRegistrada[]) : [];
-  } catch {
-    return [];
-  }
-}
+export const getLog = (): SerieRegistrada[] => lerLocal(KEY_LOG, []);
 
-function saveLog(log: SerieRegistrada[]): boolean {
-  try {
-    gravarLocal(KEY_LOG, JSON.stringify(log));
-    return true;
-  } catch {
-    return false;
-  }
-}
+const saveLog = (log: SerieRegistrada[]) => gravarJson(KEY_LOG, log);
 
 export function upsertSerie(entry: SerieRegistrada): boolean {
   const log = getLog();
@@ -107,26 +116,11 @@ export function ultimaExecucao(exercicioId: string, antesDe?: string): SerieRegi
 // ===== Sessões (iniciar/terminar treino) =====
 // Um dia pode ter mais de um treino (ex.: Legs de manhã, Push à noite), por isso é uma lista por dia.
 
-export function getTodasSessoes(): Record<string, RegistroSessao[]> {
-  if (typeof window === "undefined") return {};
-  try {
-    const raw = window.localStorage.getItem(KEY_SESSOES);
-    return raw ? (JSON.parse(raw) as Record<string, RegistroSessao[]>) : {};
-  } catch {
-    return {};
-  }
-}
+export const getTodasSessoes = (): Record<string, RegistroSessao[]> => lerLocal(KEY_SESSOES, {});
 
-function saveSessoesPorDia(map: Record<string, RegistroSessao[]>): boolean {
-  try {
-    gravarLocal(KEY_SESSOES, JSON.stringify(map));
-    return true;
-  } catch {
-    return false;
-  }
-}
+const saveSessoesPorDia = (map: Record<string, RegistroSessao[]>) => gravarJson(KEY_SESSOES, map);
 
-export function getSessoesDoDia(data: string): RegistroSessao[] {
+function getSessoesDoDia(data: string): RegistroSessao[] {
   return getTodasSessoes()[data] ?? [];
 }
 
@@ -155,7 +149,7 @@ export function terminarSessao(data: string, sessaoTipo: SessaoTreino): boolean 
   atual.atualizadoEm = atual.fimISO;
   if (typeof window !== "undefined") {
     try {
-      window.localStorage.removeItem(`draft_session_${sessaoTipo}`);
+      window.localStorage.removeItem(chaveRascunho(sessaoTipo));
     } catch {
       // ignore
     }
@@ -175,15 +169,7 @@ export function reabrirSessao(data: string, sessaoTipo: SessaoTreino): boolean {
 
 // ===== Escolha manual da sessão do dia (sobrepõe a sugestão de calendário) =====
 
-function getEscolhas(): Record<string, EscolhaDoDia> {
-  if (typeof window === "undefined") return {};
-  try {
-    const raw = window.localStorage.getItem(KEY_ESCOLHAS);
-    return raw ? (JSON.parse(raw) as Record<string, EscolhaDoDia>) : {};
-  } catch {
-    return {};
-  }
-}
+const getEscolhas = (): Record<string, EscolhaDoDia> => lerLocal(KEY_ESCOLHAS, {});
 
 export function getSessaoEscolhida(data: string): EscolhaDoDia | null {
   return getEscolhas()[data] ?? null;
@@ -192,29 +178,7 @@ export function getSessaoEscolhida(data: string): EscolhaDoDia | null {
 export function setSessaoEscolhida(data: string, valor: EscolhaDoDia): boolean {
   const map = getEscolhas();
   map[data] = valor;
-  try {
-    gravarLocal(KEY_ESCOLHAS, JSON.stringify(map));
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-export function limparSessaoEscolhida(data: string): boolean {
-  const map = getEscolhas();
-  delete map[data];
-  try {
-    gravarLocal(KEY_ESCOLHAS, JSON.stringify(map));
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-// ===== Sessões concluídas do programa (fila A → E) =====
-
-export function sessoesConcluidas(dataInicioISO: string): SessaoConcluida[] {
-  return sessoesConcluidasEm({ log: getLog(), sessoes: getTodasSessoes() }, dataInicioISO);
+  return gravarJson(KEY_ESCOLHAS, map);
 }
 
 export function diasTreinadosUnicos(): string[] {
@@ -223,15 +187,7 @@ export function diasTreinadosUnicos(): string[] {
 
 // ===== Calibração RIR (rodada 1) =====
 
-export function getPalpites(): PalpiteCalibracao[] {
-  if (typeof window === "undefined") return [];
-  try {
-    const raw = window.localStorage.getItem(KEY_CALIBRACAO);
-    return raw ? (JSON.parse(raw) as PalpiteCalibracao[]) : [];
-  } catch {
-    return [];
-  }
-}
+const getPalpites = (): PalpiteCalibracao[] => lerLocal(KEY_CALIBRACAO, []);
 
 export function getPalpite(exercicioId: string, data: string): number | null {
   return getPalpites().find((p) => p.exercicioId === exercicioId && p.data === data)?.palpite ?? null;
@@ -240,12 +196,7 @@ export function getPalpite(exercicioId: string, data: string): number | null {
 export function salvarPalpite(entry: PalpiteCalibracao): boolean {
   const lista = getPalpites().filter((p) => !(p.exercicioId === entry.exercicioId && p.data === entry.data));
   lista.push(entry);
-  try {
-    gravarLocal(KEY_CALIBRACAO, JSON.stringify(lista));
-    return true;
-  } catch {
-    return false;
-  }
+  return gravarJson(KEY_CALIBRACAO, lista);
 }
 
 // Erro médio (real − palpite) da calibração. O "real" é a última série registrada do
@@ -269,7 +220,7 @@ export function migrarParaMeso1(hojeISO: string): void {
     const snapshot: Record<string, string> = {};
     for (let i = 0; i < ls.length; i++) {
       const chave = ls.key(i);
-      if (chave && (chave.startsWith("treino:") || chave.startsWith("draft_session_"))) {
+      if (chave && (chave.startsWith(PREFIXO_TREINO) || chave.startsWith(PREFIXO_RASCUNHO))) {
         snapshot[chave] = ls.getItem(chave) ?? "";
       }
     }
@@ -279,7 +230,7 @@ export function migrarParaMeso1(hojeISO: string): void {
 
     for (const chave of CHAVES_STORAGE_PPL_V4) ls.removeItem(chave);
     for (const chave of Object.keys(snapshot)) {
-      if (chave.startsWith("draft_session_")) ls.removeItem(chave);
+      if (chave.startsWith(PREFIXO_RASCUNHO)) ls.removeItem(chave);
     }
     ls.setItem(KEY_INICIO, hojeISO);
     ls.setItem(KEY_VERSAO, VERSAO_PROGRAMA);
@@ -290,24 +241,12 @@ export function migrarParaMeso1(hojeISO: string): void {
 
 // ===== Bike Indoor =====
 
-export function getBikeIndoor(data: string): RegistroBikeIndoor | null {
-  if (typeof window === "undefined") return null;
-  try {
-    const raw = window.localStorage.getItem(KEY_BIKE);
-    const map = raw ? (JSON.parse(raw) as Record<string, RegistroBikeIndoor>) : {};
-    return map[data] ?? null;
-  } catch {
-    return null;
-  }
-}
+export const getBikeIndoor = (data: string): RegistroBikeIndoor | null => getTodosBikeIndoor()[data] ?? null;
 
 export function saveBikeIndoor(entry: RegistroBikeIndoor): boolean {
   if (typeof window === "undefined") return false;
   try {
-    const raw = window.localStorage.getItem(KEY_BIKE);
-    const map = raw ? (JSON.parse(raw) as Record<string, RegistroBikeIndoor>) : {};
-    map[entry.data] = entry;
-    gravarLocal(KEY_BIKE, JSON.stringify(map));
+    gravarLocal(KEY_BIKE, JSON.stringify({ ...getTodosBikeIndoor(), [entry.data]: entry }));
     return true;
   } catch {
     return false;
@@ -317,8 +256,7 @@ export function saveBikeIndoor(entry: RegistroBikeIndoor): boolean {
 export function removerBikeIndoor(data: string): boolean {
   if (typeof window === "undefined") return false;
   try {
-    const raw = window.localStorage.getItem(KEY_BIKE);
-    const map = raw ? (JSON.parse(raw) as Record<string, RegistroBikeIndoor>) : {};
+    const map = getTodosBikeIndoor();
     delete map[data];
     anotarRemocao(chaveBike(data));
     gravarLocal(KEY_BIKE, JSON.stringify(map));
@@ -328,50 +266,20 @@ export function removerBikeIndoor(data: string): boolean {
   }
 }
 
-export function getTodosBikeIndoor(): Record<string, RegistroBikeIndoor> {
-  if (typeof window === "undefined") return {};
-  try {
-    const raw = window.localStorage.getItem(KEY_BIKE);
-    return raw ? (JSON.parse(raw) as Record<string, RegistroBikeIndoor>) : {};
-  } catch {
-    return {};
-  }
-}
+export const getTodosBikeIndoor = (): Record<string, RegistroBikeIndoor> => lerLocal(KEY_BIKE, {});
 
 
 
 // ===== Composição corporal (importada pelo MCP; o app só lê) =====
 
-export function getTodosCorpo(): Record<string, RegistroCorpo> {
-  if (typeof window === "undefined") return {};
-  try {
-    const raw = window.localStorage.getItem(KEY_CORPO);
-    return raw ? (JSON.parse(raw) as Record<string, RegistroCorpo>) : {};
-  } catch {
-    return {};
-  }
-}
+export const getTodosCorpo = (): Record<string, RegistroCorpo> => lerLocal(KEY_CORPO, {});
 
 // ===== Postura (avaliação por foto; o app grava, o MCP só lê) =====
 
-export function getTodasPosturas(): Record<string, RegistroPostura> {
-  if (typeof window === "undefined") return {};
-  try {
-    const raw = window.localStorage.getItem(KEY_POSTURA);
-    return raw ? (JSON.parse(raw) as Record<string, RegistroPostura>) : {};
-  } catch {
-    return {};
-  }
-}
+export const getTodasPosturas = (): Record<string, RegistroPostura> => lerLocal(KEY_POSTURA, {});
 
-export function salvarPostura(registro: RegistroPostura): boolean {
-  try {
-    gravarLocal(KEY_POSTURA, JSON.stringify({ ...getTodasPosturas(), [registro.chave]: registro }));
-    return true;
-  } catch {
-    return false;
-  }
-}
+export const salvarPostura = (registro: RegistroPostura): boolean =>
+  gravarJson(KEY_POSTURA, { ...getTodasPosturas(), [registro.chave]: registro });
 
 export function removerPostura(chave: string): void {
   const todas = getTodasPosturas();
@@ -383,15 +291,7 @@ export function removerPostura(chave: string): void {
 
 // ===== Lápides (remoções) e leitura em bloco =====
 
-function getRemovidos(): Removido[] {
-  if (typeof window === "undefined") return [];
-  try {
-    const raw = window.localStorage.getItem(KEY_REMOVIDOS);
-    return raw ? (JSON.parse(raw) as Removido[]) : [];
-  } catch {
-    return [];
-  }
-}
+const getRemovidos = (): Removido[] => lerLocal(KEY_REMOVIDOS, []);
 
 // Grava sem disparar o sync: quem chama já grava a chave principal logo em seguida.
 function anotarRemocao(chave: string): void {
@@ -405,17 +305,7 @@ function anotarRemocao(chave: string): void {
 // Tudo de uma vez, no formato das funções puras de lib/dados.ts.
 export function lerDadosLocais(): DadosTreino {
   if (typeof window === "undefined") return dadosDoBackup({});
-  const ls = window.localStorage;
-  return dadosDoBackup({
-    [KEY_LOG]: ls.getItem(KEY_LOG),
-    [KEY_SESSOES]: ls.getItem(KEY_SESSOES),
-    [KEY_BIKE]: ls.getItem(KEY_BIKE),
-    [KEY_CALIBRACAO]: ls.getItem(KEY_CALIBRACAO),
-    [KEY_ESCOLHAS]: ls.getItem(KEY_ESCOLHAS),
-    [KEY_CORPO]: ls.getItem(KEY_CORPO),
-    [KEY_POSTURA]: ls.getItem(KEY_POSTURA),
-    [KEY_INICIO]: ls.getItem(KEY_INICIO),
-  });
+  return dadosDoBackup(Object.fromEntries(CHAVES_DADOS.map((k) => [k, window.localStorage.getItem(k)])));
 }
 
 // ===== Backup (export/import) =====
@@ -423,9 +313,6 @@ export function lerDadosLocais(): DadosTreino {
 // é um JSON com o valor bruto de cada chave, para restaurar em outro aparelho ou após limpar
 // os dados do site.
 
-const CHAVES_BACKUP = [KEY_LOG, KEY_INICIO, KEY_SESSOES, KEY_ESCOLHAS, KEY_BIKE, KEY_CALIBRACAO, KEY_VERSAO, KEY_ARQUIVO_PPL, KEY_REMOVIDOS, KEY_CORPO, KEY_POSTURA];
-// Chaves que guardam texto puro (não JSON).
-const CHAVES_TEXTO = [KEY_INICIO, KEY_VERSAO];
 const BACKUP_FORMATO = "biofit-treino-backup";
 
 export interface BackupTreino {

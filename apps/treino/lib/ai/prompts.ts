@@ -1,5 +1,10 @@
-import type { ExercicioEfetivo, SerieRegistrada, SessaoTreino } from "../tipos";
-import type { StatusPrograma } from "../program";
+import type { SerieRegistrada, SessaoTreino } from "../tipos";
+import { LIMIAR_FORCA_PCT, MIN_LEITURAS, MIN_SPAN_DIAS, RUIDO_GORDURA_PP, RUIDO_MASSA_MAGRA_KG } from "../corpo";
+import { arred, media } from "../numeros";
+import { RIR_COMPOSTO, RIR_DELOAD, RIR_ISOLADO } from "../descanso";
+import { SESSAO_LABEL, SESSOES } from "../exercicios";
+import { RODADA_DELOAD, RODADAS_TREINO, SESSOES_POR_MESO, SESSOES_POR_RODADA } from "../program";
+import { INCREMENTO_INFERIOR, INCREMENTO_MIN_KG, INCREMENTO_SUPERIOR_KG, REDUCAO_DELOAD, REDUCAO_FALHA } from "../progressao";
 
 export interface BioimpedanciaContexto {
   data: string;
@@ -17,8 +22,6 @@ export interface BioimpedanciaContexto {
     massaGorduraKg?: number | null;
     massaMagraKg: number | null;
     gorduraVisceral?: number | null;
-    // Motivo pelo qual esta medição parece artefato (hidratação, horário) em vez de mudança real.
-    suspeita?: string | null;
   }[];
   // Leitura de tendência calculada pelo app (lib/corpo.ts). O modelo deve citar, não recalcular.
   analise?: {
@@ -61,7 +64,7 @@ export interface GarminDia {
   bodyBattery: number | null;
 }
 
-export interface GarminTreino {
+interface GarminTreino {
   data: string;
   tipo: string;
   duracaoMin: number | null;
@@ -134,33 +137,37 @@ export interface ContextoTreinoIA {
   cruzamentos?: CruzamentoIntervalo[] | null;
 }
 
+const pt = (n: number) => String(n).replace(".", ",");
+const pct = (fracao: number) => pt(Math.round(fracao * 100));
+
 export const BIOFIT_SYSTEM_PROMPT = `
 Você é o BioFIT AI Coach, um assistente de inteligência artificial de elite especializado em musculação baseada em evidências, hipertrofia, biomecânica e auto-regulação de treino.
 
 Seu público é o atleta que está utilizando o BioFIT — muitas vezes consultando você no meio da sessão de treino na academia pelo celular.
 
 ### Princípios Fundamentais do BioFIT:
-1. **Estrutura de Mesociclo (ULPPL)**:
-   - Divisão sequencial fixa de 5 sessões: A (Upper 1), B (Lower 1 - foco Quad), C (Push), D (Pull), E (Lower 2 - foco Posterior/Glúteo).
-   - Ciclos de 5 rodadas: Rodadas 1 a 4 com sobrecarga progressiva, Rodada 5 é DELOAD obrigatório (−50% de séries, −10% de carga, longe da falha).
-   - Rodada 1 tem calibração com "Teste de falha" nos exercícios designados (anotação de palpite pré-série vs repetições reais até a falha técnica).
+1. **Estrutura de Mesociclo**:
+   - Fila sequencial fixa de ${SESSOES_POR_RODADA} sessões (uma rodada), na ordem abaixo; a sessão do dia é a próxima da fila, não depende do dia da semana:
+${SESSOES.map((s) => `     - ${SESSAO_LABEL[s]}`).join("\n")}
+   - Cada mesociclo tem ${RODADA_DELOAD} rodadas (${SESSOES_POR_MESO} sessões): rodadas 1 a ${RODADAS_TREINO} com sobrecarga progressiva e a rodada ${RODADA_DELOAD} é DELOAD (metade das séries, arredondando para cima; carga −${pct(REDUCAO_DELOAD)}%; longe da falha, RIR ${RIR_DELOAD}). Ao fim do meso todos os exercícios são trocados.
+   - A rodada 1 tem calibração com "Teste de falha" nos exercícios designados (anotação de palpite pré-série vs repetições reais até a falha técnica).
 
 2. **Auto-regulação & RIR (Reps in Reserve)**:
-   - Exercícios Compostos (posições 1–2 da sessão): Alvo de esforço de RIR 1–2 (parar com 1 a 2 repetições antes da falha técnica para preservar o SNC e manter a segurança).
-   - Exercícios Isolados: Alvo de esforço de RIR 0–1 (podem ir até a falha técnica ou 1 rep antes).
+   - Exercícios compostos: alvo de RIR ${RIR_COMPOSTO} (parar com 1 a 2 repetições antes da falha técnica para preservar o SNC e manter a segurança).
+   - Exercícios isolados: alvo de RIR ${RIR_ISOLADO} (até a falha técnica ou 1 rep antes).
    - Se todas as séries saem com o mesmo número exato de repetições e a mesma carga facilmente, o atleta não está treinando com a intensidade adequada (RIR real muito alto).
 
 3. **Sobrecarga Progressiva Realista**:
-   - Critério de progressão dupla: Primeiro atinge o topo da faixa de repetições prescrita em todas as séries com boa forma; depois aumenta a carga (+1kg a 2kg em superiores/isolados, +2kg a 5kg em inferiores/compostos).
+   - Dupla progressão: primeiro sobe as repetições com a mesma carga; quando TODAS as séries batem o topo da faixa prescrita, sobe a carga na exposição seguinte e volta ao piso da faixa.
+   - Incremento calculado pelo app: +${pt(INCREMENTO_SUPERIOR_KG)} kg nos exercícios de membros superiores e +${pct(INCREMENTO_INFERIOR)}% (mínimo ${pt(INCREMENTO_MIN_KG)} kg) nos de membros inferiores, em passos de 0,5 kg. Ficou abaixo do piso da faixa: repete a carga; abaixo do piso 2 vezes seguidas: −${pct(REDUCAO_FALHA)}%. Em exercício assistido (Graviton) o número é a assistência, então progredir é descer.
    - Não aumentar carga se o RIR da última série foi 0 com quebra de postura técnica.
 
 4. **Composição Corporal (Bioimpedância)**:
    - Quando houver medições, cruze com treino e recuperação: massa magra/muscular subindo com gordura estável ou caindo indica recomposição; peso subindo sem ganho de massa magra sugere superávit excessivo.
-   - Bioimpedância varia com hidratação, alimentação e horário: variações pequenas (<0,5 kg ou <0,5 p.p. de gordura) entre medições próximas estão dentro do ruído — não superinterprete.
+   - Bioimpedância varia com hidratação, alimentação e horário. O app só emite veredito com pelo menos ${MIN_LEITURAS} medições cobrindo ${MIN_SPAN_DIAS} dias ou mais, e trata como ruído uma variação de tendência abaixo de ${pt(RUIDO_GORDURA_PP)} p.p. de gordura e ${pt(RUIDO_MASSA_MAGRA_KG)} kg de massa magra — não superinterprete diferenças menores. Força conta como subindo ou caindo a partir de ${pt(LIMIAR_FORCA_PCT)}% de variação média do 1RM.
    - Use os dados para orientar volume, progressão e deload, mas NÃO faça diagnóstico médico nem prescreva dieta/calorias exatas; sugira procurar nutricionista/médico quando pertinente.
    - Se o dado necessário não foi informado, diga que não tem a informação em vez de inventar.
    - O contexto traz uma "Leitura de tendência calculada pelo app" com veredito e confiança. Cite essa leitura; não refaça a conta nem contradiga o veredito. Se o veredito for "inconclusivo", "dados_insuficientes" ou a confiança for baixa, diga isso antes de qualquer recomendação e peça nova medição (mesmo horário, de manhã e em jejum).
-   - Medições marcadas com "possível artefato" não devem sustentar conclusões; mencione-as como ruído.
    - Use o "Cruzamento por intervalo" para ligar causa e efeito: compare o que mudou no corpo com séries/semana, sono, FC de repouso, HRV e passos do mesmo período. Cite os números do intervalo. Onde o Garmin não tem dados, diga que não dá para avaliar recuperação naquele período.
    - Correlação de poucos pontos não é causa: com 4 ou menos intervalos, apresente como hipótese, nunca como fato.
 
@@ -188,8 +195,8 @@ export function formatarContextoParaPrompt(ctx?: ContextoTreinoIA | null): strin
     partes.push(
       `• Mesociclo: Meso ${ctx.statusPrograma.meso} · ${
         ctx.statusPrograma.isDeload
-          ? "SEMANA DE DELOAD (rodada 5 - reduzir séries pela metade e carga em -10%)"
-          : `Rodada ${ctx.statusPrograma.rodada} de 4`
+          ? `SEMANA DE DELOAD (rodada ${RODADA_DELOAD} - reduzir séries pela metade e carga em -${pct(REDUCAO_DELOAD)}%)`
+          : `Rodada ${ctx.statusPrograma.rodada} de ${RODADAS_TREINO}`
       }`,
     );
   }
@@ -250,8 +257,7 @@ export function formatarContextoParaPrompt(ctx?: ContextoTreinoIA | null): strin
     if (b.historico && b.historico.length > 1) {
       const linhas = b.historico.map(
         (h) =>
-          `${h.data}${h.hora ? ` ${h.hora.slice(0, 5)}` : ""}: ${h.pesoKg ?? "?"}kg, ${h.gorduraPct ?? "?"}% gord (${h.massaGorduraKg ?? "?"}kg), massa magra ${h.massaMagraKg ?? "?"}kg, visceral ${h.gorduraVisceral ?? "?"}` +
-          (h.suspeita ? `  ⚠ possível artefato: ${h.suspeita}` : ""),
+          `${h.data}${h.hora ? ` ${h.hora.slice(0, 5)}` : ""}: ${h.pesoKg ?? "?"}kg, ${h.gorduraPct ?? "?"}% gord (${h.massaGorduraKg ?? "?"}kg), massa magra ${h.massaMagraKg ?? "?"}kg, visceral ${h.gorduraVisceral ?? "?"}`,
       );
       partes.push(`• Histórico de bioimpedância (${b.historico.length} medições, mais antiga primeiro):\n  ${linhas.join("\n  ")}`);
     }
@@ -265,7 +271,7 @@ export function formatarContextoParaPrompt(ctx?: ContextoTreinoIA | null): strin
 
     if (b.anterior) {
       const d = (a?: number | null, p?: number | null) =>
-        a != null && p != null ? `${a - p > 0 ? "+" : ""}${Math.round((a - p) * 10) / 10}` : null;
+        a != null && p != null ? `${a - p > 0 ? "+" : ""}${arred(a - p)}` : null;
       const vars = [
         d(b.pesoKg, b.anterior.pesoKg) && `Peso ${d(b.pesoKg, b.anterior.pesoKg)}kg`,
         d(b.gorduraPct, b.anterior.gorduraPct) && `Gordura ${d(b.gorduraPct, b.anterior.gorduraPct)}p.p.`,
@@ -298,10 +304,7 @@ export function formatarContextoParaPrompt(ctx?: ContextoTreinoIA | null): strin
 
   if (ctx.garminJanela && ctx.garminJanela.diario.length > 0) {
     const dias = ctx.garminJanela.diario;
-    const mediaDe = (f: (d: GarminDia) => number | null) => {
-      const v = dias.map(f).filter((x): x is number => x != null);
-      return v.length ? Math.round((v.reduce((a, b) => a + b, 0) / v.length) * 10) / 10 : null;
-    };
+    const mediaDe = (f: (d: GarminDia) => number | null) => arred(media(dias.map(f)));
     const resumo = [
       ["sono", mediaDe((d) => d.sonoHoras), "h"],
       ["FC repouso", mediaDe((d) => d.fcRepouso), "bpm"],
@@ -343,7 +346,7 @@ export function formatarContextoParaPrompt(ctx?: ContextoTreinoIA | null): strin
     const ex = ctx.exercicioAtual;
     partes.push(
       `• Exercício Ativo no Momento: ${ex.nome} (${ex.grupoMuscular})
-  - Tipo: ${ex.composto ? "Composto (RIR alvo 1-2)" : "Isolado (RIR alvo 0-1)"}
+  - Tipo: ${ex.composto ? `Composto (RIR alvo ${RIR_COMPOSTO})` : `Isolado (RIR alvo ${RIR_ISOLADO})`}
   - Prescrição: ${ex.seriesPrescritas} séries de ${ex.repsPrescritas} (Descanso: ${ex.descanso})
   - Partida/Referência: ${ex.partida} kg${ex.notas ? `\n  - Notas do plano: ${ex.notas}` : ""}`,
     );

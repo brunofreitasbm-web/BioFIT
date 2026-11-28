@@ -6,7 +6,6 @@
 const EPOCH_FIT_S = 631065600;
 
 const INVALIDO_U16 = 0xffff;
-const INVALIDO_U32 = 0xffffffff;
 
 // Tipos base do FIT: código, tamanho em bytes.
 const ENUM = { cod: 0x00, tam: 1 };
@@ -116,7 +115,7 @@ class Escritor {
   }
 }
 
-export interface SerieFit {
+interface SerieFit {
   nomeExercicio: string;
   cargaKg: number | null;
   reps: number | null;

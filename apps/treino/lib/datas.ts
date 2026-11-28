@@ -8,7 +8,7 @@ export function toISODate(d: Date): string {
 }
 
 // Aritmética de calendário em UTC ao meio-dia: imune a horário de verão e ao fuso do processo.
-const diaAbsoluto = (iso: string) => Math.floor(Date.parse(`${iso.slice(0, 10)}T12:00:00Z`) / MS_DIA);
+export const diaAbsoluto = (iso: string) => Math.floor(Date.parse(`${iso.slice(0, 10)}T12:00:00Z`) / MS_DIA);
 
 export const diasEntre = (de: string, ate: string) => diaAbsoluto(ate) - diaAbsoluto(de);
 

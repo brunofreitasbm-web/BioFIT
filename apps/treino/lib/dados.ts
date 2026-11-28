@@ -8,6 +8,7 @@ import type {
   SerieRegistrada,
   SessaoTreino,
 } from "./tipos";
+import { arred, media } from "./numeros";
 
 // Tudo que as contas do app precisam, já lido. No navegador vem do localStorage
 // (`lerDadosLocais` em storage.ts); no servidor, do backup sincronizado (`dadosDoBackup`).
@@ -24,6 +25,11 @@ export interface DadosTreino {
   dataInicio: string | null;
 }
 
+// ===== Registro de chaves persistidas =====
+// Fonte única das chaves do localStorage / backup / sync. Quem precisa de uma chave
+// (storage, merge, sync, servidor, painel) importa daqui.
+
+export const PREFIXO_TREINO = "treino:";
 export const KEY_LOG = "treino:log";
 export const KEY_INICIO = "treino:dataInicio";
 export const KEY_SESSOES = "treino:sessoesPorDia";
@@ -39,7 +45,32 @@ export const KEY_REMOVIDOS = "treino:removidos";
 // Quem gravou por último no servidor ("app" ou "mcp"). Só existe no backup do servidor.
 export const KEY_ORIGEM = "treino:meta:origem";
 
-function analisar<T>(bruto: string | null | undefined, padrao: T): T {
+// Rascunho local de uma sessão em andamento: uma chave por tipo de sessão, fora do prefixo
+// "treino:" e fora do backup.
+export const PREFIXO_RASCUNHO = "draft_session_";
+export const chaveRascunho = (sessaoTipo: string) => `${PREFIXO_RASCUNHO}${sessaoTipo}`;
+
+type CampoJson = Exclude<keyof DadosTreino, "dataInicio">;
+
+// Chaves em JSON que viram um campo de DadosTreino, com o valor quando ausente/corrompida.
+const CAMPOS_JSON: { [K in CampoJson]: { chave: string; padrao: () => DadosTreino[K] } } = {
+  log: { chave: KEY_LOG, padrao: () => [] },
+  sessoes: { chave: KEY_SESSOES, padrao: () => ({}) },
+  bike: { chave: KEY_BIKE, padrao: () => ({}) },
+  palpites: { chave: KEY_CALIBRACAO, padrao: () => [] },
+  escolhas: { chave: KEY_ESCOLHAS, padrao: () => ({}) },
+  corpo: { chave: KEY_CORPO, padrao: () => ({}) },
+  postura: { chave: KEY_POSTURA, padrao: () => ({}) },
+};
+
+// Chaves lidas por `dadosDoBackup` (o que as contas do app consomem).
+export const CHAVES_DADOS = [...Object.values(CAMPOS_JSON).map((c) => c.chave), KEY_INICIO];
+// Chaves que o backup e o sync levam (valor bruto do localStorage). KEY_ORIGEM fica de fora.
+export const CHAVES_BACKUP = [...CHAVES_DADOS, KEY_VERSAO, KEY_ARQUIVO_PPL, KEY_REMOVIDOS];
+// Chaves que guardam texto puro (não JSON).
+export const CHAVES_TEXTO = [KEY_INICIO, KEY_VERSAO];
+
+export function analisar<T>(bruto: string | null | undefined, padrao: T): T {
   if (!bruto) return padrao;
   try {
     return JSON.parse(bruto) as T;
@@ -50,14 +81,15 @@ function analisar<T>(bruto: string | null | undefined, padrao: T): T {
 
 // Monta os dados a partir do mapa chave → texto bruto (formato do backup / localStorage).
 export function dadosDoBackup(dados: Record<string, string | null | undefined>): DadosTreino {
+  const campo = <K extends CampoJson>(k: K): DadosTreino[K] => analisar(dados[CAMPOS_JSON[k].chave], CAMPOS_JSON[k].padrao());
   return {
-    log: analisar<SerieRegistrada[]>(dados[KEY_LOG], []),
-    sessoes: analisar<Record<string, RegistroSessao[]>>(dados[KEY_SESSOES], {}),
-    bike: analisar<Record<string, RegistroBikeIndoor>>(dados[KEY_BIKE], {}),
-    palpites: analisar<PalpiteCalibracao[]>(dados[KEY_CALIBRACAO], []),
-    escolhas: analisar<Record<string, EscolhaDoDia>>(dados[KEY_ESCOLHAS], {}),
-    corpo: analisar<Record<string, RegistroCorpo>>(dados[KEY_CORPO], {}),
-    postura: analisar<Record<string, RegistroPostura>>(dados[KEY_POSTURA], {}),
+    log: campo("log"),
+    sessoes: campo("sessoes"),
+    bike: campo("bike"),
+    palpites: campo("palpites"),
+    escolhas: campo("escolhas"),
+    corpo: campo("corpo"),
+    postura: campo("postura"),
     dataInicio: dados[KEY_INICIO] || null,
   };
 }
@@ -124,5 +156,5 @@ export function erroMedioCalibracaoEm(d: Pick<DadosTreino, "log" | "palpites">):
     erros.push((ultima.reps as number) - p.palpite);
   }
   if (erros.length === 0) return { amostras: 0, erroMedio: null };
-  return { amostras: erros.length, erroMedio: Math.round((erros.reduce((a, b) => a + b, 0) / erros.length) * 10) / 10 };
+  return { amostras: erros.length, erroMedio: arred(media(erros)!) };
 }
