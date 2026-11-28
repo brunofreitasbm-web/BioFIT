@@ -248,7 +248,7 @@ function anotarRemocao(chave: string): void {
 // é um JSON com o valor bruto de cada chave, para restaurar em outro aparelho ou após limpar
 // os dados do site.
 
-export interface BackupTreino {
+interface BackupTreino {
   formato: typeof BACKUP_FORMATO;
   versao: 1;
   exportadoEm: string; // ISO timestamp

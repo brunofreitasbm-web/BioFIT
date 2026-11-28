@@ -138,6 +138,9 @@ function treinoRecente(hoje: string, log: SerieRegistrada[]): TreinoRecenteConte
 }
 
 
+// Mesma ideia de lib/painel/intervalos.ts (janelas entre medições consecutivas), mas não é a mesma
+// conta: aqui o Garmin vem com sono em horas e inclui `passos`, o treino vem do log bruto e o limite
+// é MAX_INTERVALOS. Não unificar sem mudar o texto do prompt do Coach.
 export function cruzarIntervalos(
   medicoes: MedicaoBioimpedancia[],
   log: SerieRegistrada[],

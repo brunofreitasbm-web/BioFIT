@@ -21,6 +21,7 @@ export interface Intervalo {
   garmin: { diasComDados: number; sonoHoras: number | null; fcRepouso: number | null; hrvMs: number | null } | null;
 }
 
+// Não usa lib/numeros `delta`: aqui NaN/Infinity também viram null.
 const delta = (a: number | null, b: number | null) => (ehNum(a) && ehNum(b) ? arred(a - b) : null);
 
 export function cruzarIntervalos(medicoes: MedicaoCorpo[], forca: DiaForca[], dias: DiaRecuperacao[], max = 8): Intervalo[] {

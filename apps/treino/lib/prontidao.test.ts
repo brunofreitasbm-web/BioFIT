@@ -158,10 +158,11 @@ describe("avaliarVfc", () => {
   });
 
   it("sem base própria, LOW/POOR da Garmin conta como abaixo; UNBALANCED e BALANCED não", () => {
-    expect(avaliarVfc(serieVfc(0, [40]), HOJE, "LOW").nivel).toBe("abaixo");
-    expect(avaliarVfc(serieVfc(0, [40]), HOJE, "poor").nivel).toBe("abaixo");
-    expect(avaliarVfc(serieVfc(0, [40]), HOJE, "UNBALANCED").nivel).toBe("sem_base");
-    expect(avaliarVfc(serieVfc(0, [40]), HOJE, "BALANCED").nivel).toBe("sem_base");
+    const comStatus = (vfcStatus: string) => [{ data: HOJE, hrvMs: 40, vfcStatus }];
+    expect(avaliarVfc(comStatus("LOW"), HOJE).nivel).toBe("abaixo");
+    expect(avaliarVfc(comStatus("poor"), HOJE).nivel).toBe("abaixo");
+    expect(avaliarVfc(comStatus("UNBALANCED"), HOJE).nivel).toBe("sem_base");
+    expect(avaliarVfc(comStatus("BALANCED"), HOJE).nivel).toBe("sem_base");
   });
 
   it("devolve a base e a faixa em ms", () => {

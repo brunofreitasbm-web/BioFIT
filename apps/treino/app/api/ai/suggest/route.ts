@@ -4,6 +4,15 @@ import { BIOFIT_SYSTEM_PROMPT, formatarContextoParaPrompt, type ContextoTreinoIA
 
 export const runtime = "nodejs";
 
+const ORIENTACAO_POR_TIPO = {
+  carga:
+    "Analise o histórico e sugira a carga ideal (em kg) e repetições para a próxima série deste exercício. Explique a justificativa científica em 2 a 3 frases curtas.",
+  substituicao:
+    "O aparelho está ocupado ou o atleta precisa de alternativa. Sugira 2 opções de exercícios substitutos biomecanicamente equivalentes que recrutem o mesmo grupo muscular, informando a carga de partida aproximada.",
+  biomecanica:
+    "Dê 3 instruções de foco interno e biomecânico cruciais para a execução perfeita e segura deste exercício, evitando lesões articulares.",
+};
+
 export async function POST(req: Request) {
   try {
     const body = await req.json();
@@ -16,19 +25,9 @@ export async function POST(req: Request) {
 
     const contextText = formatarContextoParaPrompt(context);
 
-    let orientacao = "";
-    if (tipo === "carga") {
-      orientacao =
-        "Analise o histórico e sugira a carga ideal (em kg) e repetições para a próxima série deste exercício. Explique a justificativa científica em 2 a 3 frases curtas.";
-    } else if (tipo === "substituicao") {
-      orientacao =
-        "O aparelho está ocupado ou o atleta precisa de alternativa. Sugira 2 opções de exercícios substitutos biomecanicamente equivalentes que recrutem o mesmo grupo muscular, informando a carga de partida aproximada.";
-    } else if (tipo === "biomecanica") {
-      orientacao =
-        "Dê 3 instruções de foco interno e biomecânico cruciais para a execução perfeita e segura deste exercício, evitando lesões articulares.";
-    } else {
-      orientacao = perguntaCustomizada || "Dê uma orientação rápida para otimizar a sessão atual.";
-    }
+    const orientacao =
+      (tipo !== undefined && Object.prototype.hasOwnProperty.call(ORIENTACAO_POR_TIPO, tipo) ? ORIENTACAO_POR_TIPO[tipo as keyof typeof ORIENTACAO_POR_TIPO] : undefined) ??
+      (perguntaCustomizada || "Dê uma orientação rápida para otimizar a sessão atual.");
 
     const messages = [
       {

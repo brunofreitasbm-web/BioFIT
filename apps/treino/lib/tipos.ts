@@ -16,7 +16,7 @@ export type GrupoMuscular =
 export const SESSOES_TREINO = ["A", "B", "C", "D", "E"] as const;
 export type SessaoTreino = (typeof SESSOES_TREINO)[number];
 // Tipos de sessão do PPL arquivado (lib/arquivo/pplV4.ts); só aparecem em registros antigos.
-export type SessaoLegada = "PUSH" | "PULL" | "LEGS";
+type SessaoLegada = "PUSH" | "PULL" | "LEGS";
 export type EscolhaDoDia = SessaoTreino | "DESCANSO";
 
 // Uma variação de exercício para uma posição da sessão. Cada posição tem uma variação para o

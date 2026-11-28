@@ -42,7 +42,7 @@ export const getTodasSessoes = (): Record<string, RegistroSessao[]> => lerLocal(
 
 const saveSessoesPorDia = (map: Record<string, RegistroSessao[]>) => gravarJson(KEY_SESSOES, map);
 
-export function getSessoesDoDia(data: string): RegistroSessao[] {
+function getSessoesDoDia(data: string): RegistroSessao[] {
   return getTodasSessoes()[data] ?? [];
 }
 
@@ -110,7 +110,7 @@ export function setTroca(slotKey: string, exercicioId: string | null): boolean {
 
 
 
-export interface Celebrado {
+interface Celebrado {
   conquistas: string[];
   nivel: number;
   treinos: string[]; // "<data>:<sessão>" dos treinos já comemorados
@@ -152,7 +152,7 @@ export function lerDadosLocais(): DadosTreino {
 const CHAVES_BACKUP = [KEY_LOG, KEY_SESSOES, KEY_TROCAS, KEY_CELEBRADO];
 const BACKUP_FORMATO = "treino-clone-backup";
 
-export interface BackupTreino {
+interface BackupTreino {
   formato: typeof BACKUP_FORMATO;
   versao: 1;
   exportadoEm: string; // ISO timestamp

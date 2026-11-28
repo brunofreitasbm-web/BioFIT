@@ -5,7 +5,7 @@ import { SESSOES_TREINO, type GrupoMuscular, type RegistroBikeIndoor, type Regis
 
 // Resolve nome/grupo de um id do histórico. O app principal usa o catálogo dele; o /isabela
 // passa o dela.
-export type Catalogo = (id: string) => ExercicioCatalogo | undefined;
+type Catalogo = (id: string) => ExercicioCatalogo | undefined;
 
 export interface VolumeGrupo {
   grupo: GrupoMuscular;
@@ -133,7 +133,7 @@ export function frequenciaPorTipo<T extends string>(
   }));
 }
 
-export type TipoFrequencia = SessaoTreino | "PPL";
+type TipoFrequencia = SessaoTreino | "PPL";
 export type FrequenciaSessao = FrequenciaSessaoDe<TipoFrequencia>;
 
 // A–E do programa atual + um balde "PPL" para as sessões do programa arquivado, para o

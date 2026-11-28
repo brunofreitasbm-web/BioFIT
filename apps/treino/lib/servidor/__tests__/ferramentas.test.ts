@@ -4,7 +4,7 @@ import { POST } from "@/app/api/mcp/[[...token]]/route";
 import { SLOTS } from "@/lib/exercicios";
 import { HOJE, montarDados } from "./fixture";
 import { instalarSupabaseFalso } from "./supabaseFalso";
-import { FERRAMENTAS, contextoDe } from "../ferramentas";
+import { contextoDe } from "../ferramentas";
 
 const TOKEN = "t".repeat(32);
 // Primeiro exercício da sessão D (a sugerida para o "hoje" da fixture) e um da sessão A.

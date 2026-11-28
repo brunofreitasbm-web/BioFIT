@@ -19,7 +19,7 @@ function colunasDasMigrations(tabela: string): Set<string> {
     const criar = new RegExp(`CREATE TABLE IF NOT EXISTS public\\.${tabela}\\s*\\(([\\s\\S]*?)\\n\\);`, "i").exec(texto);
     if (criar) {
       for (const l of criar[1].split("\n")) {
-        const m = /^\s*([a-z_0-9]+)\s+(text|date|numeric|integer|bigint|jsonb|timestamptz)\b/i.exec(l);
+        const m = /^\s+([a-z_0-9]+)\s+(text|date|numeric|integer|bigint|smallint|boolean|real|double precision|jsonb|timestamptz)\b/i.exec(l);
         if (m) cols.add(m[1]);
       }
     }

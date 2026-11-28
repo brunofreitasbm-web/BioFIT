@@ -1,4 +1,4 @@
-import { tentarGravar } from "../armazenamentoLocal";
+import { lerChave, tentarGravar } from "../armazenamentoLocal";
 
 export interface SavedMessage {
   id: string;
@@ -12,11 +12,7 @@ const KEY_HISTORY = "biofit:ai:chat_history";
 
 export function getLocalDeepSeekKey(): string {
   if (typeof window === "undefined") return "";
-  try {
-    return window.localStorage.getItem(KEY_API_KEY) || "";
-  } catch {
-    return "";
-  }
+  return lerChave(KEY_API_KEY) || "";
 }
 
 export function setLocalDeepSeekKey(key: string): void {
@@ -27,7 +23,7 @@ export function setLocalDeepSeekKey(key: string): void {
 export function getSavedChatHistory(): SavedMessage[] {
   if (typeof window === "undefined") return [];
   try {
-    const raw = window.localStorage.getItem(KEY_HISTORY);
+    const raw = lerChave(KEY_HISTORY);
     return raw ? (JSON.parse(raw) as SavedMessage[]) : [];
   } catch {
     return [];

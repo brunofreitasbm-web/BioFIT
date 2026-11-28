@@ -220,7 +220,7 @@ export const SESSAO_LABEL: Record<SessaoTreino, string> = {
   D: "D — Superior (peito, costas, ombro, braços)",
 };
 
-export const slotKey = (s: Pick<SlotPrograma, "sessao" | "ordem">) => `${s.sessao}${s.ordem}`;
+const slotKey = (s: Pick<SlotPrograma, "sessao" | "ordem">) => `${s.sessao}${s.ordem}`;
 
 // `trocas`: posição ("A1") → id do exercício escolhido. Id desconhecido (ou que não é opção
 // daquela posição) cai no padrão, para um backup antigo nunca quebrar a tela.
@@ -235,7 +235,7 @@ export function getSessaoCompleta(sessao: SessaoTreino, trocas: Record<string, s
 }
 
 // Resolve nome/grupo de qualquer id que possa estar no histórico (padrão ou troca).
-export interface ExercicioCatalogo {
+interface ExercicioCatalogo {
   nome: string;
   grupoMuscular: GrupoMuscular;
   secundarios?: Partial<Record<GrupoMuscular, number>>;

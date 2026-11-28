@@ -14,7 +14,7 @@ export interface GarminBiometria {
   passos: number | null;
 }
 
-export interface GarminHoje {
+interface GarminHoje {
   biometria: GarminBiometria;
   janela: GarminJanela | null;
   vfc: AvaliacaoVfc | null;

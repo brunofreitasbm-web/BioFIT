@@ -35,6 +35,6 @@ describe("cores do tema", () => {
   it("o layout raiz importa a cor do papel em vez de repetir o literal", () => {
     const layout = ler("app/layout.tsx");
     expect(layout).toContain("themeColor: COR_PAPEL");
-    expect(layout).not.toContain("#faf8f3");
+    expect(layout).not.toContain(COR_PAPEL);
   });
 });

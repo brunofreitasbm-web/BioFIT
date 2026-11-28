@@ -6,12 +6,12 @@ type Historico = Pick<DadosTreino, "log" | "sessoes">;
 
 // Programa sequencial A → B → C → D → A. A contagem é por treinos concluídos, não por
 // calendário: faltou um dia, o próximo da fila continua sendo o próximo.
-export const SESSOES_POR_CICLO = SESSOES.length;
+const SESSOES_POR_CICLO = SESSOES.length;
 export const TREINOS_POR_SEMANA = 4;
 
 // Retomada: nos primeiros treinos (a pessoa vem de uma pausa) o volume é reduzido para o corpo
 // reaprender o movimento sem dor muscular que derrube a aderência na 2ª semana.
-export const TREINOS_DE_RETOMADA = SESSOES_POR_CICLO;
+const TREINOS_DE_RETOMADA = SESSOES_POR_CICLO;
 export const SERIES_NA_RETOMADA = 2;
 
 export function proximaDaFila(sessao: SessaoTreino): SessaoTreino {
@@ -34,7 +34,7 @@ export function sessaoSugerida(hojeISO: string, h: Historico): SessaoTreino {
   return ultima ? proximaDaFila(ultima.tipo) : "A";
 }
 
-export interface StatusPrograma {
+interface StatusPrograma {
   totalConcluidas: number; // sem contar a sessão de hoje
   retomada: boolean; // ainda nos primeiros treinos: volume reduzido
 }

@@ -66,7 +66,7 @@ function dp(v: number[], m: number): number {
 // média e o desvio das ~4 semanas anteriores. Uma noite isolada oscila ±10–15% sem significar nada,
 // por isso a média de 7 dias é quem decide. Sem base suficiente não opina (só a classificação LOW/POOR
 // da própria Garmin vale; UNBALANCED não, porque pode ser VFC alta).
-export function avaliarVfc(dias: DiaVfc[], hoje: string, statusGarmin?: string | null): AvaliacaoVfc {
+export function avaliarVfc(dias: DiaVfc[], hoje: string): AvaliacaoVfc {
   const ln = (ini: string, fim: string): { data: string; v: number }[] =>
     dias
       .filter((d) => d.data >= ini && d.data <= fim && typeof d.hrvMs === "number" && d.hrvMs > 0)
@@ -74,7 +74,7 @@ export function avaliarVfc(dias: DiaVfc[], hoje: string, statusGarmin?: string |
   const base = ln(somaDias(hoje, -35), somaDias(hoje, -7)).map((x) => x.v);
   const recente = ln(somaDias(hoje, -6), hoje);
   const doHoje = recente.find((x) => x.data === hoje) ?? null;
-  const status = (statusGarmin ?? dias.find((d) => d.data === hoje)?.vfcStatus ?? "").toUpperCase();
+  const status = (dias.find((d) => d.data === hoje)?.vfcStatus ?? "").toUpperCase();
   const vazio = { diasBase: base.length, mediaRecenteMs: null, baseMs: null, faixaMs: null };
 
   if (base.length < VFC_MIN_BASE || recente.length < VFC_MIN_RECENTE || !doHoje) {

@@ -12,7 +12,7 @@ import type { DiaRecuperacao } from "./tipos";
 // dois está vendo algo que o outro não vê.
 
 // Ajuste aqui conforme o que o senhor observa no próprio corpo. A soma não precisa dar 1.
-export const PESOS_PADRAO = {
+const PESOS_PADRAO = {
   hrv: 0.3, // o sinal mais sensível ao estado autonômico
   fcRepouso: 0.2,
   sono: 0.25,

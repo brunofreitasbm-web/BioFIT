@@ -74,6 +74,9 @@ O usuário (você) precisa ter autorizado o app na Garmin; sem isso nada é entr
 
 - `0003_biofit_garmin_get.sql`: leitura (`biofit_garmin_get`).
 - `0004_biofit_garmin_put.sql`: gravação com merge (`biofit_garmin_put`). Resumos chegam separados e em partes: campo nulo não apaga o existente; `body_battery_max` e `passos` só sobem.
+- `0005_biofit_garmin_tabelas.sql`: tabelas `biofit_garmin_diario`, `biofit_garmin_treino` e `biofit_garmin_intraday` (estado já aplicado em produção).
+- `0006_biofit_garmin_ampliado.sql`: colunas extras (fases do sono, respiração, prontidão, carga, intensidade, zonas de FC), todas anuláveis.
+- `0007_biofit_garmin_janela.sql`: `biofit_garmin_janela`, leitura completa para o painel de recuperação (inclui as curvas intradia).
 
 ## O que vem e o que é aproximado
 

@@ -10,19 +10,19 @@ export const REDUCAO_FALHA = 0.05; // falhou o piso 2 exposições seguidas → 
 export const REDUCAO_DELOAD = 0.1;
 export const REDUCAO_DELOAD_PCT = Math.round(REDUCAO_DELOAD * 100);
 
-export interface FaixaReps {
+interface FaixaReps {
   min: number;
   max: number;
 }
 
-export interface SugestaoCarga {
+interface SugestaoCarga {
   cargaKg: number;
   repsAlvo: string; // texto exibido ("6+", "8-12")
   repsPreencher: number; // valor numérico que o toque na sugestão coloca no campo de reps
   motivo: string;
 }
 
-export interface OpcoesProgressao {
+interface OpcoesProgressao {
   inferior: boolean; // membros inferiores: +5% em vez do incremento fixo
   assistencia: boolean; // Graviton: o número é a ASSISTÊNCIA, progredir = descer
 }

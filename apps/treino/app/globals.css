@@ -6,7 +6,9 @@
    tema. O app usa "papel" (layout.tsx); a área /isabela troca para "laranja" por rota antes da
    primeira pintura. Medidas de layout compartilhadas ficam nos blocos de tema:
    --nav-h: altura reservada no rodapé para a navegação; --timer-h: a do timer de descanso acima dela;
-   --timer-bottom: distância do timer ao rodapé. */
+   --timer-bottom: distância do timer ao rodapé.
+   Atributos de estado: data-descanso (TimerDescanso) e data-foco (SerieEmFoco) no <body>;
+   data-nav-principal marca a nav em components/NavTabs.tsx e components/isabela/NavTabs.tsx. */
 :root {
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --nav-h: 6rem;

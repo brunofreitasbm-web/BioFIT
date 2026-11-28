@@ -6,10 +6,10 @@ import { ArrowRight, ChevronDown, Image as ImageIcon, Check, Repeat, TrendingUp,
 import { ICON, STROKE } from "@/lib/icones";
 import type { ExercicioEfetivo, SerieRegistrada } from "@/lib/isabela/tipos";
 import { GrupoBadge } from "@/components/GrupoBadge";
+import { LinhaSerie } from "@/components/LinhaSerie";
 import { ImagemExercicio } from "@/components/ImagemExercicio";
 import { TrocaExercicio } from "./TrocaExercicio";
 import { cn } from "@/lib/cn";
-import { textoDeEsforco } from "@/lib/isabela/descanso";
 import { parseDescansoSegundos } from "@/lib/timerDescanso";
 import { GRUPOS_INFERIORES } from "@/lib/grupos";
 import { sugerirProximaCarga } from "@/lib/progressao";
@@ -189,10 +189,11 @@ export function ExercicioCard({
               const s = series.find((x) => x.serieNumero === n);
               const anteriorHoje = series.find((x) => x.serieNumero === n - 1)?.cargaKg ?? null;
               return (
-                <FragmentoLinha
+                <LinhaSerie
                   key={n}
                   n={n}
-                  s={s}
+                  salva={s}
+                  feita={s !== undefined && (s.cargaKg !== null || s.reps !== null)}
                   ultimaValor={ultima.find((x) => x.serieNumero === n)}
                   cargaInicial={preenchimento ? Number(preenchimento.kg) : (anteriorHoje ?? ultimaCarga)}
                   repsSugeridas={preenchimento ? preenchimento.reps : null}
@@ -236,93 +237,9 @@ export function ExercicioCard({
   );
 }
 
-function FragmentoLinha({
-  n,
-  s,
-  ultimaValor,
-  cargaInicial,
-  repsSugeridas,
-  versaoPreenchimento,
-  cargaOpcional,
-  onConfirmar,
-}: {
-  n: number;
-  s: SerieRegistrada | undefined;
-  ultimaValor: SerieRegistrada | undefined;
-  cargaInicial: number | null;
-  repsSugeridas: string | null;
-  versaoPreenchimento: number;
-  cargaOpcional: boolean;
-  onConfirmar: (kg: string, reps: string) => void;
-}) {
-  const [kg, setKg] = useState(() => (s?.cargaKg ?? cargaInicial ?? "").toString());
-  const [reps, setReps] = useState(() => (s?.reps ?? ultimaValor?.reps ?? "").toString());
-  const feita = s !== undefined && (s.cargaKg !== null || s.reps !== null);
-
-  // Repopula os campos se o registro salvo mudar por fora (ex.: dado carregado do storage).
-  useEffect(() => {
-    setKg((s?.cargaKg ?? cargaInicial ?? "").toString());
-    setReps((s?.reps ?? repsSugeridas ?? ultimaValor?.reps ?? "").toString());
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [s?.cargaKg, s?.reps, cargaInicial, ultimaValor?.reps, versaoPreenchimento]);
-
-  const isDisabled = !entradaValida(kg, reps, cargaOpcional);
-  const kgPlaceholder = cargaOpcional ? "opcional" : "kg";
-  const repsPlaceholder = ultimaValor?.reps != null ? `${ultimaValor.reps}` : "reps";
-
-  return (
-    <>
-      <span className="text-center text-sm font-semibold tabular-nums text-ink-muted">{n}</span>
-      <input
-        type="number"
-        inputMode="decimal"
-        min="0"
-        max="999"
-        step="0.5"
-        placeholder={kgPlaceholder}
-        aria-label={`Carga em quilos, série ${n}`}
-        value={kg}
-        onChange={(e) => setKg(e.target.value)}
-        className="campo-serie"
-      />
-      <input
-        type="number"
-        inputMode="numeric"
-        min="0"
-        max="999"
-        step="1"
-        placeholder={repsPlaceholder}
-        aria-label={`Repetições, série ${n}`}
-        value={reps}
-        onChange={(e) => setReps(e.target.value)}
-        className="campo-serie"
-      />
-      <button
-        type="button"
-        disabled={isDisabled}
-        onClick={() => !isDisabled && onConfirmar(kg, reps)}
-        className={cn(
-          "toque flex h-12 w-12 shrink-0 items-center justify-center rounded-full border text-base font-semibold",
-          isDisabled
-            ? "cursor-not-allowed border-line bg-base-800 text-ink-faint opacity-40"
-            : feita
-            ? "anim-confirmar border-accent bg-accent text-on-solid"
-            : "border-brand bg-brand text-on-solid shadow-sm hover:bg-brand-hover",
-        )}
-        aria-label={`Confirmar série ${n}`}
-      >
-        <Check aria-hidden="true" size={ICON.md} strokeWidth={STROKE.forte} />
-      </button>
-    </>
-  );
-}
-
-// Reps sempre obrigatórias; carga obrigatória exceto em exercício de peso corporal
-// (extensão torácica, prancha lateral), onde vazio = sem carga extra.
-function entradaValida(kg: string, reps: string, cargaOpcional: boolean): boolean {
-  const repsNum = Number(reps);
-  if (!reps.trim() || isNaN(repsNum) || repsNum <= 0) return false;
-  if (!kg.trim()) return cargaOpcional;
-  const kgNum = Number(kg);
-  return !isNaN(kgNum) && (cargaOpcional ? kgNum >= 0 : kgNum > 0);
+// Quanto esforço pedir em cada série. Na retomada (primeiros treinos depois de uma pausa) o
+// objetivo é só aprender o movimento com carga leve; depois, hipertrofia com margem de segurança.
+function textoDeEsforco(composto: boolean, retomada: boolean): string {
+  if (retomada) return "Carga leve: termine cada série sobrando 3-4 repetições";
+  return composto ? "Pare quando sobrarem 1-2 repetições" : "Pare quando sobrarem 0-1 repetições";
 }

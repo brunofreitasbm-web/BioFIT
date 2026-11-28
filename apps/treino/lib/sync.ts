@@ -1,4 +1,4 @@
-import { tentarGravar } from "./armazenamentoLocal";
+import { lerChave, tentarGravar } from "./armazenamentoLocal";
 import { KEY_LOG, KEY_SESSOES } from "./dados";
 import { aplicarDadosSincronizados, exportarTudo, registrarAoGravar } from "./storage";
 
@@ -15,11 +15,7 @@ export const EVENTO_DADOS_ATUALIZADOS = "biofit:dadosAtualizados";
 type ResultadoSync = { ok: true; quando: string } | { ok: false; motivo: string };
 
 export function getTokenSync(): string {
-  try {
-    return window.localStorage.getItem(KEY_TOKEN) ?? "";
-  } catch {
-    return "";
-  }
+  return lerChave(KEY_TOKEN) ?? "";
 }
 
 export function setTokenSync(token: string): void {
@@ -27,11 +23,7 @@ export function setTokenSync(token: string): void {
 }
 
 export function getUltimoSync(): string | null {
-  try {
-    return window.localStorage.getItem(KEY_ULTIMO);
-  } catch {
-    return null;
-  }
+  return lerChave(KEY_ULTIMO);
 }
 
 export async function sincronizarAgora(): Promise<ResultadoSync> {

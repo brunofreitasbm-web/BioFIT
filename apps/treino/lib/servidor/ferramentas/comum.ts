@@ -69,11 +69,11 @@ export function numArg(args: Record<string, unknown>, nome: string, padrao: numb
   return v;
 }
 
-export function sessaoArg(args: Record<string, unknown>, nome = "sessao"): SessaoTreino | null {
-  const v = args[nome];
+export function sessaoArg(args: Record<string, unknown>): SessaoTreino | null {
+  const v = args.sessao;
   if (v === undefined || v === null || v === "") return null;
   if (typeof v !== "string" || !(SESSOES as string[]).includes(v.toUpperCase())) {
-    throw new Error(`"${nome}" deve ser uma de ${SESSOES.join(", ")}.`);
+    throw new Error(`"sessao" deve ser uma de ${SESSOES.join(", ")}.`);
   }
   return v.toUpperCase() as SessaoTreino;
 }

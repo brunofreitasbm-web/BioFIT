@@ -27,8 +27,12 @@ export interface DadosTreino {
   dataInicio: string | null;
 }
 
-// Fonte única das chaves do localStorage / backup / sync. Quem precisa de uma chave
-// (storage, merge, sync, servidor, painel) importa daqui.
+// Chaves do localStorage deste app (as KEY_* abaixo) e quem é dono de cada prefixo:
+//   treino:      dados do app principal; entram no backup e no sync (CHAVES_BACKUP).
+//   biofit:      configuração do aparelho (token de sync, chave do Coach, bioimpedância); nunca sincronizadas.
+//   biofit-ui:   preferências de interface do aparelho; nunca sincronizadas.
+//   isabela:     área /isabela, com storage e backup próprios (lib/isabela/storage.ts), sem sync.
+// Quem precisa de uma chave "treino:" (storage, merge, sync, servidor, painel) importa daqui.
 
 export const BACKUP_FORMATO = "biofit-treino-backup";
 export const PREFIXO_TREINO = "treino:";
@@ -66,7 +70,7 @@ const CAMPOS_JSON: { [K in CampoJson]: { chave: string; padrao: () => DadosTrein
 };
 
 // Chaves lidas por `dadosDoBackup` (o que as contas do app consomem).
-export const CHAVES_DADOS = [...Object.values(CAMPOS_JSON).map((c) => c.chave), KEY_INICIO];
+const CHAVES_DADOS = [...Object.values(CAMPOS_JSON).map((c) => c.chave), KEY_INICIO];
 // Chaves que o backup e o sync levam (valor bruto do localStorage). KEY_ORIGEM fica de fora.
 export const CHAVES_BACKUP = [...CHAVES_DADOS, KEY_VERSAO, KEY_ARQUIVO_PPL, KEY_REMOVIDOS];
 // Chaves que guardam texto puro (não JSON).

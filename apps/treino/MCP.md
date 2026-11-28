@@ -13,6 +13,10 @@ O sync **mescla** nos dois sentidos: cada registro tem uma chave natural e um ca
 | `BIOFIT_DB_SECRET` | Segredo que as funções SQL `biofit_backup_*` exigem. No banco fica só o hash (SHA-256) em `biofit_config` |
 | `SYNC_TOKEN` | Token que o app usa para enviar dados (>= 24 caracteres) |
 | `MCP_TOKEN` | Token do MCP (>= 24 caracteres). Diferente do `SYNC_TOKEN` |
+| `PAINEL_SENHA` | Senha do painel (HTTP Basic). Sem ela, vale o `MCP_TOKEN`. Sem nenhum dos dois em produção, o painel responde 503 |
+| `PAINEL_USUARIO` | Usuário do painel (opcional). Se não definido, qualquer usuário serve |
+| `DEEPSEEK_API_KEY` | Chave da API DeepSeek do Coach (opcional: a chave também pode ser informada nas configurações do Coach) |
+| `GARMIN_PERSONAL_API_BASE_URL` | Opcional. Troca a URL base da API pessoal da Garmin (há um padrão no código) |
 
 Gerar tokens: `openssl rand -base64 32 | tr -d '=+/'`. Servidor sem token válido recusa tudo.
 

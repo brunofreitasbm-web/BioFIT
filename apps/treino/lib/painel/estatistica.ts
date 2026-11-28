@@ -16,10 +16,10 @@ export function desvio(xs: Num[]): number | null {
 export const limitar = (x: number, min = 0, max = 100) => Math.min(max, Math.max(min, x));
 
 // z-score de `valor` contra a amostra. null se a amostra for pequena ou sem variação.
-export function zscore(valor: Num, amostra: Num[], minimo = 7): number | null {
+export function zscore(valor: Num, amostra: Num[]): number | null {
   if (!ehNum(valor)) return null;
   const v = validos(amostra);
-  if (v.length < minimo) return null;
+  if (v.length < 7) return null;
   const dp = desvio(v);
   const m = media(v);
   if (dp === null || m === null || dp === 0) return null;

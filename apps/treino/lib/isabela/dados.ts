@@ -26,7 +26,7 @@ export function dadosDoBackup(dados: Record<string, string | null | undefined>):
 }
 
 
-export type SessaoConcluida = SessaoConcluidaDe<SessaoTreino>;
+type SessaoConcluida = SessaoConcluidaDe<SessaoTreino>;
 
 export function sessoesConcluidasEm(d: Pick<DadosTreino, "log" | "sessoes">): SessaoConcluida[] {
   return sessoesConcluidasDe(d, SESSOES);

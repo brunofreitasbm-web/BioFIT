@@ -33,6 +33,15 @@ export function criarArmazenamentoLocal(aoGravar?: () => void) {
   return { gravarLocal, gravarJson, lerLocal };
 }
 
+// Lê uma chave crua; null se não existe ou se o storage recusa (aba privada, fora do navegador).
+export function lerChave(chave: string): string | null {
+  try {
+    return window.localStorage.getItem(chave);
+  } catch {
+    return null;
+  }
+}
+
 // Grava (ou remove, com `valor` null) uma chave fora do registro de dados do app, sem disparar
 // o sync. false se o storage recusar (cota cheia, aba privada, fora do navegador).
 export function tentarGravar(chave: string, valor: string | null): boolean {
