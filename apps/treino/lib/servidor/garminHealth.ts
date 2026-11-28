@@ -3,46 +3,10 @@
 // payload real em mãos: tudo é lido de forma defensiva (campo ausente = nulo) e o que não for
 // reconhecido é só contado em `ignorados`, nunca derruba a entrega.
 
-export interface LinhaDiario {
-  data: string;
-  vfc_noturna_ms: number | null;
-  vfc_status: string | null;
-  vfc_media_semanal_ms: number | null;
-  fc_repouso_bpm: number | null;
-  sono_minutos: number | null;
-  sono_score: number | null;
-  body_battery_acordar: number | null;
-  body_battery_max: number | null;
-  estresse_medio: number | null;
-  passos: number | null;
-}
+import { num } from "@/lib/numeros";
+import type { Convertido, LinhaDiario, LinhaTreino } from "./garminTipos";
+import { bodyBatteryDoDia, dataBelemDeMs, eObj, FUSO_BELEM_S, inteiro, ISO, type LeituraBodyBattery, type Obj } from "./util";
 
-export interface LinhaTreino {
-  garmin_activity_id: number;
-  inicio_utc: string;
-  tipo: string | null;
-  duracao_s: number | null;
-  fc_media: number | null;
-  fc_max: number | null;
-  calorias: number | null;
-  biofit_sessao_data: string;
-}
-
-export interface Convertido {
-  diario: LinhaDiario[];
-  treinos: LinhaTreino[];
-  usuarios: string[]; // userId (Garmin) visto na entrega: serve para travar GARMIN_API_USER_ID
-  ignorados: Record<string, number>;
-}
-
-type Obj = Record<string, unknown>;
-
-const FUSO_BELEM_S = -3 * 3600;
-const ISO = /^\d{4}-\d{2}-\d{2}$/;
-
-const eObj = (v: unknown): v is Obj => typeof v === "object" && v !== null && !Array.isArray(v);
-const num = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) ? v : null);
-const inteiro = (v: unknown): number | null => (num(v) === null ? null : Math.round(v as number));
 // A Garmin usa -1/-2 para "sem dados suficientes" em estresse; vira nulo.
 const positivo = (v: unknown): number | null => {
   const n = num(v);
@@ -58,10 +22,6 @@ function diaVazio(data: string): LinhaDiario {
   };
 }
 
-function dataLocalBelem(epochS: number): string {
-  return new Date((epochS + FUSO_BELEM_S) * 1000).toISOString().slice(0, 10);
-}
-
 // Body Battery vem em stressDetails como {deslocamento_em_segundos: valor}, relativo ao início
 // do trecho (startTimeInSeconds). Como a Garmin pode mandar o dia em partes, calcula-se o horário
 // absoluto de cada leitura: `max` é o maior valor do dia e `acordar` o maior da primeira metade
@@ -71,19 +31,15 @@ function bodyBattery(s: Obj, data: string): { max: number | null; acordar: numbe
   const inicio = num(s.startTimeInSeconds);
   const fuso = num(s.startTimeOffsetInSeconds) ?? FUSO_BELEM_S;
   if (!eObj(valores)) return { max: null, acordar: null };
-  let max: number | null = null;
-  let acordar: number | null = null;
+  const leituras: LeituraBodyBattery[] = [];
   for (const [deslocamento, v] of Object.entries(valores)) {
-    const n = num(v);
+    const valor = num(v);
     const off = Number(deslocamento);
-    if (n === null || n < 0 || !Number.isFinite(off)) continue;
-    const local = inicio === null ? null : new Date((inicio + off + fuso) * 1000);
-    if (local && local.toISOString().slice(0, 10) !== data) continue;
-    max = max === null ? n : Math.max(max, n);
-    const hora = local ? local.getUTCHours() : off / 3600;
-    if (hora < 12) acordar = acordar === null ? n : Math.max(acordar, n);
+    if (valor === null || !Number.isFinite(off)) continue;
+    leituras.push({ localMs: inicio === null ? null : (inicio + off + fuso) * 1000, horaSemInstante: off / 3600, valor });
   }
-  return { max: max === null ? null : Math.round(max), acordar: acordar === null ? null : Math.round(acordar) };
+  const { max, acordar } = bodyBatteryDoDia(leituras, data);
+  return { max: inteiro(max), acordar: inteiro(acordar) };
 }
 
 export function converterPayload(corpo: unknown, userIdPermitido?: string): Convertido {
@@ -164,7 +120,7 @@ export function converterPayload(corpo: unknown, userIdPermitido?: string): Conv
             fc_media: inteiro(r.averageHeartRateInBeatsPerMinute),
             fc_max: inteiro(r.maxHeartRateInBeatsPerMinute),
             calorias: inteiro(r.activeKilocalories),
-            biofit_sessao_data: dataLocalBelem(inicio),
+            biofit_sessao_data: dataBelemDeMs(inicio * 1000),
           });
           break;
         }

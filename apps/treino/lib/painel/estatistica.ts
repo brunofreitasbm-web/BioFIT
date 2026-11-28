@@ -1,14 +1,11 @@
-export type Num = number | null | undefined;
+import { somaDias } from "@/lib/datas";
+import { ehNum, media, type Num } from "@/lib/numeros";
 
-export const ehNum = (x: Num): x is number => typeof x === "number" && Number.isFinite(x);
+// `ehNum` segue exportado aqui porque componentes do painel o importam deste módulo.
+export { ehNum };
 
-export function validos(xs: Num[]): number[] {
+function validos(xs: Num[]): number[] {
   return xs.filter(ehNum);
-}
-
-export function media(xs: Num[]): number | null {
-  const v = validos(xs);
-  return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null;
 }
 
 // Desvio-padrão amostral. Precisa de ao menos 2 valores.
@@ -19,15 +16,7 @@ export function desvio(xs: Num[]): number | null {
   return Math.sqrt(v.reduce((a, b) => a + (b - m) ** 2, 0) / (v.length - 1));
 }
 
-export function mediana(xs: Num[]): number | null {
-  const v = validos(xs).sort((a, b) => a - b);
-  if (!v.length) return null;
-  const meio = Math.floor(v.length / 2);
-  return v.length % 2 ? v[meio] : (v[meio - 1] + v[meio]) / 2;
-}
-
 export const limitar = (x: number, min = 0, max = 100) => Math.min(max, Math.max(min, x));
-export const arred = (x: number, casas = 1) => Math.round(x * 10 ** casas) / 10 ** casas;
 
 // z-score de `valor` contra a amostra. null se a amostra for pequena ou sem variação.
 export function zscore(valor: Num, amostra: Num[], minimo = 7): number | null {
@@ -74,17 +63,9 @@ export function confiancaDe(n: number, r: number | null): "baixa" | "media" | "a
   return "baixa";
 }
 
-// ===== Datas (strings YYYY-MM-DD, sempre em UTC para não sofrer com fuso/horário de verão) =====
+// ===== Datas (strings YYYY-MM-DD) =====
 
-const MS_DIA = 86_400_000;
-
-export function somarDiasIso(iso: string, dias: number): string {
-  return new Date(Date.parse(`${iso}T00:00:00Z`) + dias * MS_DIA).toISOString().slice(0, 10);
-}
-
-export function diasEntreIso(a: string, b: string): number {
-  return Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / MS_DIA);
-}
+export { somaDias as somarDiasIso };
 
 // Dia da semana 0 (domingo) a 6.
 export function diaDaSemana(iso: string): number {
@@ -94,6 +75,6 @@ export function diaDaSemana(iso: string): number {
 // Lista contínua de datas de `inicio` a `fim`, inclusive.
 export function intervaloIso(inicio: string, fim: string): string[] {
   const out: string[] = [];
-  for (let d = inicio; d <= fim; d = somarDiasIso(d, 1)) out.push(d);
+  for (let d = inicio; d <= fim; d = somaDias(d, 1)) out.push(d);
   return out;
 }

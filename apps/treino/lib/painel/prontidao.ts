@@ -1,4 +1,5 @@
-import { arred, ehNum, limitar, media, somarDiasIso, zscore } from "./estatistica";
+import { arred, ehNum, media } from "@/lib/numeros";
+import { limitar, somarDiasIso, zscore } from "./estatistica";
 import type { DiaRecuperacao } from "./tipos";
 
 // Prontidão BioFIT (0–100): quanto o corpo está pronto para um treino pesado hoje.
@@ -19,7 +20,6 @@ export const PESOS_PADRAO = {
 } as const;
 
 export type ChaveComponente = keyof typeof PESOS_PADRAO;
-export type Pesos = Record<ChaveComponente, number>;
 
 export interface ComponenteProntidao {
   chave: ChaveComponente;
@@ -43,8 +43,13 @@ export interface Prontidao {
 
 const JANELA_BASE_DIAS = 60;
 
+// Notas mínimas (0–100) de cada recomendação; abaixo de PRONTIDAO_LEVE_MIN é "recuperar".
+export const PRONTIDAO_PESADO_MIN = 75;
+export const PRONTIDAO_MODERADO_MIN = 55;
+export const PRONTIDAO_LEVE_MIN = 35;
+
 export function recomendacaoDe(score: number): Recomendacao {
-  return score >= 75 ? "pesado" : score >= 55 ? "moderado" : score >= 35 ? "leve" : "recuperar";
+  return score >= PRONTIDAO_PESADO_MIN ? "pesado" : score >= PRONTIDAO_MODERADO_MIN ? "moderado" : score >= PRONTIDAO_LEVE_MIN ? "leve" : "recuperar";
 }
 
 const TEXTOS: Record<Recomendacao, string> = {
@@ -81,10 +86,9 @@ function notaSono(d: DiaRecuperacao): { nota: number; detalhe: string } | null {
 export function calcularProntidao(
   dias: DiaRecuperacao[],
   data: string,
-  opcoes: { carga72?: number | null; pesos?: Pesos } = {},
+  opcoes: { carga72?: number | null } = {},
 ): Prontidao {
   const dia = dias.find((d) => d.data === data);
-  const pesos = opcoes.pesos ?? PESOS_PADRAO;
   const brutos: Omit<ComponenteProntidao, "peso">[] = [];
 
   if (dia) {
@@ -124,11 +128,11 @@ export function calcularProntidao(
   const diasDeBase = baseAnterior(dias, data, (d) => d.hrvMs).filter(ehNum).length;
   const confianca = diasDeBase >= 30 ? "alta" : diasDeBase >= 14 ? "media" : "baixa";
 
-  const somaPesos = brutos.reduce((a, c) => a + pesos[c.chave], 0);
+  const somaPesos = brutos.reduce((a, c) => a + PESOS_PADRAO[c.chave], 0);
   if (brutos.length === 0 || somaPesos <= 0) {
     return { data, score: null, componentes: [], recomendacao: null, texto: "Sem dados suficientes.", diasDeBase, confianca };
   }
-  const componentes = brutos.map((c) => ({ ...c, peso: pesos[c.chave] / somaPesos }));
+  const componentes = brutos.map((c) => ({ ...c, peso: PESOS_PADRAO[c.chave] / somaPesos }));
   const score = Math.round(componentes.reduce((a, c) => a + c.nota * c.peso, 0));
   const recomendacao = recomendacaoDe(score);
   return { data, score, componentes, recomendacao, texto: TEXTOS[recomendacao], diasDeBase, confianca };

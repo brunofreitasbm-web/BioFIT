@@ -1,4 +1,5 @@
-import { arred, desvio, ehNum, intervaloIso, media, somarDiasIso } from "./estatistica";
+import { arred, ehNum, media } from "@/lib/numeros";
+import { desvio, intervaloIso, somarDiasIso } from "./estatistica";
 import type { DiaForca, TreinoGarmin } from "./tipos";
 
 // Carga interna unificada: o que o coração sentiu (Garmin) + o que a barra pesou (BioFIT).
@@ -11,7 +12,7 @@ import type { DiaForca, TreinoGarmin } from "./tipos";
 // Unidade arbitrária, mas estável: serve para comparar dias do mesmo atleta, não para comparar
 // com outras pessoas.
 
-export const PESO_ZONA = [1, 2, 3, 4, 5] as const;
+const PESO_ZONA = [1, 2, 3, 4, 5] as const;
 export const UA_POR_SERIE = 3;
 
 export function trimpTreino(t: TreinoGarmin): number {
@@ -46,8 +47,14 @@ export function serieCarga(inicio: string, fim: string, treinos: TreinoGarmin[],
 
 export type ZonaAcwr = "baixa" | "ideal" | "alta" | "muito-alta";
 
+// Limites das zonas do ACWR (carga aguda / crônica): abaixo de MIN = baixa, até IDEAL_MAX = ideal,
+// até ALTA_MAX = alta, acima = muito alta.
+export const ACWR_IDEAL_MIN = 0.8;
+export const ACWR_IDEAL_MAX = 1.3;
+export const ACWR_ALTA_MAX = 1.5;
+
 export function zonaAcwr(r: number): ZonaAcwr {
-  return r < 0.8 ? "baixa" : r <= 1.3 ? "ideal" : r <= 1.5 ? "alta" : "muito-alta";
+  return r < ACWR_IDEAL_MIN ? "baixa" : r <= ACWR_IDEAL_MAX ? "ideal" : r <= ACWR_ALTA_MAX ? "alta" : "muito-alta";
 }
 
 export interface ResumoCarga {

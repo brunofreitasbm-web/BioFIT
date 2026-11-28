@@ -1,15 +1,10 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { iguaisEmTempoConstante as iguais } from "@/lib/servidor/comparacao";
 
 // A página /painel (visão geral, uso no computador) mostra dados pessoais de saúde: exige senha
 // (HTTP Basic). Senha: PAINEL_SENHA ou, se não existir, o MCP_TOKEN que o app já usa. Usuário:
 // PAINEL_USUARIO; se não estiver definido, qualquer usuário serve. Sem senha em produção, recusa
 // tudo. Só atua em /painel e /api/painel: o restante do app de treino não passa por aqui.
-function iguais(a: string, b: string): boolean {
-  if (a.length !== b.length) return false;
-  let r = 0;
-  for (let i = 0; i < a.length; i++) r |= a.charCodeAt(i) ^ b.charCodeAt(i);
-  return r === 0;
-}
 
 export function middleware(req: NextRequest) {
   const senha = process.env.PAINEL_SENHA || process.env.MCP_TOKEN || "";

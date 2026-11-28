@@ -1,9 +1,11 @@
 import { NextResponse } from "next/server";
 import { tokenDoHeader, tokenValido } from "@/lib/servidor/backup";
-import { gravarGarmin, supabaseConfigurado } from "@/lib/servidor/garmin";
+import { hojeBelem, somaDias } from "@/lib/datas";
+import { supabaseConfigurado } from "@/lib/servidor/config";
+import { gravarGarmin } from "@/lib/servidor/garmin";
 import { buscar, caminhos, converterAtividades, converterDia, ErroGarmin, estrutura, obterToken, type RespostasDia } from "@/lib/servidor/garminPersonal";
-import { hojeBelem, somaDias } from "@/lib/servidor/ferramentas/comum";
-import type { LinhaDiario } from "@/lib/servidor/garminHealth";
+import type { LinhaDiario } from "@/lib/servidor/garminTipos";
+import { dormir, ISO } from "@/lib/servidor/util";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -24,9 +26,6 @@ export const maxDuration = 60;
 const DIAS_PADRAO = 2;
 const DIAS_MAX = 35;
 const DIAS_POR_INTERVALO = 3; // acima disso, usa os endpoints de intervalo
-const ISO = /^\d{4}-\d{2}-\d{2}$/;
-
-const dormir = (ms: number) => (ms > 0 ? new Promise<void>((r) => setTimeout(r, ms)) : Promise.resolve());
 const pausa = () => dormir(Number(process.env.GARMIN_SYNC_PAUSA_MS ?? 300));
 
 function lerDias(url: URL): number | null {

@@ -1,15 +1,6 @@
 import type { CargaDia } from "./carga";
-import {
-  arred,
-  confiancaDe,
-  correlacao,
-  diaDaSemana,
-  ehNum,
-  media,
-  somarDiasIso,
-  validos,
-  zscore,
-} from "./estatistica";
+import { arred, ehNum, media } from "@/lib/numeros";
+import { confiancaDe, correlacao, diaDaSemana, somarDiasIso, zscore } from "./estatistica";
 import type { DiaForca, DiaRecuperacao, Insight, TreinoGarmin } from "./tipos";
 
 // Cruzamentos treino × recuperação. Cada função devolve um Insight com o `n` usado e uma
@@ -182,7 +173,7 @@ export function janelaIdeal(dias: DiaRecuperacao[]): Insight {
   medias.sort((a, b) => b.m - a.m);
   const melhor = medias[0];
   const pior = medias[medias.length - 1];
-  const n = validos(medias.map((x) => x.n)).reduce((a, b) => a + b, 0);
+  const n = medias.map((x) => x.n).reduce((a, b) => a + b, 0);
   return {
     id,
     titulo,

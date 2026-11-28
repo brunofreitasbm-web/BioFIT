@@ -1,3 +1,5 @@
+import { somaDias } from "@/lib/datas";
+import { arred } from "@/lib/numeros";
 import { KEY_ORIGEM, erroMedioCalibracaoEm, sessoesConcluidasEm, ultimaExecucaoEm, diasTreinadosUnicosEm } from "@/lib/dados";
 import { alvoDeEsforco, statusDescansoPorSessao } from "@/lib/descanso";
 import { EXERCICIOS_ASSISTIDOS, getSessaoCompleta, GRUPOS_INFERIORES, partidaKg, SESSAO_LABEL, SESSOES } from "@/lib/exercicios";
@@ -18,9 +20,8 @@ import {
   semanasNoPeriodo,
 } from "@/lib/relatorio";
 import type { SerieRegistrada } from "@/lib/tipos";
-import { lerGarmin } from "../garmin";
-import { blocoCorpo } from "./corpo";
-import { blocoPostura } from "./postura";
+import { lerGarminLido } from "../garmin";
+import { blocoCorpo, blocoPostura } from "./blocos";
 import {
   dataArg,
   dataLocal,
@@ -28,12 +29,10 @@ import {
   exigirDataInicio,
   nomeExercicio,
   numArg,
-  r1,
   resolverExercicio,
   resumirSerie,
   sessaoArg,
   sessaoDoDia,
-  somaDias,
   type Contexto,
   type FerramentaLeitura,
 } from "./comum";
@@ -43,16 +42,7 @@ import {
 async function prontidaoDoDia(data: string, hoje: string, deload: boolean): Promise<Prontidao | null> {
   if (data !== hoje) return null;
   try {
-    const dados = await lerGarmin();
-    const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : null);
-    const dias = (dados?.diario ?? []).map((l) => ({
-      data: String(l.data),
-      sonoHoras: num(l.sono_minutos) === null ? null : Math.round((num(l.sono_minutos)! / 60) * 10) / 10,
-      sonoScore: num(l.sono_score),
-      bodyBatteryAcordar: num(l.body_battery_acordar),
-      hrvMs: num(l.vfc_noturna_ms),
-      vfcStatus: typeof l.vfc_status === "string" ? l.vfc_status : null,
-    }));
+    const dias = (await lerGarminLido())?.dias ?? [];
     return avaliarProntidao(dias, hoje, deload, avaliarVfc(dias, hoje));
   } catch (e) {
     console.error("[plano_do_dia] Garmin indisponível:", e);
@@ -75,7 +65,7 @@ function volumeComMeta(ctx: Contexto, periodo: number | "tudo", fim: string) {
   const volumes = calcularVolumePorGrupo(periodo, dataLocal(fim), log);
   const semanas = semanasNoPeriodo(periodo, dataLocal(fim), log);
   return {
-    semanas: r1(semanas),
+    semanas: arred(semanas),
     meta: { ...META_SERIES_SEMANA, gruposSemMeta: GRUPOS_SEM_META },
     grupos: volumes.map((v) => {
       const porSemana = v.seriesFeitas / semanas;
@@ -83,9 +73,9 @@ function volumeComMeta(ctx: Contexto, periodo: number | "tudo", fim: string) {
       return {
         grupo: v.grupo,
         seriesDiretas: v.seriesDiretas,
-        seriesIndiretas: r1(v.seriesIndiretas),
-        seriesEfetivas: r1(v.seriesFeitas),
-        seriesPorSemana: r1(porSemana),
+        seriesIndiretas: arred(v.seriesIndiretas),
+        seriesEfetivas: arred(v.seriesFeitas),
+        seriesPorSemana: arred(porSemana),
         situacao: semMeta
           ? "sem_meta"
           : porSemana < META_SERIES_SEMANA.min
@@ -144,7 +134,7 @@ function recordesNaJanela(ctx: Contexto, inicio: string, fim: string) {
     prs.push({
       exercicioId: id,
       nome: nomeExercicio(id),
-      melhor1RM: bateu1RM ? { antesKg: r1(antes.melhor1RM.kg), agoraKg: r1(tudo.melhor1RM!.kg), data: tudo.melhor1RM!.data } : undefined,
+      melhor1RM: bateu1RM ? { antesKg: arred(antes.melhor1RM.kg), agoraKg: arred(tudo.melhor1RM!.kg), data: tudo.melhor1RM!.data } : undefined,
       cargaMax: bateuCarga ? { antesKg: antes.cargaMax!.kg, agoraKg: tudo.cargaMax!.kg, data: tudo.cargaMax!.data } : undefined,
     });
   }
@@ -266,7 +256,7 @@ export const LEITURA: FerramentaLeitura[] = [
             sugestao,
             recorde1RMKg: (() => {
               const r = recordesPessoais(ex.id, data, log).melhor1RM;
-              return r ? r1(r.kg) : null;
+              return r ? arred(r.kg) : null;
             })(),
             feitasHoje: feitasHoje.map(resumirSerie),
           };
@@ -315,7 +305,7 @@ export const LEITURA: FerramentaLeitura[] = [
         exercicio: { id, nome },
         recordes: {
           cargaMax: recordes.cargaMax,
-          melhor1RM: recordes.melhor1RM ? { ...recordes.melhor1RM, kg: r1(recordes.melhor1RM.kg) } : null,
+          melhor1RM: recordes.melhor1RM ? { ...recordes.melhor1RM, kg: arred(recordes.melhor1RM.kg) } : null,
         },
         datas: datas.map((data) => {
           const p = porData.get(data);
@@ -326,7 +316,7 @@ export const LEITURA: FerramentaLeitura[] = [
               .sort((a, b) => a.serieNumero - b.serieNumero)
               .map(resumirSerie),
             cargaMaxKg: p?.cargaMaxKg ?? null,
-            melhor1RMEstimadoKg: p ? r1(p.melhor1RM) : null,
+            melhor1RMEstimadoKg: p ? arred(p.melhor1RM) : null,
             volumeKg: p ? Math.round(p.volumeKg) : 0,
           };
         }),
@@ -399,14 +389,14 @@ export const LEITURA: FerramentaLeitura[] = [
       return {
         exercicios: resumoExercicios(log).map((r) => ({
           ...r,
-          recorde1RM: r1(r.recorde1RM),
-          variacao1RM: r.variacao1RM === null ? null : r1(r.variacao1RM),
+          recorde1RM: arred(r.recorde1RM),
+          variacao1RM: r.variacao1RM === null ? null : arred(r.variacao1RM),
         })),
         evolucaoRecente: evolucaoRecente(numArg(args, "limite", 10, 1, 50), log).map((e) => ({
           ...e,
-          anterior1RM: r1(e.anterior1RM),
-          atual1RM: r1(e.atual1RM),
-          variacaoPct: r1(e.variacaoPct),
+          anterior1RM: arred(e.anterior1RM),
+          atual1RM: arred(e.atual1RM),
+          variacaoPct: arred(e.variacaoPct),
         })),
         calibracaoRIR: erroMedioCalibracaoEm(ctx.dados),
       };
@@ -427,23 +417,22 @@ export const LEITURA: FerramentaLeitura[] = [
       const inicio = somaDias(fim, -6);
       const semana = resumoJanela(ctx, inicio, fim);
       const anterior = resumoJanela(ctx, somaDias(inicio, -7), somaDias(inicio, -1));
-      const delta = (a: number, b: number) => a - b;
       return {
         semana,
         semanaAnterior: anterior,
         variacao: {
-          diasTreinados: delta(semana.diasTreinados, anterior.diasTreinados),
-          totalSeries: delta(semana.totalSeries, anterior.totalSeries),
-          volumeTotalKg: delta(semana.volumeTotalKg, anterior.volumeTotalKg),
-          bikeIndoorMinutos: delta(semana.bikeIndoorMinutos, anterior.bikeIndoorMinutos),
+          diasTreinados: semana.diasTreinados - anterior.diasTreinados,
+          totalSeries: semana.totalSeries - anterior.totalSeries,
+          volumeTotalKg: semana.volumeTotalKg - anterior.volumeTotalKg,
+          bikeIndoorMinutos: semana.bikeIndoorMinutos - anterior.bikeIndoorMinutos,
         },
         volume: volumeComMeta(ctx, 7, fim),
         recordes: recordesNaJanela(ctx, inicio, fim),
         evolucaoRecente: evolucaoRecente(8, ctx.dados.log.filter((s) => s.data <= fim)).map((e) => ({
           nome: e.nome,
-          anterior1RM: r1(e.anterior1RM),
-          atual1RM: r1(e.atual1RM),
-          variacaoPct: r1(e.variacaoPct),
+          anterior1RM: arred(e.anterior1RM),
+          atual1RM: arred(e.atual1RM),
+          variacaoPct: arred(e.variacaoPct),
           ultimaData: e.ultimaData,
         })),
         programa: ctx.dados.dataInicio ? statusPrograma(ctx) : null,

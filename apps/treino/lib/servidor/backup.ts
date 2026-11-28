@@ -1,13 +1,13 @@
-import { timingSafeEqual } from "node:crypto";
 import { KEY_ORIGEM } from "@/lib/dados";
 import { mesclar } from "@/lib/merge";
+import { iguaisEmTempoConstante } from "./comparacao";
+import { configSupabase, PREFIXO_CHAVE_BACKUP, TAMANHO_MAX_BYTES } from "./config";
 
 // Acesso server-side ao backup via funções RPC `biofit_backup_get/put` (Supabase). Elas
 // validam um segredo próprio (BIOFIT_DB_SECRET) e só tocam `biofit_backup`: o app usa a chave
 // publicável, nunca a service role, então um vazamento não abre o resto do banco.
 // Usa a REST API direto para não adicionar dependência.
 
-const TAMANHO_MAX_BYTES = 4 * 1024 * 1024;
 const FORMATO = "biofit-treino-backup";
 
 export type DadosBackup = Record<string, string>;
@@ -17,16 +17,8 @@ export interface BackupGuardado {
   atualizadoEm: string;
 }
 
-function config(): { url: string; chave: string; segredo: string } {
-  const url = process.env.SUPABASE_URL;
-  const chave = process.env.SUPABASE_ANON_KEY;
-  const segredo = process.env.BIOFIT_DB_SECRET;
-  if (!url || !chave || !segredo) throw new Error("Servidor sem SUPABASE_URL / SUPABASE_ANON_KEY / BIOFIT_DB_SECRET.");
-  return { url: url.replace(/\/$/, ""), chave, segredo };
-}
-
 export async function rpc(nome: string, corpo: Record<string, unknown>): Promise<unknown> {
-  const { url, chave, segredo } = config();
+  const { url, chave, segredo } = configSupabase();
   const res = await fetch(`${url}/rest/v1/rpc/${nome}`, {
     method: "POST",
     headers: { apikey: chave, "Content-Type": "application/json" },
@@ -41,9 +33,7 @@ export async function rpc(nome: string, corpo: Record<string, unknown>): Promise
 // Token fraco (ou ausente) no servidor = recusa tudo, nunca "libera por padrão".
 export function tokenValido(candidato: string | null | undefined, esperado: string | undefined): boolean {
   if (!esperado || esperado.length < 24 || !candidato) return false;
-  const a = Buffer.from(candidato);
-  const b = Buffer.from(esperado);
-  return a.length === b.length && timingSafeEqual(a, b);
+  return iguaisEmTempoConstante(candidato, esperado);
 }
 
 export function tokenDoHeader(req: Request): string | null {
@@ -56,7 +46,7 @@ export async function lerBackup(): Promise<BackupGuardado | null> {
   return linha ? { dados: linha.dados, atualizadoEm: linha.atualizado_em } : null;
 }
 
-export async function gravarBackup(dados: DadosBackup): Promise<void> {
+async function gravarBackup(dados: DadosBackup): Promise<void> {
   await rpc("biofit_backup_put", { p_dados: dados });
 }
 
@@ -84,7 +74,7 @@ async function gravarBackupSe(dados: DadosBackup, esperado: string | null): Prom
   return new Date().toISOString();
 }
 
-export type Origem = "app" | "mcp";
+type Origem = "app" | "mcp";
 
 const TENTATIVAS = 3;
 
@@ -116,7 +106,7 @@ export function validarCorpoSync(texto: string): { dados: DadosBackup } | { erro
   }
   const dados: DadosBackup = {};
   for (const [chave, valor] of Object.entries(b.dados as Record<string, unknown>)) {
-    if (!chave.startsWith("treino:") || typeof valor !== "string") return { erro: `Chave inválida: ${chave}` };
+    if (!chave.startsWith(PREFIXO_CHAVE_BACKUP) || typeof valor !== "string") return { erro: `Chave inválida: ${chave}` };
     dados[chave] = valor;
   }
   return { dados };
