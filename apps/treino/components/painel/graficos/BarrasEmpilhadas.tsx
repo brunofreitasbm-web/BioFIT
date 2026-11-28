@@ -1,11 +1,11 @@
 import { formatarDataCurta, numeroBR } from "@/lib/format";
 
-export interface SegmentoBarra {
+interface SegmentoBarra {
   rotulo: string;
   valor: number;
   classe: string; // classe tailwind "fill-..." do segmento
 }
-export interface BarraEmpilhada {
+interface BarraEmpilhada {
   chave: string; // YYYY-MM-DD ou rótulo
   segmentos: SegmentoBarra[];
 }

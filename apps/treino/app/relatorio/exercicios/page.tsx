@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ChevronRight, Dumbbell, TrendingDown, TrendingUp } from "lucide-react";
 import { EstadoVazio } from "@/components/EstadoVazio";
+import { getLog } from "@/lib/storage";
 import { ICON } from "@/lib/icones";
 import { resumoExercicios, type ResumoExercicio } from "@/lib/relatorio";
 import { GrupoBadge } from "@/components/GrupoBadge";
@@ -17,7 +18,7 @@ export default function ExerciciosPage() {
   const versaoDados = useDadosAtualizados();
 
   useEffect(() => {
-    setLista(resumoExercicios());
+    setLista(resumoExercicios(getLog()));
   }, [versaoDados]);
 
   return (

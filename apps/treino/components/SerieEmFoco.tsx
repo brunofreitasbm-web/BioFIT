@@ -10,7 +10,7 @@ import type { SerieRegistrada } from "@/lib/tipos";
 
 const RIRS = [3, 2, 1, 0];
 
-export interface SerieEmFocoProps {
+interface SerieEmFocoProps {
   nome: string;
   posicao: string; // ex.: "A2"
   descricao: string; // grupo, séries × reps, descanso, RIR alvo

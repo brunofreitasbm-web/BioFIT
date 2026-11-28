@@ -1,7 +1,9 @@
 // Configuração do acesso ao Supabase (RPC com segredo próprio) e limites compartilhados.
 // As variáveis são lidas na hora do uso, não na importação: os testes as trocam por teste.
 
-export interface ConfigSupabase {
+import { PREFIXO_TREINO } from "../dados";
+
+interface ConfigSupabase {
   url: string;
   chave: string;
   segredo: string;
@@ -10,7 +12,7 @@ export interface ConfigSupabase {
 export const TAMANHO_MAX_BYTES = 4 * 1024 * 1024;
 // Janela do painel; a RPC `biofit_garmin_janela` limita as linhas devolvidas.
 export const DIAS_PAINEL = 400;
-export const PREFIXO_CHAVE_BACKUP = "treino:";
+export const PREFIXO_CHAVE_BACKUP = PREFIXO_TREINO;
 
 function lerConfig(): ConfigSupabase | null {
   const url = process.env.SUPABASE_URL;

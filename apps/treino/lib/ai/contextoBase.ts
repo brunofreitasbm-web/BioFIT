@@ -1,7 +1,5 @@
 import { SESSAO_NOME } from "../exercicios";
-import { getStatusPrograma, type StatusPrograma } from "../program";
-import { sessaoEfetiva } from "../sessaoDoDia";
-import { getDataInicio, getSessaoEscolhida } from "../storage";
+import type { StatusPrograma } from "../program";
 import type { SessaoTreino } from "../tipos";
 import type { ContextoTreinoIA } from "./prompts";
 
@@ -28,11 +26,4 @@ export function contextoBaseDe(sessao: SessaoTreino | null, status: Pick<StatusP
     sessaoNome: sessao ? SESSAO_NOME[sessao] : "Descanso",
     statusPrograma: { meso: status.meso, rodada: status.rodada, isDeload: status.isDeload },
   };
-}
-
-/** O mesmo, lendo início do programa e escolha do dia do storage local. */
-export function montarContextoBase(hojeISO: string): ContextoTreinoIA {
-  const dataInicio = getDataInicio() ?? hojeISO;
-  const sessao = sessaoEfetiva(dataInicio, hojeISO, getSessaoEscolhida(hojeISO));
-  return contextoBaseDe(sessao, getStatusPrograma(dataInicio, hojeISO, sessao));
 }

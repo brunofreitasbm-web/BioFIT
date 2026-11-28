@@ -1,6 +1,6 @@
 import { numeroBR } from "@/lib/format";
 
-export interface FaixaTreino {
+interface FaixaTreino {
   inicio: number; // ms epoch
   fim: number;
   rotulo: string;

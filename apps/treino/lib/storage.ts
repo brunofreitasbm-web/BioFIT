@@ -34,6 +34,7 @@ import {
   ultimaExecucaoEm,
   type DadosTreino,
 } from "./dados";
+import { juntarMedicoes, type MedicaoBioimpedancia } from "./bioimpedancia";
 import { chaveBike, chavePostura, chavesAlteradas, chaveSerie, mesclar, registrarRemocao, type Removido } from "./merge";
 
 const VERSAO_PROGRAMA = "ulppl-meso1";
@@ -181,8 +182,11 @@ export function setSessaoEscolhida(data: string, valor: EscolhaDoDia): boolean {
   return gravarJson(KEY_ESCOLHAS, map);
 }
 
+/** Log + sessões lidos do storage local, no formato que a lógica pura (program, relatorio) recebe. */
+export const getHistorico = (): Pick<DadosTreino, "log" | "sessoes"> => ({ log: getLog(), sessoes: getTodasSessoes() });
+
 export function diasTreinadosUnicos(): string[] {
-  return diasTreinadosUnicosEm({ log: getLog(), sessoes: getTodasSessoes() });
+  return diasTreinadosUnicosEm(getHistorico());
 }
 
 // ===== Calibração RIR (rodada 1) =====
@@ -386,4 +390,38 @@ export function importarTudo(texto: string): string | null {
     return "Não foi possível gravar no armazenamento do dispositivo.";
   }
   return null;
+}
+
+// ===== Bioimpedância (medições manuais + importadas) =====
+
+const KEY = "biofit:bioimpedancia";
+
+function getSalvas(): MedicaoBioimpedancia[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const raw = window.localStorage.getItem(KEY);
+    return raw ? (JSON.parse(raw) as MedicaoBioimpedancia[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+export const getMedicoes = (): MedicaoBioimpedancia[] => juntarMedicoes(getTodosCorpo(), getSalvas());
+
+export function salvarMedicao(m: MedicaoBioimpedancia): boolean {
+  try {
+    const outras = getSalvas().filter((x) => x.data !== m.data);
+    window.localStorage.setItem(KEY, JSON.stringify([...outras, { ...m, origem: "manual" }]));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function removerMedicao(data: string): void {
+  try {
+    window.localStorage.setItem(KEY, JSON.stringify(getSalvas().filter((x) => x.data !== data)));
+  } catch {
+    // storage indisponível
+  }
 }

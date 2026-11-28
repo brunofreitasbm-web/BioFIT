@@ -7,6 +7,7 @@ import { cn } from "@/lib/cn";
 import { Chip } from "@/components/ui/Chip";
 import { escolhaEfetiva } from "@/lib/sessaoDoDia";
 import { statusDescansoPorSessao } from "@/lib/descanso";
+import { getLog } from "@/lib/storage";
 import { SESSOES, SESSAO_NOME } from "@/lib/exercicios";
 import type { EscolhaDoDia, SessaoTreino } from "@/lib/tipos";
 
@@ -44,7 +45,7 @@ export function SeletorSessao({
       </button>
       <div className={cn("flex-wrap gap-2", aberto ? "anim-revelar flex" : "hidden")}>
         {OPCOES.map((op) => {
-          const status = statusDescansoPorSessao(op.tipo, hojeISO);
+          const status = statusDescansoPorSessao(op.tipo, hojeISO, getLog());
           const algumEmRecuperacao = status.some((s) => s.emRecuperacao);
           const selecionado = efetivo === op.tipo;
           return (
@@ -70,7 +71,7 @@ export function SeletorSessao({
 
       {efetivo !== "DESCANSO" &&
         (() => {
-          const status = statusDescansoPorSessao(efetivo, hojeISO);
+          const status = statusDescansoPorSessao(efetivo, hojeISO, getLog());
           const avisos = status.filter((s) => s.emRecuperacao);
           if (avisos.length === 0) return null;
           return (

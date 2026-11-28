@@ -1,10 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { getDataInicio, getSessaoEscolhida, migrarParaMeso1, seriesDoExercicioNaData, setSessaoEscolhida, ultimaExecucao } from "@/lib/storage";
+import { diasTreinadosUnicos, getDataInicio, getHistorico, getLog, getSessaoEscolhida, migrarParaMeso1, seriesDoExercicioNaData, setSessaoEscolhida, ultimaExecucao } from "@/lib/storage";
 import { recordesPessoais } from "@/lib/relatorio";
-import { addDiasISO, getStatusAderencia, getStatusPrograma, sessaoSugerida as calcularSessaoSugerida } from "@/lib/program";
-import { toISODate } from "@/lib/datas";
+import { getStatusAderencia, getStatusPrograma, sessaoSugerida as calcularSessaoSugerida } from "@/lib/program";
+import { somaDias, toISODate } from "@/lib/datas";
 import { REDUCAO_DELOAD } from "@/lib/progressao";
 import { sessaoEfetiva as calcularSessaoEfetiva } from "@/lib/sessaoDoDia";
 import { getSessaoCompleta, SESSAO_LABEL, SESSAO_NOME } from "@/lib/exercicios";
@@ -27,7 +27,7 @@ import { DetalhesDoDia } from "@/components/DetalhesDoDia";
 import { GarminCard, type GarminBiometria } from "@/components/GarminCard";
 import { ProntidaoBanner } from "@/components/ProntidaoBanner";
 import { avaliarProntidao, diasDaJanela, type AvaliacaoVfc } from "@/lib/prontidao";
-import { contextoIntegrado } from "@/lib/ai/contextoIntegrado";
+import { contextoIntegradoLocal } from "@/lib/ai/contextoLocal";
 import { biometriaParaContexto, contextoBaseDe } from "@/lib/ai/contextoBase";
 import type { ContextoTreinoIA, GarminJanela } from "@/lib/ai/prompts";
 
@@ -80,10 +80,11 @@ export default function HojePage() {
     setEscolha(getSessaoEscolhida(hojeISO));
   }, [hojeISO, versaoDados]);
 
-  const sessaoSugerida = pronto ? calcularSessaoSugerida(dataInicio, hojeISO) : "A";
-  const sessaoEfetiva = pronto ? calcularSessaoEfetiva(dataInicio, hojeISO, escolha) : null;
-  const status = pronto ? getStatusPrograma(dataInicio, hojeISO, sessaoEfetiva) : null;
-  const aderencia = pronto ? getStatusAderencia(dataInicio, hojeISO) : null;
+  const historico = pronto ? getHistorico() : null;
+  const sessaoSugerida = historico ? calcularSessaoSugerida(dataInicio, hojeISO, historico) : "A";
+  const sessaoEfetiva = historico ? calcularSessaoEfetiva(dataInicio, hojeISO, escolha, historico) : null;
+  const status = historico ? getStatusPrograma(dataInicio, hojeISO, sessaoEfetiva, historico) : null;
+  const aderencia = historico ? getStatusAderencia(dataInicio, hojeISO, historico) : null;
   const mesoAtual = status?.meso;
   const diasGarmin = useMemo(() => diasDaJanela(garminJanela?.diario ?? []), [garminJanela]);
   const prontidao = useMemo(
@@ -96,9 +97,9 @@ export default function HojePage() {
     [sessaoEfetiva, mesoAtual],
   );
 
-  const aderenciaVisivel = aderencia && hojeISO <= addDiasISO(aderencia.fim, 7) ? aderencia : null;
+  const aderenciaVisivel = aderencia && hojeISO <= somaDias(aderencia.fim, 7) ? aderencia : null;
   const alertaAderencia = aderenciaVisivel?.decisao === "CAIR_UPPER_LOWER";
-  const insightHoje = status ? gerarInsightHoje(status, hojeISO, sessaoEfetiva) : null;
+  const insightHoje = status ? gerarInsightHoje(status, hojeISO, sessaoEfetiva, diasTreinadosUnicos()) : null;
   const insightProximo = status ? gerarInsightProximo(sessaoEfetiva, sessaoSugerida, status.meso) : null;
 
   // Fluxo guiado: mantém só um exercício da sessão principal aberto por vez. Ao completar
@@ -159,10 +160,10 @@ export default function HojePage() {
     } : null,
     seriesHoje: coachExercicio ? seriesDoExercicioNaData(coachExercicio.id, hojeISO) : undefined,
     historicoUltimaSessao: coachExercicio ? ultimaExecucao(coachExercicio.id, hojeISO) : undefined,
-    recorde1RM: coachExercicio ? recordesPessoais(coachExercicio.id, hojeISO).melhor1RM?.kg ?? null : null,
+    recorde1RM: coachExercicio ? recordesPessoais(coachExercicio.id, hojeISO, getLog()).melhor1RM?.kg ?? null : null,
     biometriaGarmin: garminBiometria ? biometriaParaContexto(garminBiometria) : null,
-    streakDias: calcularStreak(hojeISO),
-    ...(coachAberto ? contextoIntegrado(garminJanela) : {}),
+    streakDias: calcularStreak(hojeISO, diasTreinadosUnicos()),
+    ...(coachAberto ? contextoIntegradoLocal(garminJanela) : {}),
   } : null;
 
   if (!pronto) {

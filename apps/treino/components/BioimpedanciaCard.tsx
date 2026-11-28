@@ -4,14 +4,9 @@ import { useEffect, useState } from "react";
 import { Scale, Plus, X, TrendingDown, TrendingUp, Minus } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { toISODate } from "@/lib/datas";
-import {
-  delta,
-  removerMedicao,
-  resumoBioimpedancia,
-  salvarMedicao,
-  type MedicaoBioimpedancia,
-  type ResumoBioimpedancia,
-} from "@/lib/bioimpedancia";
+import { resumoBioimpedancia, type MedicaoBioimpedancia, type ResumoBioimpedancia } from "@/lib/bioimpedancia";
+import { delta } from "@/lib/numeros";
+import { getMedicoes, removerMedicao, salvarMedicao } from "@/lib/storage";
 
 type Campo = Exclude<keyof MedicaoBioimpedancia, "data" | "observacoes">;
 
@@ -39,12 +34,12 @@ export function BioimpedanciaCard({ onAtualizar }: { onAtualizar?: () => void })
   const [erro, setErro] = useState<string | null>(null);
 
   function recarregar() {
-    setResumo(resumoBioimpedancia());
+    setResumo(resumoBioimpedancia(getMedicoes()));
     onAtualizar?.();
   }
 
   useEffect(() => {
-    setResumo(resumoBioimpedancia());
+    setResumo(resumoBioimpedancia(getMedicoes()));
   }, []);
 
   function salvar() {

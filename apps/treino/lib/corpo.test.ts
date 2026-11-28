@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
   analisarCorpo,
-  diasEntre,
   periodoDoDia,
   resumoSegmentos,
   tendencia,
   variacaoForcaNaJanela,
   type AnaliseCorpo,
 } from "./corpo";
+import { diasEntre } from "./datas";
 import type { RegistroCorpo, SerieRegistrada } from "./tipos";
 
 const HOJE = "2026-10-05";

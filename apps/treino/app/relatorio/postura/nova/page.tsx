@@ -10,7 +10,7 @@ import { carregarDetector } from "@/lib/detectorPose";
 import { ICON } from "@/lib/icones";
 import { INFO_MEDIDA, MEDIDAS_POR_VISTA, type Medida } from "@/lib/postura";
 import { LINHAS, MARCADORES, REFERENCIAS, medidasDe, pontosIniciais } from "@/lib/posturaMarcacao";
-import { toISODate } from "@/lib/program";
+import { toISODate } from "@/lib/datas";
 import { getTodasPosturas, salvarPostura } from "@/lib/storage";
 import type { Ponto2D, RegistroPostura, VistaPostura } from "@/lib/tipos";
 import { Card } from "@/components/ui/Card";

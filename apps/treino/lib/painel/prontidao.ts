@@ -1,5 +1,6 @@
 import { arred, ehNum, media } from "@/lib/numeros";
-import { limitar, somarDiasIso, zscore } from "./estatistica";
+import { limitar, zscore } from "./estatistica";
+import { somaDias } from "@/lib/datas";
 import type { DiaRecuperacao } from "./tipos";
 
 // Prontidão BioFIT (0–100): quanto o corpo está pronto para um treino pesado hoje.
@@ -19,9 +20,9 @@ export const PESOS_PADRAO = {
   carga: 0.1, // carga dos últimos 3 dias contra o habitual
 } as const;
 
-export type ChaveComponente = keyof typeof PESOS_PADRAO;
+type ChaveComponente = keyof typeof PESOS_PADRAO;
 
-export interface ComponenteProntidao {
+interface ComponenteProntidao {
   chave: ChaveComponente;
   rotulo: string;
   nota: number; // 0–100
@@ -29,7 +30,7 @@ export interface ComponenteProntidao {
   detalhe: string;
 }
 
-export type Recomendacao = "pesado" | "moderado" | "leve" | "recuperar";
+type Recomendacao = "pesado" | "moderado" | "leve" | "recuperar";
 
 export interface Prontidao {
   data: string;
@@ -63,7 +64,7 @@ const TEXTOS: Record<Recomendacao, string> = {
 const notaZ = (z: number, sinal: 1 | -1 = 1) => limitar(70 + sinal * z * 20);
 
 function baseAnterior(dias: DiaRecuperacao[], data: string, campo: (d: DiaRecuperacao) => number | null) {
-  const ini = somarDiasIso(data, -JANELA_BASE_DIAS);
+  const ini = somaDias(data, -JANELA_BASE_DIAS);
   return dias.filter((d) => d.data >= ini && d.data < data).map(campo);
 }
 

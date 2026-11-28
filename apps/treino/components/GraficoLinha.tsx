@@ -3,14 +3,14 @@ import type { ReactNode } from "react";
 // Gráfico de linhas em SVG sem biblioteca. O chamador decide a posição x (0 a 1) de cada
 // ponto: proporcional à data ou ao índice.
 
-export interface PontoLinha {
+interface PontoLinha {
   chave: string;
   x: number;
   y: number;
   destaque?: boolean;
 }
 
-export interface SerieLinha {
+interface SerieLinha {
   pontos: PontoLinha[];
   /** classe de stroke da linha */
   classeLinha: string;
@@ -20,7 +20,7 @@ export interface SerieLinha {
   marcadores?: boolean;
 }
 
-export interface EscalaY {
+interface EscalaY {
   /** faixa mínima: abaixo dela os extremos abrem em ±este valor */
   spanMinimo: number;
   margemPct: number;

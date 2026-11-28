@@ -3,7 +3,7 @@ export interface DeepSeekChatMessage {
   content: string;
 }
 
-export interface DeepSeekChatOptions {
+interface DeepSeekChatOptions {
   model?: "deepseek-chat";
   temperature?: number;
   max_tokens?: number;

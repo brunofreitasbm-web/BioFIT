@@ -1,9 +1,8 @@
 import { analisarCorpo, resumoSegmentos, variacaoForcaNaJanela } from "../corpo";
-import { contextoBioimpedancia, getMedicoes, type MedicaoBioimpedancia } from "../bioimpedancia";
+import { contextoBioimpedancia, type MedicaoBioimpedancia } from "../bioimpedancia";
 import { diasEntre, somaDias, toISODate } from "../datas";
 import { arred, delta, media } from "../numeros";
 import { calcularVolumePorGrupo, evolucaoRecente } from "../relatorio";
-import { getLog } from "../storage";
 import type { RegistroCorpo, SerieRegistrada } from "../tipos";
 import type {
   BioimpedanciaContexto,
@@ -187,13 +186,13 @@ export function cruzarIntervalos(
 
 // ===== Entrada única =====
 
-// Tudo o que o Coach recebe além do contexto da sessão. Roda no navegador (lê o storage local).
+// Tudo o que o Coach recebe além do contexto da sessão. Os dados vêm de quem chama.
 export function contextoIntegrado(
   garmin: GarminJanela | null,
+  log: SerieRegistrada[],
+  medicoes: MedicaoBioimpedancia[],
   hoje: string = toISODate(new Date()),
 ): Pick<ContextoTreinoIA, "bioimpedancia" | "treinoRecente" | "garminJanela" | "cruzamentos"> {
-  const log = getLog();
-  const medicoes = getMedicoes();
   return {
     bioimpedancia: bioimpedanciaIntegrada(hoje, log, medicoes),
     treinoRecente: treinoRecente(hoje, log),

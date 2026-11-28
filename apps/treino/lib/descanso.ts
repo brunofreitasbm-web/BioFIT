@@ -3,7 +3,6 @@ import { arred } from "./numeros";
 import { estimar1RM } from "./rm";
 import type { ExercicioEfetivo, GrupoMuscular, SerieRegistrada, SessaoTreino } from "./tipos";
 import { getExercicio, gruposDaSessao } from "./exercicios";
-import { getLog } from "./storage";
 import type { StatusPrograma } from "./program";
 
 // Recomendação geral de hipertrofia: pelo menos 48h entre sessões que treinam o mesmo grupo muscular.
@@ -16,7 +15,7 @@ interface StatusGrupo {
   emRecuperacao: boolean;
 }
 
-export function statusDescansoPorSessao(tipo: SessaoTreino, hojeISO: string, todoLog: SerieRegistrada[] = getLog()): StatusGrupo[] {
+export function statusDescansoPorSessao(tipo: SessaoTreino, hojeISO: string, todoLog: SerieRegistrada[]): StatusGrupo[] {
   const grupos = gruposDaSessao(tipo);
   const log = todoLog.filter((s) => (s.cargaKg !== null || s.reps !== null) && s.data < hojeISO);
 

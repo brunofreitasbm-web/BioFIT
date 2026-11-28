@@ -5,6 +5,7 @@ import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ArrowLeft, Dumbbell, Trophy } from "lucide-react";
 import { EstadoVazio } from "@/components/EstadoVazio";
+import { getLog } from "@/lib/storage";
 import { ICON } from "@/lib/icones";
 import { getExercicio } from "@/lib/exercicios";
 import { historicoExercicio, recordesPessoais, type PontoHistorico, type RecordesPessoais } from "@/lib/relatorio";
@@ -75,8 +76,8 @@ export default function ExercicioEvolucaoPage() {
   const versaoDados = useDadosAtualizados();
 
   useEffect(() => {
-    setHist(historicoExercicio(id));
-    setRecordes(recordesPessoais(id));
+    setHist(historicoExercicio(id, getLog()));
+    setRecordes(recordesPessoais(id, undefined, getLog()));
   }, [id, versaoDados]);
 
   const prs = hist ? datasDePR(hist) : new Set<string>();

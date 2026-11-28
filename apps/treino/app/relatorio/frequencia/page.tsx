@@ -9,6 +9,7 @@ import {
   type FrequenciaGrupo,
   type FrequenciaSessao,
 } from "@/lib/relatorio";
+import { getLog, getTodasSessoes } from "@/lib/storage";
 import { corCalor } from "@/lib/cor";
 import { SESSAO_NOME } from "@/lib/exercicios";
 import { RelatorioTabs } from "@/components/RelatorioTabs";
@@ -29,8 +30,8 @@ export default function FrequenciaPage() {
   const versaoDados = useDadosAtualizados();
 
   useEffect(() => {
-    setPorSessao(calcularFrequenciaPorSessao(periodo));
-    setPorGrupo(calcularFrequenciaPorGrupo(periodo));
+    setPorSessao(calcularFrequenciaPorSessao(periodo, new Date(), getTodasSessoes()));
+    setPorGrupo(calcularFrequenciaPorGrupo(periodo, new Date(), getLog()));
   }, [periodo, versaoDados]);
 
   const maxDias = Math.max(1, ...porGrupo.map((g) => g.diasTreinados));

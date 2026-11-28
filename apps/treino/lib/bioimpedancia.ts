@@ -1,5 +1,4 @@
 import { diasEntre } from "./datas";
-import { getTodosCorpo } from "./storage";
 import type { RegistroCorpo } from "./tipos";
 
 interface MassaMagraSegmentar {
@@ -94,18 +93,6 @@ export const MEDICOES_HISTORICO: MedicaoBioimpedancia[] = SEED.map(
   }),
 );
 
-const KEY = "biofit:bioimpedancia";
-
-function getSalvas(): MedicaoBioimpedancia[] {
-  if (typeof window === "undefined") return [];
-  try {
-    const raw = window.localStorage.getItem(KEY);
-    return raw ? (JSON.parse(raw) as MedicaoBioimpedancia[]) : [];
-  } catch {
-    return [];
-  }
-}
-
 function deRegistroCorpo(r: RegistroCorpo): MedicaoBioimpedancia {
   const seg = r.segmentos;
   const apendicular =
@@ -146,7 +133,7 @@ function deRegistroCorpo(r: RegistroCorpo): MedicaoBioimpedancia {
 
 // Histórico embutido < medições importadas da Avanutri (sync) < registros manuais, por data.
 // A importada vence o histórico embutido porque traz mais campos (músculo esquelético, hora).
-function juntarMedicoes(corpo: Record<string, RegistroCorpo>, manuais: MedicaoBioimpedancia[]): MedicaoBioimpedancia[] {
+export function juntarMedicoes(corpo: Record<string, RegistroCorpo>, manuais: MedicaoBioimpedancia[]): MedicaoBioimpedancia[] {
   const porData = new Map<string, MedicaoBioimpedancia>();
   for (const m of MEDICOES_HISTORICO) porData.set(m.data, m);
   for (const r of Object.values(corpo)) porData.set(r.data, deRegistroCorpo(r));
@@ -154,39 +141,15 @@ function juntarMedicoes(corpo: Record<string, RegistroCorpo>, manuais: MedicaoBi
   return Array.from(porData.values()).sort((a, b) => a.data.localeCompare(b.data));
 }
 
-export const getMedicoes = (): MedicaoBioimpedancia[] => juntarMedicoes(getTodosCorpo(), getSalvas());
-
-export function salvarMedicao(m: MedicaoBioimpedancia): boolean {
-  try {
-    const outras = getSalvas().filter((x) => x.data !== m.data);
-    window.localStorage.setItem(KEY, JSON.stringify([...outras, { ...m, origem: "manual" }]));
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-export function removerMedicao(data: string): void {
-  try {
-    window.localStorage.setItem(KEY, JSON.stringify(getSalvas().filter((x) => x.data !== data)));
-  } catch {
-    // storage indisponível
-  }
-}
-
-function resumoDe(lista: MedicaoBioimpedancia[]): ResumoBioimpedancia | null {
+export function resumoBioimpedancia(lista: MedicaoBioimpedancia[]): ResumoBioimpedancia | null {
   if (lista.length === 0) return null;
   const atual = lista[lista.length - 1];
   const anterior = lista.length > 1 ? lista[lista.length - 2] : null;
   return { atual, anterior, diasEntre: anterior ? diasEntre(anterior.data, atual.data) : null, total: lista.length };
 }
 
-export const resumoBioimpedancia = (): ResumoBioimpedancia | null => resumoDe(getMedicoes());
-
-export { delta } from "./numeros";
-
 export function contextoBioimpedancia(lista: MedicaoBioimpedancia[]) {
-  const r = resumoDe(lista);
+  const r = resumoBioimpedancia(lista);
   if (!r) return null;
   const { atual, anterior, diasEntre } = r;
   return {

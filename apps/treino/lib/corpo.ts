@@ -40,8 +40,6 @@ export type Veredito =
 export const ordenarCorpo = (corpo: Record<string, RegistroCorpo>): RegistroCorpo[] =>
   Object.values(corpo).sort((a, b) => a.quando.localeCompare(b.quando));
 
-export { diasEntre };
-
 export function periodoDoDia(quando: string): PeriodoDia {
   const hora = Number(quando.slice(11, 13));
   return hora < 11 ? "manha" : hora < 18 ? "tarde" : "noite";

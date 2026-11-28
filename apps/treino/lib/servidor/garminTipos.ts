@@ -29,7 +29,7 @@ export interface LinhaTreino {
 }
 
 // Colunas extras (migration 0006) que o sync em Python grava e só o painel lê.
-export interface ColunasDiarioExtra {
+interface ColunasDiarioExtra {
   vfc_base_baixo_ms: number | null;
   vfc_base_alto_ms: number | null;
   sono_profundo_min: number | null;
@@ -50,7 +50,7 @@ export interface ColunasDiarioExtra {
   calorias_ativas: number | null;
 }
 
-export interface ColunasTreinoExtra {
+interface ColunasTreinoExtra {
   te_aerobico: number | null;
   te_anaerobico: number | null;
   zonas_fc_s: number[] | null;

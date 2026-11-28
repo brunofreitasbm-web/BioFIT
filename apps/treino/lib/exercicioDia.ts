@@ -11,7 +11,7 @@ const TOLERANCIA_PR = 1e-9;
 
 const registrada = (s: SerieRegistrada) => s.cargaKg !== null || s.reps !== null;
 
-export function melhorE1rm(series: SerieRegistrada[]): number | null {
+function melhorE1rm(series: SerieRegistrada[]): number | null {
   let melhor: number | null = null;
   for (const s of series) {
     if (s.cargaKg == null || s.reps == null || s.cargaKg <= 0) continue;
@@ -21,7 +21,7 @@ export function melhorE1rm(series: SerieRegistrada[]): number | null {
   return melhor;
 }
 
-export function arredondarMeioKg(kg: number): number {
+function arredondarMeioKg(kg: number): number {
   return Math.round(kg * 2) / 2;
 }
 
@@ -53,7 +53,7 @@ function textoPartida(partida: ExercicioEfetivo["partida"]): string {
   return `Partida: ${partida} kg`;
 }
 
-export interface EntradaExercicio {
+interface EntradaExercicio {
   exercicio: ExercicioEfetivo;
   status: StatusPrograma;
   series: SerieRegistrada[];

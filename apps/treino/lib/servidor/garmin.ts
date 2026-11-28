@@ -47,7 +47,7 @@ export interface DiaGarminLido {
   passos: number | null;
 }
 
-export interface AtividadeGarminLida {
+interface AtividadeGarminLida {
   data: string;
   tipo: string;
   duracaoMin: number | null;
@@ -55,7 +55,7 @@ export interface AtividadeGarminLida {
   calorias: number | null;
 }
 
-export interface GarminLido {
+interface GarminLido {
   dias: DiaGarminLido[]; // do mais recente ao mais antigo
   atividades: AtividadeGarminLida[]; // na ordem do banco
 }

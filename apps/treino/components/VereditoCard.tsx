@@ -3,7 +3,7 @@ import { Card } from "@/components/ui/Card";
 import { cn } from "@/lib/cn";
 import { ICON } from "@/lib/icones";
 
-export type TomVeredito = "ok" | "neutro" | "alerta";
+type TomVeredito = "ok" | "neutro" | "alerta";
 
 const COR_TOM: Record<TomVeredito, string> = {
   ok: "text-accent",

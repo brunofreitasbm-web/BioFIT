@@ -1,10 +1,9 @@
-import { diasTreinadosUnicos } from "./storage";
 import { getSessaoCompleta, SESSAO_LABEL } from "./exercicios";
 import { somaDias } from "./datas";
 import { proximaDaFila, RODADAS_TREINO, type StatusPrograma } from "./program";
 import type { SessaoTreino } from "./tipos";
 
-export function calcularStreak(hojeISO: string, diasTreinados: string[] = diasTreinadosUnicos()): number {
+export function calcularStreak(hojeISO: string, diasTreinados: string[]): number {
   const dias = new Set(diasTreinados);
   if (dias.size === 0) return 0;
   let streak = 0;
@@ -29,7 +28,7 @@ export function labelRodada(status: StatusPrograma): string {
     : `Meso ${status.meso} · rodada ${status.rodada} de ${RODADAS_TREINO}`;
 }
 
-export function gerarInsightHoje(status: StatusPrograma, hojeISO: string, sessaoHoje: SessaoTreino | null): Insight {
+export function gerarInsightHoje(status: StatusPrograma, hojeISO: string, sessaoHoje: SessaoTreino | null, diasTreinados: string[]): Insight {
   if (!sessaoHoje) {
     return {
       titulo: "Dia de descanso",
@@ -53,7 +52,7 @@ export function gerarInsightHoje(status: StatusPrograma, hojeISO: string, sessao
     };
   }
 
-  const streak = calcularStreak(hojeISO);
+  const streak = calcularStreak(hojeISO, diasTreinados);
   return {
     titulo: labelRodada(status),
     mensagem: `${streak >= 2 ? `${streak} dias seguidos. ` : ""}Compostos param com 1–2 reps sobrando, isolados com 0–1. Se todas as séries saem com as mesmas reps, você está longe da falha.`,

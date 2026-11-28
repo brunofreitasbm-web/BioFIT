@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { carga72Relativa, resumoCarga, serieCarga, trimpTreino, zonaAcwr } from "./carga";
 import { alertaPrecoce, defasagemDoseResposta, horarioTreinoVsSono, janelaIdeal, sonoVsDesempenho } from "./cruzamentos";
-import { correlacao, intervaloIso, somarDiasIso, zscore } from "./estatistica";
+import { correlacao, intervaloIso, zscore } from "./estatistica";
+import { somaDias } from "@/lib/datas";
 import { calcularProntidao, PESOS_PADRAO, recomendacaoDe } from "./prontidao";
 import type { DiaForca, DiaRecuperacao, TreinoGarmin } from "./tipos";
 
@@ -58,7 +59,7 @@ function treino(data: string, o: Partial<TreinoGarmin> = {}): TreinoGarmin {
 
 // 40 dias com VFC oscilando de forma determinística.
 const INICIO = "2026-09-01";
-const datas = intervaloIso(INICIO, somarDiasIso(INICIO, 39));
+const datas = intervaloIso(INICIO, somaDias(INICIO, 39));
 const base = datas.map((d, i) => dia(d, { hrvMs: 40 + (i % 5), fcRepouso: 50 + (i % 3) }));
 
 describe("estatística", () => {

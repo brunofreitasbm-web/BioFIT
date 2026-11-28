@@ -26,7 +26,7 @@ export function Chip({ ativo, variante = "metrica", className, ...resto }: ChipP
   return <button type="button" aria-pressed={ativo} className={cn(v.base, ativo ? v.ativo : v.inativo, className)} {...resto} />;
 }
 
-export interface OpcaoChip<V> {
+interface OpcaoChip<V> {
   rotulo: string;
   valor: V;
 }

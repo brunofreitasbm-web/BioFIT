@@ -1,15 +1,9 @@
 import type { SessaoTreino } from "./tipos";
 import { diasEntre, somaDias } from "./datas";
-
-// Reexportados para quem ainda importa daqui (migrar para "./datas"): toISODate, addDiasISO.
-export { toISODate, somaDias as addDiasISO } from "./datas";
 import { SESSOES } from "./exercicios";
-import { getLog, getTodasSessoes } from "./storage";
 import { sessoesConcluidasEm, type DadosTreino } from "./dados";
 
-// Log + sessões; por padrão lidos do storage do navegador, no servidor vêm do backup.
-type Historico = Pick<DadosTreino, "log" | "sessoes">;
-const historicoLocal = (): Historico => ({ log: getLog(), sessoes: getTodasSessoes() });
+export type Historico = Pick<DadosTreino, "log" | "sessoes">;
 
 // Programa sequencial: 1 rodada = A+B+C+D+E (5 sessões). Rodadas 1–4 = treino, rodada 5 =
 // deload, depois troca de mesociclo (todos os exercícios mudam). A contagem é por sessões
@@ -30,7 +24,7 @@ export function proximaDaFila(sessao: SessaoTreino): SessaoTreino {
 
 // Sessão sugerida para hoje: se hoje já começou/terminou alguma sessão do programa, é ela
 // (o app não pula para a próxima no meio do dia). Senão, a seguinte à última concluída.
-export function sessaoSugerida(dataInicioISO: string, hojeISO: string, h: Historico = historicoLocal()): SessaoTreino {
+export function sessaoSugerida(dataInicioISO: string, hojeISO: string, h: Historico): SessaoTreino {
   const deHoje = (h.sessoes[hojeISO] ?? []).filter((r) => (SESSOES as string[]).includes(r.sessaoTipo));
   if (deHoje.length > 0) return deHoje[deHoje.length - 1].sessaoTipo as SessaoTreino;
   const concluidas = sessoesConcluidasEm(h, dataInicioISO);
@@ -52,7 +46,7 @@ export function getStatusPrograma(
   dataInicioISO: string,
   hojeISO: string,
   sessaoHoje: SessaoTreino | null,
-  h: Historico = historicoLocal(),
+  h: Historico,
 ): StatusPrograma {
   const anteriores = sessoesConcluidasEm(h, dataInicioISO).filter((s) => !(s.data === hojeISO && s.tipo === sessaoHoje));
   const total = SESSOES_POR_MESO + anteriores.filter((s) => s.data > DATA_FIM_MESO_1).length;
@@ -96,7 +90,7 @@ function decidirAderencia(realizadas: number, diasRestantes: number): DecisaoAde
   return realizadas >= ADERENCIA_MINIMO ? "MANTER_5X" : "CAIR_UPPER_LOWER";
 }
 
-export function getStatusAderencia(dataInicioISO: string, hojeISO: string, h: Historico = historicoLocal()): StatusAderencia {
+export function getStatusAderencia(dataInicioISO: string, hojeISO: string, h: Historico): StatusAderencia {
   const fim = somaDias(dataInicioISO, ADERENCIA_JANELA_DIAS - 1);
   const realizadas = sessoesConcluidasEm(h, dataInicioISO).filter((s) => s.data <= fim).length;
   const diasAteFim = diasEntre(hojeISO, fim);

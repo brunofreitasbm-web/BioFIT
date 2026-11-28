@@ -1,6 +1,7 @@
 import type { CargaDia } from "./carga";
 import { arred, ehNum, media } from "@/lib/numeros";
-import { confiancaDe, correlacao, diaDaSemana, somarDiasIso, zscore } from "./estatistica";
+import { confiancaDe, correlacao, diaDaSemana, zscore } from "./estatistica";
+import { somaDias } from "@/lib/datas";
 import type { DiaForca, DiaRecuperacao, Insight, TreinoGarmin } from "./tipos";
 
 // Cruzamentos treino × recuperação. Cada função devolve um Insight com o `n` usado e uma
@@ -27,7 +28,7 @@ export function defasagemDoseResposta(dias: DiaRecuperacao[], carga: CargaDia[])
   for (const lag of [0, 1, 2, 3]) {
     const pontos: { x: number; y: number }[] = [];
     for (const [data, c] of cargaPorDia) {
-      const hrv = mapa.get(somarDiasIso(data, lag))?.hrvMs;
+      const hrv = mapa.get(somaDias(data, lag))?.hrvMs;
       if (ehNum(hrv)) pontos.push({ x: c, y: hrv });
     }
     const corr = correlacao(pontos);
@@ -100,7 +101,7 @@ export function horarioTreinoVsSono(dias: DiaRecuperacao[], treinos: TreinoGarmi
   const noite: number[] = [];
   const outros: number[] = [];
   for (const t of treinos) {
-    const prof = mapa.get(somarDiasIso(t.data, 1))?.sonoProfundoMin;
+    const prof = mapa.get(somaDias(t.data, 1))?.sonoProfundoMin;
     if (!ehNum(prof)) continue;
     const hora = (new Date(t.inicioUtc).getUTCHours() - 3 + 24) % 24; // Belém, UTC-3
     (hora >= 19 ? noite : outros).push(prof);
@@ -132,7 +133,7 @@ export function alertaPrecoce(dias: DiaRecuperacao[]): Insight {
   const ultimo = dias[dias.length - 1];
   if (!ultimo) return semDados(id, titulo, "sem dias carregados.");
   const base = (campo: (d: DiaRecuperacao) => number | null) =>
-    dias.filter((d) => d.data < ultimo.data && d.data >= somarDiasIso(ultimo.data, -60)).map(campo);
+    dias.filter((d) => d.data < ultimo.data && d.data >= somaDias(ultimo.data, -60)).map(campo);
 
   const zFc = zscore(ultimo.fcRepouso, base((d) => d.fcRepouso));
   const zResp = zscore(ultimo.respiracao, base((d) => d.respiracao));

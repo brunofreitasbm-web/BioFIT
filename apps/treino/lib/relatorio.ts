@@ -1,6 +1,4 @@
-import { getLog, getTodasSessoes } from "./storage";
 import { estimar1RM } from "./rm";
-export { estimar1RM };
 import { getExercicio } from "./exercicios";
 import { MS_DIA, somaDias, toISODate } from "./datas";
 import type { GrupoMuscular, RegistroSessao, SerieRegistrada, SessaoTreino } from "./tipos";
@@ -36,8 +34,8 @@ function inicioDoPeriodo(periodoDias: number | "tudo", hoje: Date): string | nul
 // secundário (ex.: 0,5) em cada grupo secundário — supino conta meia série para tríceps.
 export function calcularVolumePorGrupo(
   periodoDias: number | "tudo",
-  hoje: Date = new Date(),
-  log: SerieRegistrada[] = getLog(),
+  hoje: Date,
+  log: SerieRegistrada[],
 ): VolumeGrupo[] {
   const dataLimite = inicioDoPeriodo(periodoDias, hoje);
 
@@ -72,7 +70,7 @@ export const META_SERIES_SEMANA = { min: 10, max: 20 } as const;
 export const GRUPOS_SEM_META: GrupoMuscular[] = ["Postura", "Core"];
 
 // Semanas cobertas pelo período; em "tudo", desde a primeira série registrada.
-export function semanasNoPeriodo(periodoDias: number | "tudo", hoje: Date = new Date(), log: SerieRegistrada[] = getLog()): number {
+export function semanasNoPeriodo(periodoDias: number | "tudo", hoje: Date, log: SerieRegistrada[]): number {
   if (periodoDias !== "tudo") return Math.max(1, periodoDias / 7);
   const primeira = log.reduce<string | null>((min, s) => (min === null || s.data < min ? s.data : min), null);
   if (!primeira) return 1;
@@ -111,8 +109,8 @@ function tipoFrequencia(sessaoTipo: string): TipoFrequencia {
 // recente de cada uma, para ver "quais treinos" o usuário fez.
 export function calcularFrequenciaPorSessao(
   periodoDias: number | "tudo",
-  hoje: Date = new Date(),
-  sessoes: Record<string, RegistroSessao[]> = getTodasSessoes(),
+  hoje: Date,
+  sessoes: Record<string, RegistroSessao[]>,
 ): FrequenciaSessao[] {
   const dataLimite = inicioDoPeriodo(periodoDias, hoje);
   const contagem = new Map<TipoFrequencia, number>();
@@ -148,8 +146,8 @@ export interface FrequenciaGrupo {
 // "com que regularidade" cada grupo foi treinado.
 export function calcularFrequenciaPorGrupo(
   periodoDias: number | "tudo",
-  hoje: Date = new Date(),
-  log: SerieRegistrada[] = getLog(),
+  hoje: Date,
+  log: SerieRegistrada[],
 ): FrequenciaGrupo[] {
   const dataLimite = inicioDoPeriodo(periodoDias, hoje);
 
@@ -196,7 +194,7 @@ function seriesValidas(exercicioId: string, log: SerieRegistrada[]): SerieComple
 }
 
 // Uma entrada por dia em que o exercício teve séries com carga e reps, em ordem cronológica.
-export function historicoExercicio(exercicioId: string, log: SerieRegistrada[] = getLog()): PontoHistorico[] {
+export function historicoExercicio(exercicioId: string, log: SerieRegistrada[]): PontoHistorico[] {
   const porData = new Map<string, PontoHistorico>();
   for (const s of seriesValidas(exercicioId, log)) {
     const rm = estimar1RM(s.cargaKg, s.reps);
@@ -229,7 +227,7 @@ export interface RecordesPessoais {
 }
 
 // Recordes considerando só as datas anteriores a `antesDe` (exclusivo), quando informado.
-export function recordesPessoais(exercicioId: string, antesDe?: string, log: SerieRegistrada[] = getLog()): RecordesPessoais {
+export function recordesPessoais(exercicioId: string, antesDe: string | undefined, log: SerieRegistrada[]): RecordesPessoais {
   let cargaMax: RecordesPessoais["cargaMax"] = null;
   let melhor1RM: RecordesPessoais["melhor1RM"] = null;
   for (const p of historicoExercicio(exercicioId, log)) {
@@ -253,7 +251,7 @@ export interface ResumoExercicio {
 }
 
 // Todos os exercícios com histórico (inclusive os que já foram trocados no programa).
-export function resumoExercicios(log: SerieRegistrada[] = getLog()): ResumoExercicio[] {
+export function resumoExercicios(log: SerieRegistrada[]): ResumoExercicio[] {
   const ids = new Set(log.map((s) => s.exercicioId));
   const resumo: ResumoExercicio[] = [];
   for (const id of ids) {
@@ -287,7 +285,7 @@ export interface EvolucaoRecente {
 
 // Último 1RM estimado contra o da sessão imediatamente anterior, dos exercícios mais
 // recentes. Exercícios com uma só sessão ainda não têm com o que comparar.
-export function evolucaoRecente(limite = 6, log: SerieRegistrada[] = getLog()): EvolucaoRecente[] {
+export function evolucaoRecente(limite: number, log: SerieRegistrada[]): EvolucaoRecente[] {
   const lista: EvolucaoRecente[] = [];
   for (const r of resumoExercicios(log)) {
     const hist = historicoExercicio(r.exercicioId, log);

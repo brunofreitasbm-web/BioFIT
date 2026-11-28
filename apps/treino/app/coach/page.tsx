@@ -16,8 +16,8 @@ import { cn } from "@/lib/cn";
 import { toISODate } from "@/lib/datas";
 import { useCoachChat } from "@/hooks/useCoachChat";
 import type { ContextoTreinoIA, GarminJanela } from "@/lib/ai/prompts";
-import { biometriaParaContexto, montarContextoBase } from "@/lib/ai/contextoBase";
-import { contextoIntegrado } from "@/lib/ai/contextoIntegrado";
+import { biometriaParaContexto } from "@/lib/ai/contextoBase";
+import { contextoIntegradoLocal, montarContextoBase } from "@/lib/ai/contextoLocal";
 import { BioimpedanciaCard } from "@/components/BioimpedanciaCard";
 
 const PROMPTS_SUGERIDOS = [
@@ -50,7 +50,7 @@ export default function CoachPage() {
   } = useCoachChat({ contexto });
 
   useEffect(() => {
-    setContexto({ ...montarContextoBase(toISODate(new Date())), ...contextoIntegrado(null) });
+    setContexto({ ...montarContextoBase(toISODate(new Date())), ...contextoIntegradoLocal(null) });
 
     fetch("/api/garmin/today")
       .then((r) => r.json())
@@ -59,7 +59,7 @@ export default function CoachPage() {
           garminJanelaRef.current = d.janela ?? null;
           setContexto((c) => ({
             ...(c ?? {}),
-            ...contextoIntegrado(garminJanelaRef.current),
+            ...contextoIntegradoLocal(garminJanelaRef.current),
             biometriaGarmin: biometriaParaContexto(d.biometria),
           }));
         }
@@ -68,7 +68,7 @@ export default function CoachPage() {
   }, []);
 
   function atualizarBioimpedancia() {
-    setContexto((c) => ({ ...(c ?? {}), ...contextoIntegrado(garminJanelaRef.current) }));
+    setContexto((c) => ({ ...(c ?? {}), ...contextoIntegradoLocal(garminJanelaRef.current) }));
   }
 
   return (

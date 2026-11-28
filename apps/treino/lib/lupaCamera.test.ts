@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { posicaoLupa } from "@/components/OverlayPostura";
-import { recorteComZoom, recorteCover } from "@/components/CameraPostura";
+import { posicaoLupa, recorteComZoom, recorteCover } from "./lupaCamera";
 
 describe("posição da lupa", () => {
   const L = 360;

@@ -16,7 +16,7 @@ import { derivarExercicio } from "@/lib/exercicioDia";
 import type { Prontidao } from "@/lib/prontidao";
 import { recordesPessoais } from "@/lib/relatorio";
 import type { StatusPrograma } from "@/lib/program";
-import { getPalpite, salvarPalpite, seriesDoExercicioNaData, ultimaExecucao, upsertSerie } from "@/lib/storage";
+import { getLog, getPalpite, salvarPalpite, seriesDoExercicioNaData, ultimaExecucao, upsertSerie } from "@/lib/storage";
 import { kgComVirgula } from "@/lib/format";
 import { iniciarDescanso } from "@/lib/timerDescanso";
 import { useDadosAtualizados } from "@/hooks/useDadosAtualizados";
@@ -68,7 +68,7 @@ export function ExercicioCard({
     const ult = ultimaExecucao(exercicio.id, data);
     setUltima(ult);
     setAnterior(ult.length > 0 ? ultimaExecucao(exercicio.id, ult[0].data) : []);
-    setRecorde1RMAnterior(recordesPessoais(exercicio.id, data).melhor1RM?.kg ?? null);
+    setRecorde1RMAnterior(recordesPessoais(exercicio.id, data, getLog()).melhor1RM?.kg ?? null);
     setPreenchimento(null);
     setPalpite(getPalpite(exercicio.id, data)?.toString() ?? "");
     setDicasAbertas(false);

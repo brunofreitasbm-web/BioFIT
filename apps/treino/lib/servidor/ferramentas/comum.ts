@@ -27,7 +27,7 @@ export interface FerramentaLeitura extends Base {
 
 // Escritas não gravam direto: devolvem só as chaves alteradas, que a rota mescla no backup
 // (lib/merge.ts) com controle de concorrência. `data` é o dia cujo estado volta na resposta.
-export interface ResultadoEscrita {
+interface ResultadoEscrita {
   entrada: DadosBackup;
   data?: string; // se informado, a resposta traz o estado desse dia
   mensagem: string;

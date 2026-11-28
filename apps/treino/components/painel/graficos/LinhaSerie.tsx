@@ -6,7 +6,7 @@ export interface PontoSerie {
   data: string; // YYYY-MM-DD
   valor: number;
 }
-export interface PontoBanda {
+interface PontoBanda {
   data: string;
   baixo: number;
   alto: number;

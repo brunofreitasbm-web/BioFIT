@@ -5,6 +5,7 @@ import { Camera, EyeOff, ArrowLeftRight, Image as ImageIcon, PersonStanding, Swi
 import { cn } from "@/lib/cn";
 import { ALTURA, CENTRO, LARGURA, NIVEIS, contorno } from "@/lib/contornoCorpo";
 import { ICON } from "@/lib/icones";
+import { recorteComZoom, recorteCover } from "@/lib/lupaCamera";
 
 // Captura da foto para a avaliação postural. A pessoa está sozinha: apoia o celular, aperta o
 // disparo com contagem de 10 s e se posiciona dentro do contorno. A prévia da câmera frontal é
@@ -21,24 +22,6 @@ export interface FotoCapturada {
 }
 
 const CONTAGEM_S = 10;
-const PROPORCAO_QUADRO = LARGURA / ALTURA; // 9:16
-
-// Região do vídeo que `object-cover` mostra num quadro 9:16.
-export function recorteCover(vw: number, vh: number): { sx: number; sy: number; sw: number; sh: number } {
-  if (vw / vh > PROPORCAO_QUADRO) {
-    const sw = vh * PROPORCAO_QUADRO;
-    return { sx: (vw - sw) / 2, sy: 0, sw, sh: vh };
-  }
-  const sh = vw / PROPORCAO_QUADRO;
-  return { sx: 0, sy: (vh - sh) / 2, sw: vw, sh };
-}
-
-// Zoom digital: reduz o recorte em torno do centro, igual ao que o `scale` mostra na tela.
-export function recorteComZoom(r: { sx: number; sy: number; sw: number; sh: number }, zoom: number) {
-  const sw = r.sw / zoom;
-  const sh = r.sh / zoom;
-  return { sx: r.sx + (r.sw - sw) / 2, sy: r.sy + (r.sh - sh) / 2, sw, sh };
-}
 
 // Faixa de zoom: a do hardware, quando a câmera expõe (aceita < 1× em lentes ultra-wide);
 // senão só digital, de 1× a 4× (não dá para afastar sem lente).

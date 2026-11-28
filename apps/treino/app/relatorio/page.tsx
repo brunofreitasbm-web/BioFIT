@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { calcularVolumePorGrupo, evolucaoRecente, semanasNoPeriodo, totalSeriesNoPeriodo, type EvolucaoRecente, type VolumeGrupo } from "@/lib/relatorio";
-import { getDataInicio, getLog, getTodosBikeIndoor, getTodasSessoes } from "@/lib/storage";
+import { getDataInicio, getHistorico, getTodosBikeIndoor, getTodasSessoes } from "@/lib/storage";
 import { DATA_FIM_MESO_1, getStatusPrograma, type StatusPrograma } from "@/lib/program";
 import { toISODate } from "@/lib/datas";
 import { sessoesConcluidasEm } from "@/lib/dados";
@@ -57,14 +57,14 @@ export default function RelatorioPage() {
   const [sessoesForcaCount, setSessoesForcaCount] = useState<number>(0);
 
   useEffect(() => {
-    setVolumes(calcularVolumePorGrupo(periodo));
-    setSemanas(semanasNoPeriodo(periodo));
-    setEvolucao(evolucaoRecente());
     const agora = new Date();
+    const historico = getHistorico();
+    setVolumes(calcularVolumePorGrupo(periodo, agora, historico.log));
+    setSemanas(semanasNoPeriodo(periodo, agora, historico.log));
+    setEvolucao(evolucaoRecente(6, historico.log));
 
     const inicio = getDataInicio();
     if (inicio) {
-      const historico = { log: getLog(), sessoes: getTodasSessoes() };
       const status = getStatusPrograma(inicio, toISODate(agora), null, historico);
       const datas = sessoesConcluidasEm(historico, inicio)
         .filter((s) => s.data > DATA_FIM_MESO_1)

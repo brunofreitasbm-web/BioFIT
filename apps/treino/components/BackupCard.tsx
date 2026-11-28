@@ -4,8 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { CheckCircle2, CircleAlert, Download, HardDriveDownload, RefreshCw, Upload, Watch } from "lucide-react";
 import { ICON } from "@/lib/icones";
 import { fitDaSessao, sessoesExportaveis, type SessaoExportavel } from "@/lib/exportarFit";
-import { exportarTudo, importarTudo } from "@/lib/storage";
-import { toISODate } from "@/lib/program";
+import { exportarTudo, getHistorico, importarTudo } from "@/lib/storage";
+import { toISODate } from "@/lib/datas";
 import { getTokenSync, getUltimoSync, restaurarDoServidor, setTokenSync, sincronizarAgora } from "@/lib/sync";
 import { Card } from "@/components/ui/Card";
 
@@ -21,7 +21,7 @@ export function BackupCard() {
   const [fitEscolhido, setFitEscolhido] = useState("");
 
   useEffect(() => {
-    const lista = sessoesExportaveis();
+    const lista = sessoesExportaveis(getHistorico().sessoes, getHistorico().log);
     setExportaveis(lista);
     setFitEscolhido(lista[0]?.chave ?? "");
     setToken(getTokenSync());
@@ -70,7 +70,7 @@ export function BackupCard() {
   function baixarFit() {
     const alvo = exportaveis.find((e) => e.chave === fitEscolhido);
     if (!alvo) return;
-    const bytes = fitDaSessao(alvo.sessao);
+    const bytes = fitDaSessao(alvo.sessao, getHistorico().log);
     const url = URL.createObjectURL(new Blob([new Uint8Array(bytes)], { type: "application/octet-stream" }));
     const a = document.createElement("a");
     a.href = url;

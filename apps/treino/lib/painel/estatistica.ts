@@ -1,9 +1,6 @@
 import { somaDias } from "@/lib/datas";
 import { ehNum, media, type Num } from "@/lib/numeros";
 
-// `ehNum` segue exportado aqui porque componentes do painel o importam deste módulo.
-export { ehNum };
-
 function validos(xs: Num[]): number[] {
   return xs.filter(ehNum);
 }
@@ -29,7 +26,7 @@ export function zscore(valor: Num, amostra: Num[], minimo = 7): number | null {
   return (valor - m) / dp;
 }
 
-export interface Correlacao {
+interface Correlacao {
   r: number;
   n: number;
   inclinacao: number;
@@ -64,8 +61,6 @@ export function confiancaDe(n: number, r: number | null): "baixa" | "media" | "a
 }
 
 // ===== Datas (strings YYYY-MM-DD) =====
-
-export { somaDias as somarDiasIso };
 
 // Dia da semana 0 (domingo) a 6.
 export function diaDaSemana(iso: string): number {

@@ -77,7 +77,7 @@ function segmentoDe(m: unknown): SegmentoCorpo {
   return { massaMagraKg: num(c.ffm, 0, 100), massaGordaKg: num(c.fm, 0, 100) };
 }
 
-export interface ResultadoNormalizacao {
+interface ResultadoNormalizacao {
   registros: RegistroCorpo[];
   ignoradas: number;
 }
