@@ -1,7 +1,7 @@
 import type { CargaDia } from "./carga";
 import { arred, ehNum, media } from "@/lib/numeros";
 import { confiancaDe, correlacao, diaDaSemana, zscore } from "./estatistica";
-import { somaDias } from "@/lib/datas";
+import { horaBelemDeIso, somaDias } from "@/lib/datas";
 import type { DiaForca, DiaRecuperacao, Insight, TreinoGarmin } from "./tipos";
 
 // Cruzamentos treino × recuperação. Cada função devolve um Insight com o `n` usado e uma
@@ -103,7 +103,7 @@ export function horarioTreinoVsSono(dias: DiaRecuperacao[], treinos: TreinoGarmi
   for (const t of treinos) {
     const prof = mapa.get(somaDias(t.data, 1))?.sonoProfundoMin;
     if (!ehNum(prof)) continue;
-    const hora = (new Date(t.inicioUtc).getUTCHours() - 3 + 24) % 24; // Belém, UTC-3
+    const hora = horaBelemDeIso(t.inicioUtc);
     (hora >= 19 ? noite : outros).push(prof);
   }
   if (noite.length < 3 || outros.length < 3) {

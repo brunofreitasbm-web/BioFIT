@@ -1,10 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { KEY_LOG, KEY_ORIGEM, KEY_REMOVIDOS, dadosDoBackup } from "@/lib/dados";
+import { BACKUP_FORMATO, KEY_LOG, KEY_ORIGEM, KEY_REMOVIDOS, dadosDoBackup } from "@/lib/dados";
 import { POST } from "@/app/api/mcp/[[...token]]/route";
 import { SLOTS } from "@/lib/exercicios";
 import { HOJE, montarDados } from "./fixture";
 import { instalarSupabaseFalso } from "./supabaseFalso";
-import { _reiniciarGravacaoCondicional } from "../backup";
 import { FERRAMENTAS, contextoDe } from "../ferramentas";
 
 const TOKEN = "t".repeat(32);
@@ -12,7 +11,6 @@ const TOKEN = "t".repeat(32);
 const EX_D = SLOTS.find((x) => x.sessao === "D" && x.ordem === 1)!.meso1.id;
 
 beforeEach(() => {
-  _reiniciarGravacaoCondicional();
   vi.stubEnv("MCP_TOKEN", TOKEN);
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date(`${HOJE}T15:00:00Z`)); // 12:00 em Belém
@@ -162,8 +160,12 @@ describe("leitura", () => {
       expect(r.prontidaoGarmin.nivel).toBe("sem_dados");
       expect(r.exercicios.every((e: { ajusteHoje?: unknown }) => e.ajusteHoje === undefined)).toBe(true);
       vi.spyOn(console, "error").mockImplementation(() => {});
-      r = (await chamar("plano_do_dia")).json; // fetch falso devolve 404 para biofit_garmin_get
-      expect(r.prontidaoGarmin.nivel).toBe("sem_dados");
+      const base = globalThis.fetch;
+      vi.stubGlobal("fetch", vi.fn(async (url: string, init: { body: string }) =>
+        String(url).includes("biofit_garmin_get") ? new Response("x", { status: 500 }) : base(url, init as never)));
+      r = (await chamar("plano_do_dia")).json;
+      expect(r.prontidaoGarmin).toMatchObject({ indisponivel: true });
+      expect(r.exercicios.every((e: { ajusteHoje?: unknown }) => e.ajusteHoje === undefined)).toBe(true);
     });
 
     it("data diferente de hoje não recebe prontidão", async () => {
@@ -265,7 +267,7 @@ describe("escrita", () => {
       new Request("http://x/api/sync", {
         method: "POST",
         headers: { authorization: `Bearer ${"s".repeat(32)}` },
-        body: JSON.stringify({ formato: "biofit-treino-backup", versao: 1, exportadoEm: "", dados: antigo }),
+        body: JSON.stringify({ formato: BACKUP_FORMATO, versao: 1, exportadoEm: "", dados: antigo }),
       }),
     );
     expect(res.status).toBe(200);
@@ -289,7 +291,7 @@ describe("escrita", () => {
       new Request("http://x/api/sync", {
         method: "POST",
         headers: { authorization: `Bearer ${"s".repeat(32)}` },
-        body: JSON.stringify({ formato: "biofit-treino-backup", versao: 1, exportadoEm: "", dados: antigo }),
+        body: JSON.stringify({ formato: BACKUP_FORMATO, versao: 1, exportadoEm: "", dados: antigo }),
       }),
     );
     const final = dadosDoBackup(banco.dados!).log;
@@ -354,12 +356,12 @@ describe("escrita", () => {
     expect(log.some((s) => s.exercicioId === EX_D && s.data === HOJE)).toBe(true);
   });
 
-  it("sem a função put_se no banco, cai na gravação simples", async () => {
+  it("sem a função put_se no banco (migration 0002), o erro aparece e nada é gravado", async () => {
     const banco = instalarSupabaseFalso(montarDados());
     banco.sem_put_se = true;
     const r = await chamar("registrar_bike", { minutos: 10 });
-    expect(r.erro).toBe(false);
-    expect(banco.gravacoes).toBe(1);
+    expect(r.erro).toBe(true);
+    expect(banco.gravacoes).toBe(0);
   });
 });
 

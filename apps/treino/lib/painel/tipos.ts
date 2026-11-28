@@ -46,7 +46,8 @@ export interface TreinoGarmin {
   zonasFcS: number[] | null; // [z1..z5] em segundos
 }
 
-export type TipoCurva = "body_battery" | "estresse";
+export const TIPOS_CURVA = ["body_battery", "estresse"] as const;
+export type TipoCurva = (typeof TIPOS_CURVA)[number];
 
 export interface CurvaIntraday {
   data: string;

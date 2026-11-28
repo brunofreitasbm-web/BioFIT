@@ -4,12 +4,10 @@ import { POST } from "@/app/api/mcp/[[...token]]/route";
 import type { RegistroPostura } from "@/lib/tipos";
 import { HOJE, montarDados } from "./fixture";
 import { instalarSupabaseFalso } from "./supabaseFalso";
-import { _reiniciarGravacaoCondicional } from "../backup";
 
 const TOKEN = "t".repeat(32);
 
 beforeEach(() => {
-  _reiniciarGravacaoCondicional();
   vi.stubEnv("MCP_TOKEN", TOKEN);
   vi.stubEnv("SYNC_TOKEN", "s".repeat(32));
   vi.useFakeTimers({ toFake: ["Date"] });

@@ -46,7 +46,7 @@ function estatico(url) {
   return url.pathname.startsWith("/_next/static/") || /\.(png|svg|woff2?|webmanifest|task)$/.test(url.pathname);
 }
 
-// WASM do MediaPipe (detector de pose): vem do CDN com versão fixa na URL, então é imutável.
+// WASM do MediaPipe (detector de pose; URLs em lib/detectorPose.ts): vem do CDN com versão fixa na URL, então é imutável.
 // Guardado na primeira vez para a avaliação postural funcionar sem rede depois.
 function wasmMediaPipe(url) {
   return url.origin === "https://cdn.jsdelivr.net" && url.pathname.startsWith("/npm/@mediapipe/tasks-vision@");

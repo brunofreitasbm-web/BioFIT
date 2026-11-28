@@ -56,6 +56,29 @@ interface ColunasTreinoExtra {
   zonas_fc_s: number[] | null;
 }
 
+// Nomes das colunas em runtime (para o teste que as confronta com as migrations e a edge function).
+// As verificações de tipo abaixo falham a compilação se a lista e a interface divergirem.
+export const COLUNAS_DIARIO = [
+  "data", "vfc_noturna_ms", "vfc_status", "vfc_media_semanal_ms", "fc_repouso_bpm", "sono_minutos", "sono_score",
+  "body_battery_acordar", "body_battery_max", "estresse_medio", "passos",
+] as const;
+export const COLUNAS_DIARIO_EXTRA = [
+  "vfc_base_baixo_ms", "vfc_base_alto_ms", "sono_profundo_min", "sono_rem_min", "sono_leve_min", "sono_acordado_min",
+  "sono_inicio_utc", "sono_fim_utc", "respiracao_media", "prontidao_score", "prontidao_nivel", "status_treino",
+  "carga_aguda", "carga_cronica", "acwr", "minutos_intensidade_mod", "minutos_intensidade_vig", "calorias_ativas",
+] as const;
+export const COLUNAS_TREINO = [
+  "garmin_activity_id", "inicio_utc", "tipo", "duracao_s", "fc_media", "fc_max", "calorias", "biofit_sessao_data",
+] as const;
+export const COLUNAS_TREINO_EXTRA = ["te_aerobico", "te_anaerobico", "zonas_fc_s"] as const;
+
+type Igual<A, B> = [A] extends [B] ? ([B] extends [A] ? true : never) : never;
+const _diario: Igual<(typeof COLUNAS_DIARIO)[number], keyof LinhaDiario> = true;
+const _diarioExtra: Igual<(typeof COLUNAS_DIARIO_EXTRA)[number], keyof ColunasDiarioExtra> = true;
+const _treino: Igual<(typeof COLUNAS_TREINO)[number], keyof LinhaTreino> = true;
+const _treinoExtra: Igual<(typeof COLUNAS_TREINO_EXTRA)[number], keyof ColunasTreinoExtra> = true;
+void [_diario, _diarioExtra, _treino, _treinoExtra];
+
 // Linha lida do banco (jsonb): qualquer coluna pode faltar.
 export type LinhaDiarioLida = Partial<LinhaDiario & ColunasDiarioExtra>;
 export type LinhaTreinoLida = Partial<LinhaTreino & ColunasTreinoExtra>;

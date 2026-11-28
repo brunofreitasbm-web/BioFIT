@@ -44,6 +44,8 @@ const INDICES: Record<NomePontoDetectado, number> = {
 
 // WASM do CDN com versão fixa (13 MB por variante: não cabe no repositório); o service worker
 // guarda depois do primeiro uso. O modelo (5,8 MB) é servido pelo próprio app.
+// public/sw.js cacheia o WASM (host e caminho /npm/@mediapipe/tasks-vision@) e o modelo (.task):
+// ao mudar estas URLs, ajuste wasmMediaPipe()/estatico() lá.
 const VERSAO_MEDIAPIPE = "1.1.1";
 const URL_WASM_MEDIAPIPE = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${VERSAO_MEDIAPIPE}/wasm`;
 const URL_MODELO_POSE = "/modelos/pose_landmarker_lite.task";

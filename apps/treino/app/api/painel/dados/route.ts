@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { lerGarminPainel, montarPainelGarmin } from "@/lib/painel/servidor/garminPainel";
-import { DIAS_PAINEL, supabaseConfigurado } from "@/lib/servidor/config";
+import { DIAS_PAINEL } from "@/lib/servidor/config";
+import { supabaseConfigurado } from "@/lib/supabase/config";
 import { lerTreino, type DadosPainelTreino } from "@/lib/painel/servidor/treino";
 
 export const runtime = "nodejs";

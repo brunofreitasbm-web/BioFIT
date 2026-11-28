@@ -1,8 +1,8 @@
 import { hojeBelem, somaDias } from "@/lib/datas";
 import { num } from "@/lib/numeros";
-import type { CurvaIntraday, DiaRecuperacao, PainelGarmin, TipoCurva, TreinoGarmin } from "@/lib/painel/tipos";
-import { rpc } from "@/lib/servidor/backup";
-import type { LinhaDiarioLida, LinhaIntraday, LinhaTreinoLida } from "@/lib/servidor/garminTipos";
+import { TIPOS_CURVA, type CurvaIntraday, type DiaRecuperacao, type PainelGarmin, type TipoCurva, type TreinoGarmin } from "@/lib/painel/tipos";
+import type { LinhaDiarioLida, LinhaIntraday, LinhaTreinoLida } from "@/lib/supabase/garminTipos";
+import { rpc } from "@/lib/supabase/rpc";
 
 // Leitura completa do Garmin para o painel, pela RPC `biofit_garmin_janela` (todas as colunas,
 // mais as curvas intradia). Somente leitura.
@@ -88,7 +88,7 @@ export function montarPainelGarmin(brutos: DadosGarminBrutos): PainelGarmin {
     .sort((a, b) => b.inicioUtc.localeCompare(a.inicioUtc));
 
   const intraday: CurvaIntraday[] = brutos.intraday
-    .filter((i) => typeof i.data === "string" && (i.tipo === "body_battery" || i.tipo === "estresse") && Array.isArray(i.pontos))
+    .filter((i) => typeof i.data === "string" && (TIPOS_CURVA as readonly unknown[]).includes(i.tipo) && Array.isArray(i.pontos))
     .map((i) => ({
       data: String(i.data),
       tipo: i.tipo as TipoCurva,

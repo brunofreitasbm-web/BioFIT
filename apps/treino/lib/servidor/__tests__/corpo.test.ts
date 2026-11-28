@@ -1,15 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { KEY_CORPO, KEY_ORIGEM, dadosDoBackup } from "@/lib/dados";
+import { BACKUP_FORMATO, KEY_CORPO, KEY_ORIGEM, dadosDoBackup } from "@/lib/dados";
 import { POST } from "@/app/api/mcp/[[...token]]/route";
 import { CODIGO, DATAS_MANHA, DATAS_MISTAS, LINK, NOME_PESSOA, SEGREDO, avaliacao, relatorioFalso } from "./avanutriFixture";
 import { HOJE, montarDados } from "./fixture";
 import { instalarSupabaseFalso } from "./supabaseFalso";
-import { _reiniciarGravacaoCondicional } from "../backup";
 
 const TOKEN = "t".repeat(32);
 
 beforeEach(() => {
-  _reiniciarGravacaoCondicional();
   vi.stubEnv("MCP_TOKEN", TOKEN);
   vi.stubEnv("SYNC_TOKEN", "s".repeat(32));
   vi.useFakeTimers({ toFake: ["Date"] });
@@ -169,7 +167,7 @@ describe("remover_corpo e sync", () => {
       new Request("http://x/api/sync", {
         method: "POST",
         headers: { authorization: `Bearer ${"s".repeat(32)}` },
-        body: JSON.stringify({ formato: "biofit-treino-backup", versao: 1, exportadoEm: "", dados: snapshotComCorpo }),
+        body: JSON.stringify({ formato: BACKUP_FORMATO, versao: 1, exportadoEm: "", dados: snapshotComCorpo }),
       }),
     );
     expect(res.status).toBe(200);
@@ -187,7 +185,7 @@ describe("remover_corpo e sync", () => {
       new Request("http://x/api/sync", {
         method: "POST",
         headers: { authorization: `Bearer ${"s".repeat(32)}` },
-        body: JSON.stringify({ formato: "biofit-treino-backup", versao: 1, exportadoEm: "", dados: semCorpo }),
+        body: JSON.stringify({ formato: BACKUP_FORMATO, versao: 1, exportadoEm: "", dados: semCorpo }),
       }),
     );
     const corpo = (await res.json()) as { dados: Record<string, string> };

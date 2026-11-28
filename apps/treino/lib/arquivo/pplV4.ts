@@ -7,8 +7,6 @@ import type { GrupoMuscular } from "../tipos";
 // (ids `b1-push-1`, `postural-3`, ...) continuem resolvendo nome e grupo muscular nos
 // relatórios. Não adicione nada aqui.
 
-export type SessaoLegada = "PUSH" | "PULL" | "LEGS";
-
 interface ExercicioLegado {
   id: string;
   nome: string;
@@ -96,5 +94,5 @@ export const EXERCICIOS_PPL_V4: ExercicioLegado[] = [
 ];
 
 // Chaves do localStorage que só faziam sentido no PPL (banco de exercícios por slot, log
-// de trocas, escolha do dia). Na migração elas vão para o snapshot de arquivo e saem do ar.
-export const CHAVES_STORAGE_PPL_V4 = ["treino:programaAtual", "treino:logTrocas", "treino:escolhaPorDia"];
+// de trocas). Na migração elas vão para o snapshot de arquivo e saem do ar.
+export const CHAVES_STORAGE_PPL_V4 = ["treino:programaAtual", "treino:logTrocas"];

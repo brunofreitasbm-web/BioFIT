@@ -21,3 +21,10 @@ export function somaDias(iso: string, dias: number): string {
 export function hojeBelem(): string {
   return new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Belem" }).format(new Date());
 }
+
+const HORA_BELEM = new Intl.DateTimeFormat("en-GB", { timeZone: "America/Belem", hour: "2-digit", hourCycle: "h23" });
+
+// Hora cheia (0-23) em Belém de um instante ISO/UTC.
+export function horaBelemDeIso(iso: string): number {
+  return Number(HORA_BELEM.format(new Date(iso)));
+}

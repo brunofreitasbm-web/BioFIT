@@ -1,9 +1,9 @@
 import fs from "fs";
 import path from "path";
 import { arred, num } from "@/lib/numeros";
-import { rpc } from "./backup";
-import { supabaseConfigurado } from "./config";
-import type { Convertido, LinhaDiarioLida, LinhaTreinoLida } from "./garminTipos";
+import { supabaseConfigurado } from "@/lib/supabase/config";
+import type { Convertido, LinhaDiarioLida, LinhaTreinoLida } from "@/lib/supabase/garminTipos";
+import { rpc } from "@/lib/supabase/rpc";
 
 // Dados do Garmin no formato de `garmin-data.json` (o mesmo que o biofit_garmin_sync.py grava).
 interface DadosGarmin {

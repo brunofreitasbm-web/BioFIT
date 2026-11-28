@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { GET } from "@/app/api/garmin/sync/route";
+import { executarSync } from "../garminSync";
 import { converterAtividades, converterDia, estrutura, obterToken } from "../garminPersonal";
 
 afterEach(() => {
@@ -121,6 +121,7 @@ describe("obterToken", () => {
 });
 
 describe("GET /api/garmin/sync", () => {
+  const GET = (r: Request) => executarSync(r, async () => {});
   const CRON = "c".repeat(32);
   const req = (auth?: string) => new Request("http://x/api/garmin/sync", { headers: auth ? { authorization: auth } : {} });
 
@@ -128,8 +129,6 @@ describe("GET /api/garmin/sync", () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date(`${DIA}T10:00:00Z`)); // 07:00 em Belém
     vi.stubEnv("CRON_SECRET", CRON);
-    vi.stubEnv("GARMIN_SYNC_PAUSA_MS", "0");
-    vi.stubEnv("GARMIN_RETRY_MS", "0");
     vi.stubEnv("GARMIN_PERSONAL_API_KEY", "CHAVE-SECRETA");
     vi.stubEnv("SUPABASE_URL", "https://fake.supabase.co");
     vi.stubEnv("SUPABASE_ANON_KEY", "anon");

@@ -37,16 +37,21 @@ import {
   type FerramentaLeitura,
 } from "./comum";
 
+interface ProntidaoIndisponivel {
+  indisponivel: true;
+  motivo: string;
+}
+
 // Prontidão só vale para hoje: o dado de outro dia não diz nada sobre o treino de amanhã. Falha ao
-// ler o Garmin não pode derrubar o plano.
-async function prontidaoDoDia(data: string, hoje: string, deload: boolean): Promise<Prontidao | null> {
+// ler o Garmin não derruba o plano, mas é sinalizada (diferente de "sem dados").
+async function prontidaoDoDia(data: string, hoje: string, deload: boolean): Promise<Prontidao | ProntidaoIndisponivel | null> {
   if (data !== hoje) return null;
   try {
     const dias = (await lerGarminLido())?.dias ?? [];
     return avaliarProntidao(dias, hoje, deload, avaliarVfc(dias, hoje));
   } catch (e) {
     console.error("[plano_do_dia] Garmin indisponível:", e);
-    return avaliarProntidao([], hoje, deload);
+    return { indisponivel: true, motivo: "Falha ao ler os dados do Garmin; o plano segue sem ajuste de prontidão." };
   }
 }
 
@@ -189,7 +194,7 @@ export const LEITURA: FerramentaLeitura[] = [
     tipo: "leitura",
     name: "plano_do_dia",
     description:
-      "Treino PLANEJADO para um dia, como o app mostra: sessão (escolhida no app ou próxima da fila A→E), cada exercício com séries (já reduzidas no deload), faixa de reps, descanso, notas, alvo de RIR, carga sugerida pela dupla progressão e o que já foi feito no dia; e a recuperação dos grupos (48 h). Para hoje, inclui 'prontidaoGarmin' (sono e Body Battery do relógio): quando o nível for 'atencao' ou 'baixa', cada exercício traz 'ajusteHoje' (séries ajustadas, alvo de RIR +1, sem subir carga, sem teste de falha) e você deve apresentar esse ajuste ao usuário; 'sem_dados' significa treino como planejado. As cargas sugeridas não são alteradas. Use antes de orientar o treino ou registrar séries.",
+      "Treino PLANEJADO para um dia, como o app mostra: sessão (escolhida no app ou próxima da fila A→E), cada exercício com séries (já reduzidas no deload), faixa de reps, descanso, notas, alvo de RIR, carga sugerida pela dupla progressão e o que já foi feito no dia; e a recuperação dos grupos (48 h). Para hoje, inclui 'prontidaoGarmin' (sono e Body Battery do relógio): quando o nível for 'atencao' ou 'baixa', cada exercício traz 'ajusteHoje' (séries ajustadas, alvo de RIR +1, sem subir carga, sem teste de falha) e você deve apresentar esse ajuste ao usuário; 'sem_dados' significa treino como planejado; { indisponivel: true, motivo } significa que a leitura do Garmin falhou (não é ausência de dados): treino como planejado, mas avise o usuário. As cargas sugeridas não são alteradas. Use antes de orientar o treino ou registrar séries.",
     inputSchema: {
       type: "object",
       properties: {
@@ -209,7 +214,7 @@ export const LEITURA: FerramentaLeitura[] = [
       const status = getStatusPrograma(inicio, data, sessao, ctx.dados);
       const log = ctx.dados.log;
       const prontidao = await prontidaoDoDia(data, ctx.hoje, status.isDeload);
-      const ajuste = prontidao?.ajuste ?? null;
+      const ajuste = prontidao && !("indisponivel" in prontidao) ? prontidao.ajuste : null;
       return {
         data,
         sessao,

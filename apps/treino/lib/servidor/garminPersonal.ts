@@ -1,5 +1,5 @@
 import { num } from "@/lib/numeros";
-import type { LinhaDiario, LinhaTreino } from "./garminTipos";
+import type { LinhaDiario, LinhaTreino } from "@/lib/supabase/garminTipos";
 import { bodyBatteryDoDia, dataBelemDeMs, dormir, eObj, FUSO_BELEM_MS, inteiro, type LeituraBodyBattery, type Obj } from "./util";
 
 // Cliente da Garmin Connect Personal API (chave pessoal, só leitura). Fluxo oficial: troca a
@@ -56,17 +56,17 @@ export async function obterToken(chave: string): Promise<string> {
 function esperaRetry(res: Response, tentativa: number): number {
   const ra = Number(res.headers.get("retry-after"));
   if (Number.isFinite(ra) && ra > 0) return Math.min(ra * 1000, 8000);
-  return Number(process.env.GARMIN_RETRY_MS ?? 2000) * tentativa;
+  return 2000 * tentativa;
 }
 
-export async function buscar(caminho: string, token: string): Promise<unknown> {
+export async function buscar(caminho: string, token: string, esperar: (ms: number) => Promise<void> = dormir): Promise<unknown> {
   for (let tentativa = 1; ; tentativa++) {
     const res = await fetch(`${base()}${caminho}`, {
       headers: { Accept: "application/json", Authorization: `Bearer ${token}` },
       cache: "no-store",
     });
     if (res.status === 429 && tentativa < 3) {
-      await dormir(esperaRetry(res, tentativa));
+      await esperar(esperaRetry(res, tentativa));
       continue;
     }
     if (!res.ok) throw new ErroGarmin(res.status, `HTTP ${res.status} em ${caminho.split("?")[0]}`);

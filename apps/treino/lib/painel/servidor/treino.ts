@@ -4,7 +4,7 @@ import { num } from "@/lib/numeros";
 import { forcaPorDia } from "@/lib/painel/dados";
 import type { MedicaoCorpo } from "@/lib/painel/intervalos";
 import type { DiaForca } from "@/lib/painel/tipos";
-import { rpc } from "@/lib/servidor/backup";
+import { rpc } from "@/lib/supabase/rpc";
 
 // Leitura (somente) do que o app de treino já guardou: séries de força e bioimpedância.
 // Vem do backup que o app envia ao Supabase; o painel nunca grava de volta.

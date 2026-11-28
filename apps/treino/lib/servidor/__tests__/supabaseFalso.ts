@@ -1,6 +1,6 @@
 import { vi } from "vitest";
 
-// Emula as RPCs do Supabase (biofit_backup_get/put/put_se) em cima de um fetch falso.
+// Emula as RPCs do Supabase (biofit_backup_get/put_se) em cima de um fetch falso.
 export function instalarSupabaseFalso(inicial: Record<string, string> | null) {
   const estado = {
     dados: inicial,
@@ -24,12 +24,6 @@ export function instalarSupabaseFalso(inicial: Record<string, string> | null) {
       const resp = (valor: unknown, status = 200) => new Response(valor === undefined ? "" : JSON.stringify(valor), { status });
       if (nome === "biofit_backup_get") {
         return resp(estado.dados ? { dados: estado.dados, atualizado_em: estado.atualizadoEm } : null);
-      }
-      if (nome === "biofit_backup_put") {
-        estado.dados = corpo.p_dados;
-        estado.atualizadoEm = novoCarimbo();
-        estado.gravacoes++;
-        return resp(undefined);
       }
       if (nome === "biofit_backup_put_se") {
         if (estado.sem_put_se) return resp({ message: "not found" }, 404);

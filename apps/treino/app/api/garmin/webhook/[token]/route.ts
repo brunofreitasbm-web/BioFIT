@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { tokenValido } from "@/lib/servidor/backup";
-import { supabaseConfigurado, TAMANHO_MAX_BYTES } from "@/lib/servidor/config";
+import { TAMANHO_MAX_BYTES } from "@/lib/servidor/config";
+import { supabaseConfigurado } from "@/lib/supabase/config";
 import { gravarGarmin } from "@/lib/servidor/garmin";
 import { converterPayload } from "@/lib/servidor/garminHealth";
 

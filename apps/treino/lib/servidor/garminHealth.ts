@@ -4,7 +4,7 @@
 // reconhecido é só contado em `ignorados`, nunca derruba a entrega.
 
 import { num } from "@/lib/numeros";
-import type { Convertido, LinhaDiario, LinhaTreino } from "./garminTipos";
+import type { Convertido, LinhaDiario, LinhaTreino } from "@/lib/supabase/garminTipos";
 import { bodyBatteryDoDia, dataBelemDeMs, eObj, FUSO_BELEM_S, inteiro, ISO, type LeituraBodyBattery, type Obj } from "./util";
 
 // A Garmin usa -1/-2 para "sem dados suficientes" em estresse; vira nulo.
