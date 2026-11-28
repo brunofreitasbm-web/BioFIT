@@ -22,18 +22,13 @@ const barlowCondensada = Barlow_Condensed({
   display: "swap",
 });
 
-// Tema visual: "papel" (livro de bordo: papel claro e azul-marinho), "vidro" (vidro fosco com
-// destaque violeta-gelo), "laranja" (preto e laranja) ou null
-// (azul claro/escuro do sistema). É a única linha a trocar para voltar ao visual anterior; os
-// tokens de cada tema ficam em globals.css. A área /isabela mantém o laranja (ver TEMA_POR_ROTA).
-const TEMA: "papel" | "vidro" | "laranja" | null = "papel";
-
-// Roda antes da primeira pintura, para /isabela não piscar no tema do app principal.
+// Tema "papel" (livro de bordo: papel claro e azul-marinho); os tokens ficam em globals.css.
+// A área /isabela usa o tema "laranja", aplicado antes da primeira pintura para não piscar.
 const TEMA_POR_ROTA = `if(location.pathname.indexOf("/isabela")===0)document.documentElement.setAttribute("data-tema","laranja")`;
 
 export const metadata = {
-  title: "Treino PPL",
-  description: "Programa de hipertrofia PPL — hoje, registro e relatório de volume",
+  title: "BioFIT Treino",
+  description: "Programa de hipertrofia A→E em mesociclos — hoje, registro e relatório de volume",
   manifest: "/manifest.webmanifest",
   icons: { icon: "/icon.svg", apple: "/apple-touch-icon.png" },
   appleWebApp: { capable: true, title: "BioFIT", statusBarStyle: "default" },
@@ -43,31 +38,23 @@ export const viewport = {
   width: "device-width",
   initialScale: 1,
   maximumScale: 1,
-  themeColor:
-    TEMA === "papel"
-      ? "#faf8f3"
-      : TEMA === "vidro"
-      ? "#090a11"
-      : TEMA === "laranja"
-      ? "#0f1216"
-      : [
-          { media: "(prefers-color-scheme: light)", color: "#f4f5f7" },
-          { media: "(prefers-color-scheme: dark)", color: "#0d0f14" },
-        ],
+  themeColor: "#faf8f3",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html
       lang="pt-BR"
-      data-tema={TEMA ?? undefined}
+      data-tema="papel"
       className={`${barlow.variable} ${barlowCondensada.variable}`}
       suppressHydrationWarning
     >
-      <head>{(TEMA === "papel" || TEMA === "vidro") && <script dangerouslySetInnerHTML={{ __html: TEMA_POR_ROTA }} />}</head>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: TEMA_POR_ROTA }} />
+      </head>
       <body>
         <div className="mx-auto flex min-h-screen max-w-xl flex-col">
-          <main className="flex-1 pb-24">{children}</main>
+          <main className="flex-1">{children}</main>
           <TimerDescanso />
           <NavTabs />
         </div>

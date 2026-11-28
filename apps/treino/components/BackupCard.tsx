@@ -7,6 +7,7 @@ import { fitDaSessao, sessoesExportaveis, type SessaoExportavel } from "@/lib/ex
 import { exportarTudo, importarTudo } from "@/lib/storage";
 import { toISODate } from "@/lib/program";
 import { getTokenSync, getUltimoSync, restaurarDoServidor, setTokenSync, sincronizarAgora } from "@/lib/sync";
+import { Card } from "@/components/ui/Card";
 
 // Os dados só existem no localStorage deste navegador: sem backup, limpar os dados do site
 // ou trocar de aparelho apaga todo o histórico (e os gráficos de evolução junto).
@@ -92,7 +93,7 @@ export function BackupCard() {
   }
 
   return (
-    <section className="rounded-xl border vidro p-4 shadow-sm space-y-3">
+    <Card as="section" className="space-y-3">
       <div>
         <h2 className="flex items-center gap-2 text-base font-semibold text-ink">
           <HardDriveDownload aria-hidden="true" size={ICON.md} className="text-ink-muted" /> Backup do histórico
@@ -213,6 +214,6 @@ export function BackupCard() {
           {mensagem.texto}
         </p>
       )}
-    </section>
+    </Card>
   );
 }

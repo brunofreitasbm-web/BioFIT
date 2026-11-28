@@ -3,7 +3,9 @@
 import { Activity, AlertTriangle, BatteryCharging, CheckCircle2, Heart, Info, Moon, Watch } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { ICON } from "@/lib/icones";
+import { formatarDataCurta } from "@/lib/format";
 import { nivelBodyBattery, nivelSono, nivelTendencia, nivelVfc, VFC_MIN_BASE, type AvaliacaoVfc, type DiaGarmin, type NivelMetrica, type Prontidao } from "@/lib/prontidao";
+import { Card } from "@/components/ui/Card";
 
 export interface GarminBiometria {
   data: string;
@@ -65,11 +67,6 @@ function Metrica({ rotulo, Icone, valor, detalhe, nivel: nivelReal, antigo }: { 
   );
 }
 
-function dataCurta(iso: string): string {
-  const [, m, d] = iso.split("-");
-  return `${d}/${m}`;
-}
-
 export function GarminCard({ biometria, carregando, prontidao, dias = [], hojeISO, vfc }: GarminCardProps) {
   if (!biometria && !carregando) {
     return null; // Não exibe se ainda não sincronizou
@@ -99,14 +96,14 @@ export function GarminCard({ biometria, carregando, prontidao, dias = [], hojeIS
   const hoje = hojeISO ?? biometria?.data ?? "";
 
   return (
-    <div className="mb-4 rounded-xl border vidro p-3 shadow-sm">
+    <Card compacto className="mb-4">
       <div className="mb-2 flex items-center justify-between gap-2">
         <div className="flex items-center gap-1.5">
           <Watch aria-hidden="true" size={ICON.sm} className="text-brand" />
           <span className="font-display text-xs font-bold uppercase tracking-wider text-ink">Recuperação Garmin</span>
         </div>
         <span className={cn("text-xs", defasado ? "font-semibold text-brand" : "text-ink-faint")}>
-          {biometria?.data ? (defasado ? `Dado de ${dataCurta(biometria.data)}` : `Hoje · ${dataCurta(biometria.data)}`) : "Hoje"}
+          {biometria?.data ? (defasado ? `Dado de ${formatarDataCurta(biometria.data)}` : `Hoje · ${formatarDataCurta(biometria.data)}`) : "Hoje"}
         </span>
       </div>
 
@@ -129,6 +126,6 @@ export function GarminCard({ biometria, carregando, prontidao, dias = [], hojeIS
         <Metrica rotulo="FC rep." Icone={Heart} valor={fc !== null ? `${fc}` : "—"} nivel={hoje ? nivelTendencia(dias, hoje, "fcRepouso") : "sem_dado"} antigo={defasado} />
       </div>
       <p className="mt-1.5 text-[11px] text-ink-faint">A VFC compara a média de 7 dias com a sua base das semanas anteriores e só pesa na prontidão com histórico suficiente; a FC de repouso só informa.</p>
-    </div>
+    </Card>
   );
 }

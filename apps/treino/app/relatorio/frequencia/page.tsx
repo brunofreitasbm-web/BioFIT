@@ -10,33 +10,19 @@ import {
   type FrequenciaSessao,
 } from "@/lib/relatorio";
 import { corCalor } from "@/lib/cor";
-import { cn } from "@/lib/cn";
 import { SESSAO_NOME } from "@/lib/exercicios";
 import { RelatorioTabs } from "@/components/RelatorioTabs";
 import { HeatmapAnual } from "@/components/HeatmapAnual";
-
-const PERIODOS: { label: string; valor: number | "tudo" }[] = [
-  { label: "7 dias", valor: 7 },
-  { label: "30 dias", valor: 30 },
-  { label: "Tudo", valor: "tudo" },
-];
+import { SeletorPeriodo, type Periodo } from "@/components/SeletorPeriodo";
+import { formatarDataBR } from "@/lib/format";
+import { Card } from "@/components/ui/Card";
 
 function nomeTipo(tipo: FrequenciaSessao["tipo"]): string {
   return tipo === "PPL" ? "Programa anterior (PPL)" : SESSAO_NOME[tipo];
 }
 
-function formatarDataBR(dataIso: string | null): string {
-  if (!dataIso) return "—";
-  try {
-    const [ano, mes, dia] = dataIso.split("-");
-    return `${dia}/${mes}/${ano}`;
-  } catch {
-    return dataIso;
-  }
-}
-
 export default function FrequenciaPage() {
-  const [periodo, setPeriodo] = useState<number | "tudo">(30);
+  const [periodo, setPeriodo] = useState<Periodo>(30);
   const [porSessao, setPorSessao] = useState<FrequenciaSessao[]>([]);
   const [porGrupo, setPorGrupo] = useState<FrequenciaGrupo[]>([]);
 
@@ -57,31 +43,15 @@ export default function FrequenciaPage() {
       </header>
 
       {/* Últimos 12 meses — independe do seletor de período abaixo */}
-      <section className="rounded-xl border vidro p-4 shadow-sm space-y-3">
+      <Card as="section" className="space-y-3">
         <h2 className="text-base font-semibold text-ink">Últimos 12 meses</h2>
         <HeatmapAnual />
-      </section>
+      </Card>
 
-      {/* Seletor de Período */}
-      <div className="flex gap-2">
-        {PERIODOS.map((p) => (
-          <button
-            key={p.label}
-            type="button"
-            onClick={() => setPeriodo(p.valor)}
-            aria-pressed={periodo === p.valor}
-            className={cn(
-              "min-h-11 rounded-full border px-3.5 text-xs font-medium transition-colors",
-              periodo === p.valor ? "border-brand bg-brand text-on-solid shadow-sm" : "border-line bg-base-800 text-ink-muted hover:text-ink",
-            )}
-          >
-            {p.label}
-          </button>
-        ))}
-      </div>
+      <SeletorPeriodo valor={periodo} onChange={setPeriodo} />
 
       {/* Frequência por tipo de treino */}
-      <section className="rounded-xl border vidro p-4 shadow-sm space-y-3">
+      <Card as="section" className="space-y-3">
         <div className="flex items-center justify-between">
           <h2 className="text-base font-semibold text-ink">Quais Treinos</h2>
           <span className="text-xs text-ink-faint">{totalSessoes} sessão(ões) concluída(s)</span>
@@ -107,10 +77,10 @@ export default function FrequenciaPage() {
             ))}
           </div>
         )}
-      </section>
+      </Card>
 
       {/* Frequência por grupo muscular */}
-      <section className="rounded-xl border vidro p-4 shadow-sm space-y-3">
+      <Card as="section" className="space-y-3">
         <div className="flex items-center justify-between">
           <h2 className="text-base font-semibold text-ink">Quais Grupos Musculares</h2>
           <span className="text-xs text-ink-faint">Dias distintos no período</span>
@@ -144,7 +114,7 @@ export default function FrequenciaPage() {
             ))}
           </div>
         )}
-      </section>
+      </Card>
     </div>
   );
 }

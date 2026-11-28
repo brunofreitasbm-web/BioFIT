@@ -9,15 +9,7 @@ import { resumoExercicios, type ResumoExercicio } from "@/lib/relatorio";
 import { GrupoBadge } from "@/components/GrupoBadge";
 import { RelatorioTabs } from "@/components/RelatorioTabs";
 import { cn } from "@/lib/cn";
-
-function formatarDataBR(dataIso: string): string {
-  const [ano, mes, dia] = dataIso.split("-");
-  return `${dia}/${mes}/${ano}`;
-}
-
-function formatarKg(kg: number): string {
-  return kg.toLocaleString("pt-BR", { maximumFractionDigits: 1 });
-}
+import { formatarDataBR, formatarKg } from "@/lib/format";
 
 export default function ExerciciosPage() {
   const [lista, setLista] = useState<ResumoExercicio[] | null>(null);

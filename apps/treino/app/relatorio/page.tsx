@@ -3,13 +3,16 @@
 import { useEffect, useState } from "react";
 import { calcularVolumePorGrupo, evolucaoRecente, semanasNoPeriodo, totalSeriesNoPeriodo, type EvolucaoRecente, type VolumeGrupo } from "@/lib/relatorio";
 import { getDataInicio, getLog, getTodosBikeIndoor, getTodasSessoes } from "@/lib/storage";
-import { DATA_FIM_MESO_1, getStatusPrograma, toISODate, type StatusPrograma } from "@/lib/program";
+import { DATA_FIM_MESO_1, getStatusPrograma, type StatusPrograma } from "@/lib/program";
+import { toISODate } from "@/lib/datas";
 import { sessoesConcluidasEm } from "@/lib/dados";
 import { diasDoMeso } from "@/lib/mapaMeso";
 import { MapaMeso } from "@/components/MapaMeso";
 import type { RegistroSessao } from "@/lib/tipos";
 import { cn } from "@/lib/cn";
 import { RelatorioTabs } from "@/components/RelatorioTabs";
+import { SeletorPeriodo, type Periodo } from "@/components/SeletorPeriodo";
+import { formatarDataBR } from "@/lib/format";
 import { BackupCard } from "@/components/BackupCard";
 import { MapaMuscular } from "@/components/MapaMuscular";
 import { SeriesPorMusculo } from "@/components/SeriesPorMusculo";
@@ -18,30 +21,10 @@ import { BarChart3, Dumbbell, Bike, Check, History, Timer, TrendingUp } from "lu
 import { EstadoVazio } from "@/components/EstadoVazio";
 import { ICON, STROKE } from "@/lib/icones";
 import { useDadosAtualizados } from "@/hooks/useDadosAtualizados";
+import { Card } from "@/components/ui/Card";
 
-const PERIODOS: { label: string; valor: number | "tudo" }[] = [
-  { label: "7 dias", valor: 7 },
-  { label: "30 dias", valor: 30 },
-  { label: "Tudo", valor: "tudo" },
-];
-
-function formatarHora(isoString: string): string {
-  try {
-    const d = new Date(isoString);
-    return d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
-  } catch {
-    return "";
-  }
-}
-
-function formatarDataBR(dataIso: string): string {
-  try {
-    const [ano, mes, dia] = dataIso.split("-");
-    return `${dia}/${mes}/${ano}`;
-  } catch {
-    return dataIso;
-  }
-}
+const formatarHora = (isoString: string) =>
+  new Date(isoString).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
 
 function formatarDuracaoMs(ms: number): string {
   const min = Math.max(1, Math.round(ms / (1000 * 60)));
@@ -54,7 +37,7 @@ function formatarDuracaoMs(ms: number): string {
 }
 
 export default function RelatorioPage() {
-  const [periodo, setPeriodo] = useState<number | "tudo">(7);
+  const [periodo, setPeriodo] = useState<Periodo>(7);
   const [volumes, setVolumes] = useState<VolumeGrupo[] | null>(null);
   const [semanas, setSemanas] = useState(1);
   const [evolucao, setEvolucao] = useState<EvolucaoRecente[]>([]);
@@ -154,23 +137,7 @@ export default function RelatorioPage() {
 
       {mapaMeso && <MapaMeso status={mapaMeso.status} dias={mapaMeso.dias} />}
 
-      {/* Seletor de Período */}
-      <div className="flex gap-2">
-        {PERIODOS.map((p) => (
-          <button
-            key={p.label}
-            type="button"
-            onClick={() => setPeriodo(p.valor)}
-            aria-pressed={periodo === p.valor}
-            className={cn(
-              "min-h-11 rounded-full border px-3.5 text-xs font-medium transition-colors",
-              periodo === p.valor ? "border-brand bg-brand text-on-solid shadow-sm" : "border-line bg-base-800 text-ink-muted hover:text-ink",
-            )}
-          >
-            {p.label}
-          </button>
-        ))}
-      </div>
+      <SeletorPeriodo valor={periodo} onChange={setPeriodo} />
 
       {/* Resumo do período */}
       <div className="grid grid-cols-3 gap-2">
@@ -187,7 +154,7 @@ export default function RelatorioPage() {
 
       {/* Séries por grupo muscular, contra a faixa semanal */}
       {volumes && (
-        <section className="rounded-xl border vidro p-4 shadow-sm space-y-3">
+        <Card as="section" className="space-y-3">
           <h2 className="flex items-center gap-2 text-base font-semibold text-ink">
             <BarChart3 aria-hidden="true" size={ICON.md} className="text-ink-muted" /> Volume por Grupo Muscular
           </h2>
@@ -202,22 +169,22 @@ export default function RelatorioPage() {
           <p className="text-center text-xs text-ink-faint">
             Inclui séries indiretas (meia série para o músculo auxiliar, ex.: supino → tríceps).
           </p>
-        </section>
+        </Card>
       )}
 
       {/* Evolução do 1RM estimado */}
       {evolucao.length > 0 && (
-        <section className="rounded-xl border vidro p-4 shadow-sm">
+        <Card as="section">
           <h2 className="mb-1 flex items-center gap-2 text-base font-semibold text-ink">
             <TrendingUp aria-hidden="true" size={ICON.md} className="text-ink-muted" /> 1RM estimado
           </h2>
           <p className="mb-1 text-xs text-ink-muted">Última sessão contra a anterior, em kg.</p>
           <EvolucaoRM itens={evolucao} />
-        </section>
+        </Card>
       )}
 
       {/* Histórico Diário de Sessões de Treino */}
-      <section className="rounded-xl border vidro p-4 shadow-sm space-y-3">
+      <Card as="section" className="space-y-3">
         <div className="flex items-center justify-between">
           <h2 className="flex items-center gap-2 text-base font-semibold text-ink">
             <History aria-hidden="true" size={ICON.md} className="text-ink-muted" /> Histórico de Treinos Diários
@@ -280,7 +247,7 @@ export default function RelatorioPage() {
             {historicoCompleto ? "Mostrar menos" : `Ver todos (${sessoesForca.length})`}
           </button>
         )}
-      </section>
+      </Card>
 
       <BackupCard />
     </div>
@@ -289,10 +256,10 @@ export default function RelatorioPage() {
 
 function Kpi({ Icone, valor, rotulo }: { Icone: typeof Dumbbell; valor: string; rotulo: string }) {
   return (
-    <div className="rounded-xl border vidro p-3 shadow-sm">
+    <Card compacto>
       <Icone aria-hidden="true" size={ICON.sm} className="mb-1 text-ink-faint" />
       <p className="font-display text-3xl font-extrabold leading-none tabular-nums text-ink">{valor}</p>
       <p className="mt-1 text-xs text-ink-muted">{rotulo}</p>
-    </div>
+    </Card>
   );
 }

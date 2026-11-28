@@ -1,4 +1,6 @@
-import { dataCurta, diaNum, extremos, fmt } from "./escala";
+import { extremos } from "./escala";
+import { diasEntre } from "@/lib/datas";
+import { formatarDataCurta, numeroBR } from "@/lib/format";
 
 export interface PontoSerie {
   data: string; // YYYY-MM-DD
@@ -39,11 +41,10 @@ export function LinhaSerie({ pontos, rotulo, unidade, banda, linhaRef, faixaIdea
     ...(faixaIdeal ? [faixaIdeal.de, faixaIdeal.ate] : []),
   ];
   const [min, max] = extremos(todos);
-  const d0 = diaNum(pontos[0].data);
-  const span = Math.max(1, diaNum(pontos[pontos.length - 1].data) - d0);
+  const span = Math.max(1, diasEntre(pontos[0].data, pontos[pontos.length - 1].data));
   const w = W - PAD.left - PAD.right;
   const h = H - PAD.top - PAD.bottom;
-  const x = (iso: string) => PAD.left + (pontos.length === 1 ? w / 2 : ((diaNum(iso) - d0) / span) * w);
+  const x = (iso: string) => PAD.left + (pontos.length === 1 ? w / 2 : (diasEntre(pontos[0].data, iso) / span) * w);
   const y = (v: number) => PAD.top + (1 - (v - min) / (max - min)) * h;
   const caminho = pontos.map((p, i) => `${i === 0 ? "M" : "L"}${x(p.data).toFixed(1)},${y(p.valor).toFixed(1)}`).join(" ");
   const bandaOrd = [...(banda ?? [])].sort((a, b) => a.data.localeCompare(b.data));
@@ -63,7 +64,7 @@ export function LinhaSerie({ pontos, rotulo, unidade, banda, linhaRef, faixaIdea
         viewBox={`0 0 ${W} ${H}`}
         className="h-auto w-full"
         role="img"
-        aria-label={`${rotulo} (${unidade}) ao longo do tempo. Último valor: ${fmt(ultimo.valor)} em ${dataCurta(ultimo.data)}.`}
+        aria-label={`${rotulo} (${unidade}) ao longo do tempo. Último valor: ${numeroBR(ultimo.valor)} em ${formatarDataCurta(ultimo.data)}.`}
       >
         {faixaIdeal && (
           <rect x={PAD.left} width={w} y={y(faixaIdeal.ate)} height={Math.max(0, y(faixaIdeal.de) - y(faixaIdeal.ate))} className="fill-accent/10" />
@@ -73,7 +74,7 @@ export function LinhaSerie({ pontos, rotulo, unidade, banda, linhaRef, faixaIdea
           <g key={t}>
             <line x1={PAD.left} x2={W - PAD.right} y1={y(t)} y2={y(t)} className="stroke-line" strokeWidth={1} />
             <text x={PAD.left - 4} y={y(t) + 3} textAnchor="end" fontSize={10} className="fill-ink-faint">
-              {fmt(t)}
+              {numeroBR(t)}
             </text>
           </g>
         ))}
@@ -86,17 +87,17 @@ export function LinhaSerie({ pontos, rotulo, unidade, banda, linhaRef, faixaIdea
           </g>
         ))}
         <text x={PAD.left} y={H - 6} fontSize={10} className="fill-ink-faint">
-          {dataCurta(pontos[0].data)}
+          {formatarDataCurta(pontos[0].data)}
         </text>
         {pontos.length > 1 && (
           <text x={W - PAD.right} y={H - 6} textAnchor="end" fontSize={10} className="fill-ink-faint">
-            {dataCurta(ultimo.data)}
+            {formatarDataCurta(ultimo.data)}
           </text>
         )}
         {pontos.length > 1 && <path d={caminho} fill="none" className={STROKE[cor]} strokeWidth={2} strokeLinejoin="round" />}
         {pontos.map((p) => (
           <circle key={p.data} cx={x(p.data)} cy={y(p.valor)} r={pontos.length > 60 ? 1.8 : 3} className={FILL[cor]}>
-            <title>{`${dataCurta(p.data)}: ${fmt(p.valor)} ${unidade}`}</title>
+            <title>{`${formatarDataCurta(p.data)}: ${numeroBR(p.valor)} ${unidade}`}</title>
           </circle>
         ))}
       </svg>

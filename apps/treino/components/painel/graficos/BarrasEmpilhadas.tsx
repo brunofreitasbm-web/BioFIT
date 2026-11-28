@@ -1,4 +1,4 @@
-import { dataCurta, fmt } from "./escala";
+import { formatarDataCurta, numeroBR } from "@/lib/format";
 
 export interface SegmentoBarra {
   rotulo: string;
@@ -36,7 +36,7 @@ export function BarrasEmpilhadas({
   const larg = Math.max(2, passo * 0.72);
   const y = (v: number) => PAD.top + (1 - v / max) * h;
   const legenda = barras[0].segmentos;
-  const nome = (c: string) => (ehData ? dataCurta(c) : c);
+  const nome = (c: string) => (ehData ? formatarDataCurta(c) : c);
 
   return (
     <figure>
@@ -45,7 +45,7 @@ export function BarrasEmpilhadas({
           <g key={f}>
             <line x1={PAD.left} x2={W - PAD.right} y1={y(max * f)} y2={y(max * f)} className="stroke-line" strokeWidth={1} />
             <text x={PAD.left - 4} y={y(max * f) + 3} textAnchor="end" fontSize={10} className="fill-ink-faint">
-              {fmt(max * f, 0)}
+              {numeroBR(max * f, 0)}
             </text>
           </g>
         ))}
@@ -54,7 +54,7 @@ export function BarrasEmpilhadas({
           const x = PAD.left + i * passo + (passo - larg) / 2;
           return (
             <g key={b.chave}>
-              <title>{`${nome(b.chave)}: ${b.segmentos.map((s) => `${s.rotulo} ${fmt(s.valor, 0)}`).join(", ")} ${unidade}`}</title>
+              <title>{`${nome(b.chave)}: ${b.segmentos.map((s) => `${s.rotulo} ${numeroBR(s.valor, 0)}`).join(", ")} ${unidade}`}</title>
               {b.segmentos.map((s) => {
                 const y1 = y(acc + s.valor);
                 const alt = Math.max(0, y(acc) - y1);

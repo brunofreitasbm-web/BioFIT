@@ -11,26 +11,13 @@ import {
   Check,
   AlertCircle,
   RefreshCw,
-  Dumbbell,
-  TrendingUp,
-  RotateCcw,
-  ShieldCheck,
 } from "lucide-react";
 import { cn } from "@/lib/cn";
-import {
-  getLocalDeepSeekKey,
-  getSavedChatHistory,
-  saveChatHistory,
-  clearSavedChatHistory,
-  setLocalDeepSeekKey,
-  type SavedMessage,
-} from "@/lib/ai/aiStorage";
-import { getDataInicio, getSessaoEscolhida } from "@/lib/storage";
-import { getStatusPrograma, sessaoSugerida as calcularSessaoSugerida, toISODate } from "@/lib/program";
-import { SESSAO_NOME } from "@/lib/exercicios";
-import type { ContextoTreinoIA } from "@/lib/ai/prompts";
+import { toISODate } from "@/lib/datas";
+import { useCoachChat } from "@/hooks/useCoachChat";
+import type { ContextoTreinoIA, GarminJanela } from "@/lib/ai/prompts";
+import { biometriaParaContexto, montarContextoBase } from "@/lib/ai/contextoBase";
 import { contextoIntegrado } from "@/lib/ai/contextoIntegrado";
-import type { GarminJanela } from "@/lib/ai/prompts";
 import { BioimpedanciaCard } from "@/components/BioimpedanciaCard";
 
 const PROMPTS_SUGERIDOS = [
@@ -41,46 +28,29 @@ const PROMPTS_SUGERIDOS = [
 ];
 
 export default function CoachPage() {
-  const [mensagens, setMensagens] = useState<SavedMessage[]>([]);
-  const [inputTexto, setInputTexto] = useState("");
-  const [carregando, setCarregando] = useState(false);
-  const [erro, setErro] = useState<string | null>(null);
-
-  const [mostrarConfigChave, setMostrarConfigChave] = useState(false);
-  const [chaveInput, setChaveInput] = useState("");
-  const [chaveSalva, setChaveSalva] = useState(false);
-
-  const [gravando, setGravando] = useState(false);
-  const recognitionRef = useRef<any>(null);
-  const fimRef = useRef<HTMLDivElement | null>(null);
-
   const [contexto, setContexto] = useState<ContextoTreinoIA | null>(null);
   const garminJanelaRef = useRef<GarminJanela | null>(null);
+  const {
+    mensagens,
+    inputTexto,
+    setInputTexto,
+    carregando,
+    erro,
+    mostrarConfigChave,
+    setMostrarConfigChave,
+    chaveInput,
+    setChaveInput,
+    chaveSalva,
+    salvarChave,
+    gravando,
+    alternarGravacao,
+    limparHistorico,
+    enviar,
+    fimRef,
+  } = useCoachChat({ contexto });
 
   useEffect(() => {
-    setMensagens(getSavedChatHistory());
-    setChaveInput(getLocalDeepSeekKey());
-
-    // Monta contexto do programa atual
-    const hojeISO = toISODate(new Date());
-    const dataInicio = getDataInicio() ?? hojeISO;
-    const sessaoEscolhida = getSessaoEscolhida(hojeISO);
-    const sessaoSug = calcularSessaoSugerida(dataInicio, hojeISO);
-    const sessaoEfetiva = sessaoEscolhida === "DESCANSO" ? null : (sessaoEscolhida ?? sessaoSug);
-    const status = getStatusPrograma(dataInicio, hojeISO, sessaoEfetiva);
-
-    const base: ContextoTreinoIA = status
-      ? {
-          sessao: sessaoEfetiva,
-          sessaoNome: sessaoEfetiva ? SESSAO_NOME[sessaoEfetiva] : "Descanso",
-          statusPrograma: {
-            meso: status.meso,
-            rodada: status.rodada,
-            isDeload: status.isDeload,
-          },
-        }
-      : {};
-    setContexto({ ...base, ...contextoIntegrado(null) });
+    setContexto({ ...montarContextoBase(toISODate(new Date())), ...contextoIntegrado(null) });
 
     fetch("/api/garmin/today")
       .then((r) => r.json())
@@ -90,12 +60,7 @@ export default function CoachPage() {
           setContexto((c) => ({
             ...(c ?? {}),
             ...contextoIntegrado(garminJanelaRef.current),
-            biometriaGarmin: {
-              bodyBattery: d.biometria.bodyBattery ?? undefined,
-              sonoHoras: d.biometria.sonoHoras ?? undefined,
-              stress: d.biometria.stress ?? undefined,
-              hrvStatus: d.biometria.hrvStatus ?? undefined,
-            },
+            biometriaGarmin: biometriaParaContexto(d.biometria),
           }));
         }
       })
@@ -106,128 +71,10 @@ export default function CoachPage() {
     setContexto((c) => ({ ...(c ?? {}), ...contextoIntegrado(garminJanelaRef.current) }));
   }
 
-  useEffect(() => {
-    fimRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [mensagens, carregando]);
-
-  useEffect(() => {
-    if (typeof window !== "undefined") {
-      const SpeechRecognition =
-        (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
-      if (SpeechRecognition) {
-        const recognition = new SpeechRecognition();
-        recognition.continuous = false;
-        recognition.lang = "pt-BR";
-        recognition.onresult = (event: any) => {
-          setInputTexto((prev) => `${prev} ${event.results[0][0].transcript}`.trim());
-          setGravando(false);
-        };
-        recognition.onerror = () => setGravando(false);
-        recognition.onend = () => setGravando(false);
-        recognitionRef.current = recognition;
-      }
-    }
-  }, []);
-
-  function toggleGravacao() {
-    if (!recognitionRef.current) {
-      alert("Navegador não suporta reconhecimento de voz.");
-      return;
-    }
-    if (gravando) {
-      recognitionRef.current.stop();
-      setGravando(false);
-    } else {
-      try {
-        recognitionRef.current.start();
-        setGravando(true);
-      } catch {
-        setGravando(false);
-      }
-    }
-  }
-
-  function salvarChave() {
-    setLocalDeepSeekKey(chaveInput);
-    setChaveSalva(true);
-    setTimeout(() => {
-      setChaveSalva(false);
-      setMostrarConfigChave(false);
-    }, 1000);
-  }
-
-  async function enviar(textoOverride?: string) {
-    const texto = (textoOverride ?? inputTexto).trim();
-    if (!texto || carregando) return;
-
-    setErro(null);
-    setInputTexto("");
-
-    const novaMsg: SavedMessage = {
-      id: `user-${Date.now()}`,
-      role: "user",
-      content: texto,
-      timestamp: new Date().toISOString(),
-    };
-
-    const atualizadas = [...mensagens, novaMsg];
-    setMensagens(atualizadas);
-    setCarregando(true);
-
-    const idAssistente = `assistant-${Date.now()}`;
-    const placeholder: SavedMessage = {
-      id: idAssistente,
-      role: "assistant",
-      content: "",
-      timestamp: new Date().toISOString(),
-    };
-    setMensagens([...atualizadas, placeholder]);
-
-    try {
-      const res = await fetch("/api/ai/chat", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          messages: atualizadas.map((m) => ({ role: m.role, content: m.content })),
-          context: contexto,
-          apiKey: getLocalDeepSeekKey() || undefined,
-        }),
-      });
-
-      if (!res.ok) {
-        const errJson = await res.json().catch(() => ({}));
-        throw new Error(errJson.error || `Erro HTTP ${res.status}`);
-      }
-
-      if (!res.body) throw new Error("Sem resposta da API");
-
-      const reader = res.body.getReader();
-      const decoder = new TextDecoder();
-      let acc = "";
-
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        acc += decoder.decode(value, { stream: true });
-        setMensagens((prev) =>
-          prev.map((m) => (m.id === idAssistente ? { ...m, content: acc } : m)),
-        );
-      }
-
-      const finais = [...atualizadas, { ...placeholder, content: acc }];
-      saveChatHistory(finais);
-    } catch (e: any) {
-      setErro(e.message || "Erro de conexão.");
-      setMensagens((prev) => prev.filter((m) => m.id !== idAssistente));
-    } finally {
-      setCarregando(false);
-    }
-  }
-
   return (
     <div className="flex flex-col min-h-[calc(100dvh-5rem)]">
       {/* Topo */}
-      <header className="sticky top-0 z-10 border-b border-line bg-base-900/90 backdrop-blur-md px-4 py-3">
+      <header className="sticky top-0 z-sticky border-b border-line bg-base-900/90 backdrop-blur-md px-4 py-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-brand text-on-solid">
@@ -256,12 +103,7 @@ export default function CoachPage() {
             {mensagens.length > 0 && (
               <button
                 type="button"
-                onClick={() => {
-                  if (confirm("Limpar mensagens?")) {
-                    clearSavedChatHistory();
-                    setMensagens([]);
-                  }
-                }}
+                onClick={limparHistorico}
                 className="rounded-lg p-2 text-ink-muted hover:bg-base-800 hover:text-danger transition-colors"
                 title="Limpar histórico"
               >
@@ -379,7 +221,7 @@ export default function CoachPage() {
         >
           <button
             type="button"
-            onClick={toggleGravacao}
+            onClick={alternarGravacao}
             className={cn(
               "flex h-11 w-11 items-center justify-center rounded-xl border border-line transition shrink-0",
               gravando

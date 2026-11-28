@@ -1,10 +1,7 @@
 import Link from "next/link";
 import { cn } from "@/lib/cn";
+import { fmt } from "@/lib/format";
 import type { EvolucaoRecente } from "@/lib/relatorio";
-
-function fmt(n: number): string {
-  return n.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-}
 
 // 1RM estimado da última sessão contra a anterior, dos exercícios feitos mais recentemente.
 export function EvolucaoRM({ itens }: { itens: EvolucaoRecente[] }) {

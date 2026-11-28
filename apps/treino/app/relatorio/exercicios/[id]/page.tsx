@@ -9,15 +9,9 @@ import { ICON } from "@/lib/icones";
 import { getExercicio } from "@/lib/exercicios";
 import { historicoExercicio, recordesPessoais, type PontoHistorico, type RecordesPessoais } from "@/lib/relatorio";
 import { GrupoBadge } from "@/components/GrupoBadge";
-
-function formatarDataCurta(dataIso: string): string {
-  const [, mes, dia] = dataIso.split("-");
-  return `${dia}/${mes}`;
-}
-
-function formatarKg(kg: number): string {
-  return kg.toLocaleString("pt-BR", { maximumFractionDigits: 1 });
-}
+import { Card } from "@/components/ui/Card";
+import { GraficoLinha } from "@/components/GraficoLinha";
+import { formatarDataCurta, formatarKg } from "@/lib/format";
 
 // Datas em que o 1RM estimado superou todos os anteriores (a primeira sessão não conta).
 function datasDePR(hist: PontoHistorico[]): Set<string> {
@@ -32,72 +26,42 @@ function datasDePR(hist: PontoHistorico[]): Set<string> {
   return prs;
 }
 
-const W = 320;
-const H = 170;
-const PAD = { top: 12, right: 12, bottom: 22, left: 36 };
-
 function GraficoEvolucao({ hist, prs }: { hist: PontoHistorico[]; prs: Set<string> }) {
-  const valores = hist.flatMap((p) => [p.melhor1RM, p.cargaMaxKg]);
-  let min = Math.min(...valores);
-  let max = Math.max(...valores);
-  if (max - min < 1) {
-    min -= 1;
-    max += 1;
-  }
-  const margem = (max - min) * 0.1;
-  min = Math.max(0, min - margem);
-  max += margem;
-
-  const larguraUtil = W - PAD.left - PAD.right;
-  const alturaUtil = H - PAD.top - PAD.bottom;
-  const x = (i: number) => PAD.left + (hist.length === 1 ? larguraUtil / 2 : (i / (hist.length - 1)) * larguraUtil);
-  const y = (v: number) => PAD.top + (1 - (v - min) / (max - min)) * alturaUtil;
-  const caminho = (sel: (p: PontoHistorico) => number) =>
-    hist.map((p, i) => `${i === 0 ? "M" : "L"}${x(i).toFixed(1)},${y(sel(p)).toFixed(1)}`).join(" ");
-
-  const ticks = [min, (min + max) / 2, max];
-
+  const x = (i: number) => (hist.length === 1 ? 0.5 : i / (hist.length - 1));
   return (
-    <figure>
-      <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img" aria-label="Gráfico de evolução do 1RM estimado e da carga máxima">
-        {ticks.map((t) => (
-          <g key={t}>
-            <line x1={PAD.left} x2={W - PAD.right} y1={y(t)} y2={y(t)} className="stroke-line" strokeWidth={1} />
-            <text x={PAD.left - 4} y={y(t) + 3} textAnchor="end" fontSize={9} className="fill-ink-faint">
-              {Math.round(t)}
-            </text>
-          </g>
-        ))}
-        <text x={PAD.left} y={H - 6} fontSize={9} className="fill-ink-faint">
-          {formatarDataCurta(hist[0].data)}
-        </text>
-        {hist.length > 1 && (
-          <text x={W - PAD.right} y={H - 6} textAnchor="end" fontSize={9} className="fill-ink-faint">
-            {formatarDataCurta(hist[hist.length - 1].data)}
-          </text>
-        )}
-        <path d={caminho((p) => p.cargaMaxKg)} fill="none" className="stroke-ink-faint" strokeWidth={1.5} strokeDasharray="4 3" />
-        <path d={caminho((p) => p.melhor1RM)} fill="none" className="stroke-brand" strokeWidth={2} />
-        {hist.map((p, i) =>
-          prs.has(p.data) ? (
-            <circle key={p.data} cx={x(i)} cy={y(p.melhor1RM)} r={4.5} className="fill-accent stroke-base-800" strokeWidth={1.5} />
-          ) : (
-            <circle key={p.data} cx={x(i)} cy={y(p.melhor1RM)} r={3} className="fill-brand" />
-          ),
-        )}
-      </svg>
-      <figcaption className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-muted">
-        <span className="inline-flex items-center gap-1.5">
-          <span className="inline-block h-0.5 w-4 bg-brand" aria-hidden="true" /> 1RM estimado
-        </span>
-        <span className="inline-flex items-center gap-1.5">
-          <span className="inline-block w-4 border-t-2 border-dashed border-ink-faint" aria-hidden="true" /> Carga máxima
-        </span>
-        <span className="inline-flex items-center gap-1.5">
-          <span className="inline-block h-2.5 w-2.5 rounded-full bg-accent" aria-hidden="true" /> Recorde
-        </span>
-      </figcaption>
-    </figure>
+    <GraficoLinha
+      series={[
+        {
+          classeLinha: "stroke-ink-faint",
+          larguraLinha: 1.5,
+          tracejada: true,
+          pontos: hist.map((p, i) => ({ chave: p.data, x: x(i), y: p.cargaMaxKg })),
+        },
+        {
+          classeLinha: "stroke-brand",
+          marcadores: true,
+          pontos: hist.map((p, i) => ({ chave: p.data, x: x(i), y: p.melhor1RM, destaque: prs.has(p.data) })),
+        },
+      ]}
+      escala={{ spanMinimo: 1, margemPct: 0.1, pisoZero: true, formatarTick: (n) => String(Math.round(n)) }}
+      padLeft={36}
+      rotuloInicio={formatarDataCurta(hist[0].data)}
+      rotuloFim={formatarDataCurta(hist[hist.length - 1].data)}
+      ariaLabel="Gráfico de evolução do 1RM estimado e da carga máxima"
+      legenda={
+        <figcaption className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-muted">
+          <span className="inline-flex items-center gap-1.5">
+            <span className="inline-block h-0.5 w-4 bg-brand" aria-hidden="true" /> 1RM estimado
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="inline-block w-4 border-t-2 border-dashed border-ink-faint" aria-hidden="true" /> Carga máxima
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="inline-block h-2.5 w-2.5 rounded-full bg-accent" aria-hidden="true" /> Recorde
+          </span>
+        </figcaption>
+      }
+    />
   );
 }
 
@@ -133,25 +97,25 @@ export default function ExercicioEvolucaoPage() {
       {hist && hist.length > 0 && recordes && (
         <>
           <div className="grid grid-cols-2 gap-3">
-            <div className="rounded-xl border vidro p-3 shadow-sm">
+            <Card compacto>
               <p className="text-xs text-ink-muted">Melhor 1RM estimado</p>
               <p className="text-lg font-bold text-ink">{formatarKg(recordes.melhor1RM!.kg)} kg</p>
               <p className="text-xs text-ink-faint">
                 {formatarKg(recordes.melhor1RM!.cargaKg)} kg × {recordes.melhor1RM!.reps} · {formatarDataCurta(recordes.melhor1RM!.data)}
               </p>
-            </div>
-            <div className="rounded-xl border vidro p-3 shadow-sm">
+            </Card>
+            <Card compacto>
               <p className="text-xs text-ink-muted">Maior carga</p>
               <p className="text-lg font-bold text-ink">{formatarKg(recordes.cargaMax!.kg)} kg</p>
               <p className="text-xs text-ink-faint">{formatarDataCurta(recordes.cargaMax!.data)}</p>
-            </div>
+            </Card>
           </div>
 
-          <section className="rounded-xl border vidro p-4 shadow-sm">
+          <Card as="section">
             <GraficoEvolucao hist={hist} prs={prs} />
-          </section>
+          </Card>
 
-          <section className="rounded-xl border vidro p-4 shadow-sm">
+          <Card as="section">
             <h2 className="mb-2 text-base font-semibold text-ink">Sessões</h2>
             <table className="w-full text-xs">
               <thead>
@@ -180,7 +144,7 @@ export default function ExercicioEvolucaoPage() {
                 ))}
               </tbody>
             </table>
-          </section>
+          </Card>
         </>
       )}
     </div>

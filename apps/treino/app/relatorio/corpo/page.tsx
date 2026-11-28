@@ -1,17 +1,21 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { AlertTriangle, Scale } from "lucide-react";
+import { Scale } from "lucide-react";
 import { EstadoVazio } from "@/components/EstadoVazio";
 import { GraficoTempo } from "@/components/GraficoTempo";
 import { RelatorioTabs } from "@/components/RelatorioTabs";
 import { useDadosAtualizados } from "@/hooks/useDadosAtualizados";
 import { analisarCorpo, ordenarCorpo, periodoDoDia, resumoSegmentos, type AnaliseCorpo, type Veredito } from "@/lib/corpo";
-import { toISODate } from "@/lib/program";
+import { toISODate } from "@/lib/datas";
+import { fmt, formatarDataBR, sinal } from "@/lib/format";
 import { getLog, getTodosCorpo } from "@/lib/storage";
 import { cn } from "@/lib/cn";
 import { ICON } from "@/lib/icones";
 import type { RegistroCorpo } from "@/lib/tipos";
+import { Card } from "@/components/ui/Card";
+import { Chip } from "@/components/ui/Chip";
+import { VereditoCard } from "@/components/VereditoCard";
 
 const VEREDITOS: Record<Veredito, { titulo: string; tom: "ok" | "neutro" | "alerta" }> = {
   dados_insuficientes: { titulo: "Dados insuficientes", tom: "neutro" },
@@ -32,11 +36,6 @@ const METRICAS: { campo: Campo; rotulo: string; curto: string; unidade: string }
 ];
 
 const PERIODO_ROTULO = { manha: "manhã", tarde: "tarde", noite: "noite" } as const;
-
-const fmt = (n: number | null | undefined, casas = 1) =>
-  n == null ? "—" : n.toLocaleString("pt-BR", { minimumFractionDigits: casas, maximumFractionDigits: casas });
-const sinal = (n: number | undefined) => (n === undefined ? "—" : `${n > 0 ? "+" : ""}${fmt(n)}`);
-const dataBR = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
 
 export default function CorpoPage() {
   const versaoDados = useDadosAtualizados();
@@ -70,57 +69,31 @@ export default function CorpoPage() {
       </header>
 
       {regs !== null && regs.length === 0 && (
-        <section className="rounded-xl border vidro p-4 shadow-sm">
+        <Card as="section">
           <EstadoVazio
             Icone={Scale}
             texto="Nenhuma bioimpedância importada. Peça ao Claude: “importa minha última bioimpedância”. Aqui aparece depois do próximo sync."
           />
-        </section>
+        </Card>
       )}
 
       {regs && regs.length > 0 && analise && (
         <>
-          <section className="space-y-2 rounded-xl border vidro p-4 shadow-sm">
-            <div className="flex items-center justify-between gap-2">
-              <h2
-                className={cn(
-                  "text-base font-semibold",
-                  VEREDITOS[analise.veredito].tom === "ok" && "text-accent",
-                  VEREDITOS[analise.veredito].tom === "alerta" && "text-danger",
-                  VEREDITOS[analise.veredito].tom === "neutro" && "text-ink",
-                )}
-              >
-                {VEREDITOS[analise.veredito].titulo}
-              </h2>
-              <span className="shrink-0 text-xs text-ink-faint">confiança {analise.confianca}</span>
-            </div>
-            <p className="text-sm text-ink-muted">{analise.explicacao}</p>
-            {analise.avisos.map((a) => (
-              <p key={a} className="flex items-start gap-2 text-xs text-ink-muted">
-                <AlertTriangle aria-hidden="true" size={ICON.sm} className="mt-0.5 shrink-0 text-danger" />
-                <span>{a}</span>
-              </p>
-            ))}
-            <p className="text-xs text-ink-faint">
-              A bioimpedância oscila com hidratação e hora do dia: olhe a tendência de várias medições, não uma só.
-            </p>
-          </section>
+          <VereditoCard
+            titulo={VEREDITOS[analise.veredito].titulo}
+            tom={VEREDITOS[analise.veredito].tom}
+            confianca={analise.confianca}
+            explicacao={analise.explicacao}
+            avisos={analise.avisos}
+            rodape="A bioimpedância oscila com hidratação e hora do dia: olhe a tendência de várias medições, não uma só."
+          />
 
-          <section className="space-y-3 rounded-xl border vidro p-4 shadow-sm">
+          <Card as="section" className="space-y-3">
             <div className="flex flex-wrap gap-2">
               {METRICAS.map((m) => (
-                <button
-                  key={m.campo}
-                  type="button"
-                  onClick={() => setCampo(m.campo)}
-                  aria-pressed={campo === m.campo}
-                  className={cn(
-                    "min-h-11 rounded-full border px-3.5 text-xs font-medium transition-colors",
-                    campo === m.campo ? "border-brand bg-brand text-on-solid shadow-sm" : "border-line bg-base-800 text-ink-muted hover:text-ink",
-                  )}
-                >
+                <Chip key={m.campo} ativo={campo === m.campo} onClick={() => setCampo(m.campo)}>
                   {m.curto}
-                </button>
+                </Chip>
               ))}
             </div>
             <div className="flex items-baseline justify-between">
@@ -135,10 +108,10 @@ export default function CorpoPage() {
             ) : (
               <EstadoVazio Icone={Scale} texto="Esta medida não veio nos relatórios importados." />
             )}
-          </section>
+          </Card>
 
           {segmentos && (
-            <section className="space-y-3 rounded-xl border vidro p-4 shadow-sm">
+            <Card as="section" className="space-y-3">
               <h2 className="text-base font-semibold text-ink">Massa magra por segmento</h2>
               <ul className="divide-y divide-line text-sm">
                 {segmentos.map((s) => (
@@ -157,16 +130,16 @@ export default function CorpoPage() {
                 ))}
               </ul>
               <p className="text-xs text-ink-faint">Variação desde a primeira medição da janela analisada.</p>
-            </section>
+            </Card>
           )}
 
-          <section className="space-y-3 rounded-xl border vidro p-4 shadow-sm">
+          <Card as="section" className="space-y-3">
             <h2 className="text-base font-semibold text-ink">Medições</h2>
             <ul className="divide-y divide-line text-sm">
               {[...regs].reverse().map((r) => (
                 <li key={r.chave} className="flex min-h-11 items-center gap-2 py-2">
                   <span className="min-w-0 flex-1">
-                    <span className="font-medium text-ink">{dataBR(r.data)}</span>
+                    <span className="font-medium text-ink">{formatarDataBR(r.data)}</span>
                     <span className="ml-2 text-xs text-ink-faint">
                       {r.quando.slice(11, 16)} · {PERIODO_ROTULO[periodoDoDia(r.quando)]}
                     </span>
@@ -177,7 +150,7 @@ export default function CorpoPage() {
                 </li>
               ))}
             </ul>
-          </section>
+          </Card>
         </>
       )}
     </div>

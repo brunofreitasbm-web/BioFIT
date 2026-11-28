@@ -36,13 +36,20 @@ export default function Painel() {
   const [periodo, setPeriodo] = useState(90);
 
   useEffect(() => {
-    fetch("/api/painel/dados")
-      .then((r) => r.json())
+    const controle = new AbortController();
+    fetch("/api/painel/dados", { signal: controle.signal })
+      .then((r) => {
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        return r.json();
+      })
       .then((j) => {
         if (j?.disponivel) setEstado({ tipo: "ok", dados: { garmin: j.garmin, forca: j.forca ?? [], corpo: j.corpo ?? [], avisos: j.avisos ?? [] } });
         else setEstado({ tipo: "vazio", msg: j?.motivo ?? "Sem dados." });
       })
-      .catch(() => setEstado({ tipo: "erro" }));
+      .catch((e) => {
+        if (e?.name !== "AbortError") setEstado({ tipo: "erro" });
+      });
+    return () => controle.abort();
   }, []);
 
   const carregado = estado.tipo === "ok" ? estado.dados : null;
@@ -58,74 +65,74 @@ export default function Painel() {
 
   return (
     // Tela própria: cobre a moldura do app de treino (navegação, largura de celular). Não altera o app.
-    <div className="fixed inset-0 z-[60] overflow-y-auto bg-base-900 text-ink">
-    <div className="mx-auto max-w-7xl px-4 py-6 md:px-8">
-      <header className="mb-4 flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="font-display text-3xl font-extrabold tracking-tight text-ink">Painel geral</h1>
-          <p className="text-sm text-ink-muted">
-            Treino, recuperação e corpo no mesmo lugar.
-            {dados && ` Garmin de ${dados.painel.dias[0].data} a ${dados.hoje} (${dados.painel.dias.length} dias).`}
-          </p>
+    <div className="fixed inset-0 z-painel overflow-y-auto bg-base-900 text-ink">
+      <div className="mx-auto max-w-7xl px-4 py-6 md:px-8">
+        <header className="mb-4 flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h1 className="font-display text-3xl font-extrabold tracking-tight text-ink">Painel geral</h1>
+            <p className="text-sm text-ink-muted">
+              Treino, recuperação e corpo no mesmo lugar.
+              {dados && ` Garmin de ${dados.painel.dias[0].data} a ${dados.hoje} (${dados.painel.dias.length} dias).`}
+            </p>
+          </div>
+          {aba === "Recuperação" && (
+            <div className="flex gap-1 rounded-full border border-line bg-base-800 p-1 text-xs font-medium" role="group" aria-label="Período">
+              {PERIODOS.map((p) => (
+                <button
+                  key={p.dias}
+                  type="button"
+                  onClick={() => setPeriodo(p.dias)}
+                  aria-pressed={periodo === p.dias}
+                  className={cn("rounded-full px-3 py-1.5", periodo === p.dias ? "bg-brand text-on-solid" : "text-ink-muted hover:text-ink")}
+                >
+                  {p.rotulo}
+                </button>
+              ))}
+            </div>
+          )}
+        </header>
+
+        <div className="mb-5 flex gap-1 overflow-x-auto rounded-full border border-line bg-base-800 p-1 text-sm font-medium" role="tablist" aria-label="Seções do painel">
+          {ABAS.map((a) => (
+            <button
+              key={a}
+              type="button"
+              role="tab"
+              aria-selected={aba === a}
+              onClick={() => setAba(a)}
+              className={cn("flex-1 whitespace-nowrap rounded-full px-4 py-2", aba === a ? "bg-brand text-on-solid shadow-sm" : "text-ink-muted hover:text-ink")}
+            >
+              {a}
+            </button>
+          ))}
         </div>
-        {aba === "Recuperação" && (
-          <div className="flex gap-1 rounded-full border border-line bg-base-800 p-1 text-xs font-medium" role="group" aria-label="Período">
-            {PERIODOS.map((p) => (
-              <button
-                key={p.dias}
-                type="button"
-                onClick={() => setPeriodo(p.dias)}
-                aria-pressed={periodo === p.dias}
-                className={cn("rounded-full px-3 py-1.5", periodo === p.dias ? "bg-brand text-on-solid" : "text-ink-muted hover:text-ink")}
-              >
-                {p.rotulo}
-              </button>
-            ))}
+
+        {carregado?.avisos.map((a) => (
+          <p key={a} className="mb-4 rounded-lg border border-brand/40 bg-brand-soft p-3 text-xs text-ink-muted">
+            {a}
+          </p>
+        ))}
+
+        {estado.tipo === "carregando" && <p className="py-16 text-center text-ink-muted">Carregando…</p>}
+        {estado.tipo === "erro" && <p className="py-16 text-center text-danger">Não consegui carregar os dados. Tente de novo em instantes.</p>}
+        {estado.tipo === "vazio" && (
+          <div className="space-y-4">
+            <p className="py-8 text-center text-ink-muted">{estado.msg}</p>
+            {aba === "Roadmap" && <AbaRoadmap />}
           </div>
         )}
-      </header>
 
-      <div className="mb-5 flex gap-1 overflow-x-auto rounded-full border border-line bg-base-800 p-1 text-sm font-medium" role="tablist" aria-label="Seções do painel">
-        {ABAS.map((a) => (
-          <button
-            key={a}
-            type="button"
-            role="tab"
-            aria-selected={aba === a}
-            onClick={() => setAba(a)}
-            className={cn("flex-1 whitespace-nowrap rounded-full px-4 py-2", aba === a ? "bg-brand text-on-solid shadow-sm" : "text-ink-muted hover:text-ink")}
-          >
-            {a}
-          </button>
-        ))}
+        {dados && carregado && (
+          <div role="tabpanel">
+            {aba === "Hoje" && <AbaHoje d={dados} />}
+            {aba === "Recuperação" && <AbaRecuperacao dias={diasVisiveis} />}
+            {aba === "Carga" && <AbaCarga d={dados} />}
+            {aba === "Cruzamentos" && <AbaCruzamentos d={dados} />}
+            {aba === "Corpo" && <AbaCorpo corpo={carregado.corpo} intervalos={intervalos} />}
+            {aba === "Roadmap" && <AbaRoadmap />}
+          </div>
+        )}
       </div>
-
-      {carregado?.avisos.map((a) => (
-        <p key={a} className="mb-4 rounded-lg border border-brand/40 bg-brand-soft p-3 text-xs text-ink-muted">
-          {a}
-        </p>
-      ))}
-
-      {estado.tipo === "carregando" && <p className="py-16 text-center text-ink-muted">Carregando…</p>}
-      {estado.tipo === "erro" && <p className="py-16 text-center text-danger">Não consegui carregar os dados. Tente de novo em instantes.</p>}
-      {estado.tipo === "vazio" && (
-        <div className="space-y-4">
-          <p className="py-8 text-center text-ink-muted">{estado.msg}</p>
-          {aba === "Roadmap" && <AbaRoadmap />}
-        </div>
-      )}
-
-      {dados && carregado && (
-        <div role="tabpanel">
-          {aba === "Hoje" && <AbaHoje d={dados} />}
-          {aba === "Recuperação" && <AbaRecuperacao dias={diasVisiveis} />}
-          {aba === "Carga" && <AbaCarga d={dados} />}
-          {aba === "Cruzamentos" && <AbaCruzamentos d={dados} />}
-          {aba === "Corpo" && <AbaCorpo corpo={carregado.corpo} intervalos={intervalos} />}
-          {aba === "Roadmap" && <AbaRoadmap />}
-        </div>
-      )}
-    </div>
     </div>
   );
 }

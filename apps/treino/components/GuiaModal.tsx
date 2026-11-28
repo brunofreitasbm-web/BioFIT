@@ -37,7 +37,7 @@ export function GuiaModal({ dataInicio, onDataInicioChange }: { dataInicio: stri
 
       {aberto && (
         <div
-          className="fixed inset-0 z-30 flex items-end justify-center bg-black/60"
+          className="fixed inset-0 z-modal flex items-end justify-center bg-black/60"
           onClick={() => setAberto(false)}
           role="dialog"
           aria-modal="true"

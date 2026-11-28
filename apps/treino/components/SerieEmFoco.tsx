@@ -69,7 +69,7 @@ export function SerieEmFoco({
     "toque flex shrink-0 items-center justify-center rounded-xl border-2 border-brand bg-base-900 text-brand disabled:opacity-40";
 
   return (
-    <div role="dialog" aria-modal="true" aria-label={`Registrar série de ${nome}`} className="fixed inset-0 z-[15] overflow-y-auto bg-base-900">
+    <div role="dialog" aria-modal="true" aria-label={`Registrar série de ${nome}`} className="fixed inset-0 z-foco overflow-y-auto bg-base-900">
       <div className="mx-auto flex min-h-full max-w-xl flex-col gap-5 p-5 pb-28">
         <div className="flex items-center justify-between">
           <button
@@ -206,7 +206,7 @@ export function SerieEmFoco({
         )}
       </div>
 
-      <div className="fixed inset-x-0 bottom-0 z-[16] border-t border-line/60 bg-base-900 px-5 pb-5 pt-3">
+      <div className="fixed inset-x-0 bottom-0 z-foco-acao border-t border-line/60 bg-base-900 px-5 pb-5 pt-3">
         <div className="mx-auto max-w-xl">
           {serieNumero === null ? (
             <button type="button" onClick={onFechar} className="toque h-16 w-full rounded-2xl bg-brand text-xl font-bold text-on-solid">

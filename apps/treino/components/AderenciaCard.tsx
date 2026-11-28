@@ -1,10 +1,6 @@
 import { cn } from "@/lib/cn";
+import { formatarDataCurta } from "@/lib/format";
 import { ADERENCIA_META, ADERENCIA_MINIMO, type StatusAderencia } from "@/lib/program";
-
-function dataBR(iso: string): string {
-  const [, m, d] = iso.split("-");
-  return `${d}/${m}`;
-}
 
 const TEXTO_DECISAO: Record<StatusAderencia["decisao"], string> = {
   EM_ANDAMENTO: "Em andamento",
@@ -26,7 +22,7 @@ export function AderenciaCard({ aderencia }: { aderencia: StatusAderencia }) {
     >
       <div className="mb-1 flex items-center justify-between text-xs">
         <span className="font-semibold text-ink">
-          Aderência {dataBR(aderencia.inicio)}–{dataBR(aderencia.fim)}
+          Aderência {formatarDataCurta(aderencia.inicio)}–{formatarDataCurta(aderencia.fim)}
         </span>
         <span className="text-ink-muted">
           {aderencia.realizadas}/{ADERENCIA_META} sessões

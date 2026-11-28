@@ -10,7 +10,7 @@ import { ICON } from "@/lib/icones";
 export function ImagemExercicio({ pasta, titulo, onClose }: { pasta: string; titulo: string; onClose: () => void }) {
   const src = (i: number) => `/exercicios/${pasta}/${i}.jpg`;
   return (
-    <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/70 p-4" onClick={onClose}>
+    <div className="fixed inset-0 z-lightbox flex items-center justify-center bg-black/70 p-4" onClick={onClose}>
       <div className="w-full max-w-sm" onClick={(e) => e.stopPropagation()}>
         <div className="mb-2 flex items-center justify-between">
           <p className="truncate pr-2 text-sm font-medium text-white">{titulo}</p>
