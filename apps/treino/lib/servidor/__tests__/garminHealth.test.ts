@@ -75,7 +75,12 @@ describe("webhook /api/garmin/webhook/[token]", () => {
     vi.stubEnv("SUPABASE_URL", "https://fake.supabase.co");
     vi.stubEnv("SUPABASE_ANON_KEY", "anon");
     vi.stubEnv("BIOFIT_DB_SECRET", "segredo");
-    const f = vi.fn(async (_url: string, _init: { body: string }) => new Response(JSON.stringify({ diario: 1, treinos: 1 }), { status }));
+    // Só a RPC de gravação responde; qualquer outra função chamada falha com 404.
+    const f = vi.fn(async (url: string, _init: { body: string }) =>
+      url.endsWith("/rest/v1/rpc/biofit_garmin_put")
+        ? new Response(JSON.stringify({ diario: 1, treinos: 1 }), { status })
+        : new Response(JSON.stringify({ message: "function not found" }), { status: 404 }),
+    );
     vi.stubGlobal("fetch", f);
     return f;
   }
@@ -93,7 +98,7 @@ describe("webhook /api/garmin/webhook/[token]", () => {
     const r = await webhook(req(PAYLOAD), { params: { token: TOKEN } });
     expect(r.status).toBe(200);
     expect(await r.json()).toEqual({ ok: true, diario: 1, treinos: 1 });
-    expect(String(f.mock.calls[0][0])).toContain("/rest/v1/rpc/biofit_garmin_put");
+    expect(f).toHaveBeenCalledTimes(1);
     const corpo = JSON.parse(f.mock.calls[0][1].body);
     expect(corpo.p_secret).toBe("segredo");
     expect(corpo.p_diario[0].sono_minutos).toBe(420);
@@ -127,8 +132,10 @@ describe("ferramenta recuperacao_garmin", () => {
       d.setUTCDate(d.getUTCDate() - 2 - i); // último dado é de 2 dias atrás
       return { data: d.toISOString().slice(0, 10), sono_minutos: 420, sono_score: 80, vfc_noturna_ms: i < 7 ? 40 : 50, fc_repouso_bpm: 50, body_battery_acordar: 85, estresse_medio: 20, passos: 5000 };
     });
+    // O banco devolve as linhas sem ordem garantida: quem ordena é o app.
+    const embaralhado = [...diario.filter((_, i) => i % 2), ...diario.filter((_, i) => !(i % 2))];
     vi.stubGlobal("fetch", vi.fn(async (url: string, init: { body: string }) =>
-      url.includes("biofit_garmin_get") ? new Response(JSON.stringify({ diario, treinos: [] })) : base(url, init as never)));
+      url.includes("biofit_garmin_get") ? new Response(JSON.stringify({ diario: embaralhado, treinos: [] })) : base(url, init as never)));
     vi.stubEnv("MCP_TOKEN", "t".repeat(32));
 
     const r = await mcp(
@@ -143,7 +150,8 @@ describe("ferramenta recuperacao_garmin", () => {
     expect(banco.gravacoes).toBe(0);
     expect(json.diasDesdeUltimoDado).toBe(2);
     expect(json.serie).toHaveLength(5);
-    expect(json.serie[4].data).toBe(json.ultimoDado);
+    expect(json.serie.map((d: { data: string }) => d.data)).toEqual(["2026-10-06", "2026-10-07", "2026-10-08", "2026-10-09", "2026-10-10"]);
+    expect(json.ultimoDado).toBe("2026-10-10");
     expect(json.mediaUltimos7Dias.hrvMs).toBe(40);
     expect(json.mediaDos21DiasAnteriores.hrvMs).toBe(50);
     expect(json.avisos).toContain("Sem dado de hoje: o relógio ainda não sincronizou.");

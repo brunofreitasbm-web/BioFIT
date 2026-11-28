@@ -5,7 +5,6 @@ import { CODIGO, DATAS_MANHA, DATAS_MISTAS, LINK, NOME_PESSOA, SEGREDO, avaliaca
 import { HOJE, montarDados } from "./fixture";
 import { instalarSupabaseFalso } from "./supabaseFalso";
 import { _reiniciarGravacaoCondicional } from "../backup";
-import { FERRAMENTAS } from "../ferramentas";
 
 const TOKEN = "t".repeat(32);
 
@@ -130,10 +129,13 @@ describe("evolucao_corpo", () => {
     await chamar("importar_bioimpedancia", { link: LINK });
     const { json } = await chamar("evolucao_corpo", { limite: 3 });
     expect(json.totalMedicoes).toBe(6);
-    expect(json.serie).toHaveLength(3);
-    expect(json.serie[0]).toHaveProperty("periodo");
+    expect(json.serie.map((m: { data: string; hora: string; periodo: string }) => [m.data, m.hora, m.periodo])).toEqual([
+      ["2026-08-31", "21:20", "noite"],
+      ["2026-09-14", "10:01", "manha"],
+      ["2026-09-28", "14:30", "tarde"],
+    ]); // as 3 mais recentes, da mais antiga para a mais nova, com o período do dia
     expect(json.analise.avisos.join(" ")).toMatch(/horários muito diferentes/);
-    expect(["alta"]).not.toContain(json.analise.confianca);
+    expect(json.analise.confianca).not.toBe("alta");
     expect(json.segmentos).toHaveLength(5);
     expect(JSON.stringify(json)).not.toContain(SEGREDO);
   });
@@ -197,14 +199,5 @@ describe("remover_corpo e sync", () => {
   it("remover data sem medição é erro", async () => {
     instalarSupabaseFalso(montarDados());
     expect((await chamar("remover_corpo", { data: "2026-08-03" })).erro).toBe(true);
-  });
-});
-
-describe("catálogo", () => {
-  it("as três ferramentas novas estão registradas com o tipo certo", () => {
-    const por = Object.fromEntries(FERRAMENTAS.map((f) => [f.name, f]));
-    expect(por.evolucao_corpo.tipo).toBe("leitura");
-    expect(por.importar_bioimpedancia).toMatchObject({ tipo: "escrita", destrutiva: false, idempotente: true });
-    expect(por.remover_corpo).toMatchObject({ tipo: "escrita", destrutiva: true });
   });
 });

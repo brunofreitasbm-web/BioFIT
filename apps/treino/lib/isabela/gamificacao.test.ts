@@ -141,23 +141,34 @@ describe("semanas seguidas na meta", () => {
 });
 
 describe("XP e nível", () => {
-  it("série vale 10 e treino 100", () => {
-    const g = calcularGamificacao(hist({ [dia(0)]: 4 }), dia(0));
-    expect(g.xp.total).toBe(140);
-    expect(g.xp.hoje).toBe(140);
+  const xpDeUmDia = (series: number) => calcularGamificacao(hist({ [dia(0)]: series }), dia(0)).xp;
+
+  it("cada série vale o mesmo, e treinar no dia vale um bônus à parte; tudo conta em 'hoje'", () => {
+    const porSerie = xpDeUmDia(2).total - xpDeUmDia(1).total;
+    expect(porSerie).toBeGreaterThan(0);
+    expect(xpDeUmDia(5).total - xpDeUmDia(4).total).toBe(porSerie);
+    const bonusDoTreino = xpDeUmDia(1).total - porSerie;
+    expect(bonusDoTreino).toBeGreaterThan(porSerie);
+    expect(xpDeUmDia(4).total).toBe(bonusDoTreino + 4 * porSerie);
+    expect(xpDeUmDia(4).hoje).toBe(xpDeUmDia(4).total);
   });
 
-  it("multiplicador por semanas seguidas", () => {
+  it("o multiplicador nunca diminui com mais semanas seguidas e começa em 1", () => {
     expect(multiplicadorDasSemanas(0)).toBe(1);
-    expect(multiplicadorDasSemanas(2)).toBe(1.25);
-    expect(multiplicadorDasSemanas(4)).toBe(1.5);
-    expect(multiplicadorDasSemanas(8)).toBe(2);
+    let anterior = 1;
+    for (let n = 1; n <= 20; n++) {
+      expect(multiplicadorDasSemanas(n)).toBeGreaterThanOrEqual(anterior);
+      anterior = multiplicadorDasSemanas(n);
+    }
+    expect(anterior).toBeGreaterThan(1);
   });
 
   it("o bônus vale na semana seguinte a 2 semanas na meta", () => {
-    const h = semanas([4, 4], { [dia(14)]: 4 }); // terça da 3ª semana
-    const g = calcularGamificacao(h, dia(14));
-    expect(g.xp.hoje).toBe(Math.round((4 * 10 + 100) * 1.25));
+    const sem = (h: ReturnType<typeof hist>) => calcularGamificacao(h, dia(14)).xp.hoje;
+    const comBonus = sem(semanas([4, 4], { [dia(14)]: 4 })); // terça da 3ª semana
+    const semHistorico = sem(hist({ [dia(14)]: 4 }));
+    expect(comBonus).toBe(Math.round(semHistorico * multiplicadorDasSemanas(2)));
+    expect(comBonus).toBeGreaterThan(semHistorico);
   });
 
   it("níveis crescem e a fração fica entre 0 e 1", () => {

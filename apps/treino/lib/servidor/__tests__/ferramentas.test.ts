@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { KEY_LOG, KEY_ORIGEM, KEY_REMOVIDOS, dadosDoBackup } from "@/lib/dados";
-import { calcularVolumePorGrupo } from "@/lib/relatorio";
 import { POST } from "@/app/api/mcp/[[...token]]/route";
 import { SLOTS } from "@/lib/exercicios";
 import { HOJE, montarDados } from "./fixture";
@@ -47,14 +46,37 @@ describe("protocolo", () => {
     expect((await rpc("tools/list", {}, "x".repeat(32))).status).toBe(401);
   });
 
-  it("tools/list traz todas as ferramentas com anotações", async () => {
+  it("tools/list: nomes únicos, descrição e esquema de entrada, e toda ferramenta listada pode ser chamada", async () => {
     instalarSupabaseFalso(montarDados());
+    const { result } = (await (await rpc("tools/list")).json()) as {
+      result: { tools: { name: string; description: string; inputSchema: { type: string }; annotations: Record<string, unknown> }[] };
+    };
+    const nomes = result.tools.map((t) => t.name);
+    expect(new Set(nomes).size).toBe(nomes.length);
+    expect(nomes.length).toBeGreaterThan(10);
+    for (const t of result.tools) {
+      expect(t.description.length, t.name).toBeGreaterThan(20);
+      expect(t.inputSchema.type, t.name).toBe("object");
+      // Chamar por nome nunca cai em "ferramenta desconhecida" (erro de protocolo, sem result).
+      const r = (await (await rpc("tools/call", { name: t.name, arguments: {} })).json()) as { result?: unknown; error?: unknown };
+      expect(r.error, t.name).toBeUndefined();
+      expect(r.result, t.name).toBeDefined();
+    }
+    expect(((await (await rpc("tools/call", { name: "nao_existe", arguments: {} })).json()) as { error: unknown }).error).toBeDefined();
+  });
+
+  it("ferramenta anunciada como só leitura nunca grava no banco, e destrutiva nunca é só leitura", async () => {
+    const banco = instalarSupabaseFalso(montarDados());
     const { result } = (await (await rpc("tools/list")).json()) as { result: { tools: { name: string; annotations: Record<string, unknown> }[] } };
-    expect(result.tools.map((t) => t.name).sort()).toEqual(FERRAMENTAS.map((f) => f.name).sort());
-    const por = Object.fromEntries(result.tools.map((t) => [t.name, t.annotations]));
-    expect(por.plano_do_dia.readOnlyHint).toBe(true);
-    expect(por.remover_serie).toMatchObject({ readOnlyHint: false, destructiveHint: true });
-    expect(por.registrar_series).toMatchObject({ readOnlyHint: false, destructiveHint: false, idempotentHint: true });
+    const leitura = result.tools.filter((t) => t.annotations.readOnlyHint === true);
+    expect(leitura.length).toBeGreaterThan(5);
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    for (const t of leitura) {
+      await chamar(t.name, {});
+      expect(banco.gravacoes, t.name).toBe(0);
+      expect(t.annotations.destructiveHint, t.name).toBeUndefined();
+    }
+    for (const t of result.tools.filter((x) => x.annotations.destructiveHint === true)) expect(t.annotations.readOnlyHint, t.name).toBe(false);
   });
 
   it("sem dados sincronizados devolve erro claro", async () => {
@@ -156,15 +178,28 @@ describe("leitura", () => {
     expect(json.exercicios.every((e: { id: string }) => typeof e.id === "string")).toBe(true);
   });
 
-  it("relatorio_volume é idêntico ao calcularVolumePorGrupo do app", async () => {
-    const dados = dadosDoBackup(montarDados());
-    const esperado = calcularVolumePorGrupo(14, new Date(`${HOJE}T12:00:00`), dados.log);
+  it("relatorio_volume soma só o período e nunca séries futuras, contando secundários", async () => {
+    const serie = (exercicioId: string, data: string, serieNumero: number) => ({ exercicioId, data, serieNumero, cargaKg: 40, reps: 10, registradoEm: `${data}T10:00:00.000Z` });
+    const log = [
+      ...[1, 2, 3].map((n) => serie("supino-inclinado-maquina", "2026-10-10", n)), // Peito (secundários: tríceps e deltoides, meia série cada)
+      ...[1, 2].map((n) => serie("puxada-frente-pronada", "2026-10-11", n)), // Costas (secundário: bíceps, meia série)
+      ...[1, 2, 3, 4].map((n) => serie("leg-press-45", "2026-09-20", n)), // antes da janela de 14 dias
+      serie("supino-inclinado-maquina", "2026-10-14", 1), // depois de "hoje"
+    ];
+    instalarSupabaseFalso({ ...montarDados(), [KEY_LOG]: JSON.stringify(log) });
     const { json } = await chamar("relatorio_volume", { dias: 14 });
-    for (const v of esperado) {
-      const g = json.grupos.find((x: { grupo: string }) => x.grupo === v.grupo);
-      expect(g.seriesDiretas).toBe(v.seriesDiretas);
-      expect(g.seriesEfetivas).toBeCloseTo(v.seriesFeitas, 1);
-    }
+    const por = Object.fromEntries(json.grupos.map((g: { grupo: string }) => [g.grupo, g]));
+    expect(json.totalSeries).toBe(5);
+    expect(json.semanas).toBe(2);
+    expect(por.Peito).toMatchObject({ seriesDiretas: 3, seriesIndiretas: 0, seriesEfetivas: 3, seriesPorSemana: 1.5, situacao: "abaixo" });
+    expect(por.Costas).toMatchObject({ seriesDiretas: 2, seriesEfetivas: 2 });
+    expect(por["Tríceps"]).toMatchObject({ seriesDiretas: 0, seriesIndiretas: 1.5, seriesEfetivas: 1.5 });
+    expect(por["Bíceps"]).toMatchObject({ seriesDiretas: 0, seriesIndiretas: 1, seriesEfetivas: 1 });
+    expect(por["Quadríceps"]).toMatchObject({ seriesDiretas: 0, seriesEfetivas: 0 });
+    // Grupos sem nenhuma série continuam na lista, zerados.
+    expect(json.grupos.map((g: { grupo: string }) => g.grupo).sort()).toEqual(
+      ["Bíceps", "Core", "Costas", "Deltoides", "Glúteo", "Panturrilha", "Peito", "Posterior", "Postura", "Quadríceps", "Tríceps"].sort(),
+    );
   });
 
   it("resumo_periodo conta secundários como o relatório (não só o grupo primário)", async () => {
