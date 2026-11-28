@@ -26,9 +26,7 @@ export function usePrefLocal(chave: string): [boolean, (valor: boolean) => void]
       try {
         if (novo) localStorage.setItem(chave, "1");
         else localStorage.removeItem(chave);
-      } catch {
-        // idem
-      }
+      } catch {}
     },
     [chave],
   );

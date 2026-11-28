@@ -126,7 +126,6 @@ export function ExercicioCard({
     aposSalvar(registrar(serieNumero, kgStr, repsStr, new Date().toISOString()));
   }
 
-  // Replica a mesma carga/reps para todas as séries do exercício de uma vez.
   function confirmarTodas(kgStr: string, repsStr: string) {
     const agora = new Date().toISOString();
     let salvouTudo = true;

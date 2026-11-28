@@ -15,6 +15,5 @@ export function media(xs: Num[]): number | null {
   return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null;
 }
 
-// Diferença arredondada; null se algum lado falta.
 export const delta = (atual: Num, anterior: Num): number | null =>
   atual == null || anterior == null ? null : arred(atual - anterior);

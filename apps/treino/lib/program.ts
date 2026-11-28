@@ -12,7 +12,7 @@ export type Historico = Pick<DadosTreino, "log" | "sessoes">;
 export const SESSOES_POR_RODADA = 5;
 export const RODADAS_TREINO = 4;
 export const RODADA_DELOAD = 5;
-export const SESSOES_POR_MESO = SESSOES_POR_RODADA * RODADA_DELOAD; // 25
+export const SESSOES_POR_MESO = SESSOES_POR_RODADA * RODADA_DELOAD;
 
 // O meso 1 foi encerrado antes do deload (rodada 5) para entrar direto no meso 2. Sessões até
 // esta data contam como meso 1 completo; só as posteriores avançam a contagem a partir daí.
@@ -61,12 +61,10 @@ export function getStatusPrograma(
   };
 }
 
-// Deload: metade das séries (arredondando para cima, mínimo 1).
 export function seriesDaRodada(series: number, isDeload: boolean): number {
   return isDeload ? Math.max(1, Math.ceil(series / 2)) : series;
 }
 
-// ===== Gatilho de aderência (aba "Aderência") =====
 // Janela de 14 dias a partir do início. Meta 10 sessões; menos de 8 → o programa cai
 // para Upper/Lower 4x, sem renegociação.
 const ADERENCIA_JANELA_DIAS = 14;

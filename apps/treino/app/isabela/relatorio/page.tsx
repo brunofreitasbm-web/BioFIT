@@ -25,7 +25,6 @@ export default function RelatorioPage() {
   const [evolucao, setEvolucao] = useState<EvolucaoRecente[]>([]);
   const [historicoCompleto, setHistoricoCompleto] = useState(false);
 
-  // Treinos de Força
   const [sessoesForca, setSessoesForca] = useState<RegistroSessao[]>([]);
   const [totalMinutosForca, setTotalMinutosForca] = useState<number>(0);
   const [sessoesForcaCount, setSessoesForcaCount] = useState<number>(0);
@@ -37,7 +36,6 @@ export default function RelatorioPage() {
     setSemanas(semanasNoPeriodo(periodo, agora, log));
     setEvolucao(evolucaoRecente(6, log));
 
-    // Sessões de treino de força
     const sessoesMap = getTodasSessoes();
     const listaFiltrada: RegistroSessao[] = [];
     let minForcaSum = 0;
@@ -61,7 +59,6 @@ export default function RelatorioPage() {
       });
     });
 
-    // Ordenar do mais recente para o mais antigo
     listaFiltrada.sort((a, b) => {
       if (a.data !== b.data) return b.data.localeCompare(a.data);
       return new Date(b.inicioISO).getTime() - new Date(a.inicioISO).getTime();
@@ -81,13 +78,11 @@ export default function RelatorioPage() {
 
       <SeletorPeriodo valor={periodo} onChange={setPeriodo} />
 
-      {/* Resumo do período */}
       <div className="grid grid-cols-3 gap-2">
         <Kpi Icone={Dumbbell} valor={String(sessoesForcaCount)} rotulo="sessões" />
         <Kpi Icone={BarChart3} valor={volumes ? String(totalSeriesNoPeriodo(volumes)) : "–"} rotulo="séries" />
         <Kpi Icone={Timer} valor={String(totalMinutosForca)} rotulo="min de treino" />
       </div>
-      {/* Séries por grupo muscular, contra a faixa semanal */}
       {volumes && (
         <Card as="section" className="space-y-3">
           <h2 className="flex items-center gap-2 text-base font-semibold text-ink">
@@ -106,7 +101,6 @@ export default function RelatorioPage() {
         </Card>
       )}
 
-      {/* Evolução do 1RM estimado */}
       {evolucao.length > 0 && (
         <Card as="section">
           <h2 className="mb-1 flex items-center gap-2 text-base font-semibold text-ink">
@@ -117,7 +111,6 @@ export default function RelatorioPage() {
         </Card>
       )}
 
-      {/* Histórico Diário de Sessões de Treino */}
       <Card as="section" className="space-y-3">
         <div className="flex items-center justify-between">
           <h2 className="flex items-center gap-2 text-base font-semibold text-ink">

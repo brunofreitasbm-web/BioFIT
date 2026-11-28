@@ -60,14 +60,12 @@ export function confiancaDe(n: number, r: number | null): "baixa" | "media" | "a
   return "baixa";
 }
 
-// ===== Datas (strings YYYY-MM-DD) =====
 
 // Dia da semana 0 (domingo) a 6.
 export function diaDaSemana(iso: string): number {
   return new Date(`${iso}T00:00:00Z`).getUTCDay();
 }
 
-// Lista contínua de datas de `inicio` a `fim`, inclusive.
 export function intervaloIso(inicio: string, fim: string): string[] {
   const out: string[] = [];
   for (let d = inicio; d <= fim; d = somaDias(d, 1)) out.push(d);

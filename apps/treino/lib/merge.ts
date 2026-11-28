@@ -71,7 +71,6 @@ function colecao<T>(c: Colecao<T>) {
   };
 }
 
-// Itens de um registro { chave → item } (bike, corpo, postura).
 const doRegistro = <T>(bruto: string | undefined): T[] => Object.values(analisar<Record<string, T>>(bruto, {}));
 
 const porCampo = <T>(itens: T[], campo: (x: T) => string): Record<string, T> => Object.fromEntries(itens.map((x) => [campo(x), x]));
@@ -141,7 +140,6 @@ export function mesclar(base: Record<string, string>, entrada: Record<string, st
   return resultado;
 }
 
-// Chaves cujo conteúdo mudou de `antes` para `depois` (para o app saber se precisa recarregar).
 export function chavesAlteradas(antes: Record<string, string>, depois: Record<string, string>): string[] {
   return Object.keys(depois).filter((k) => antes[k] !== depois[k]);
 }

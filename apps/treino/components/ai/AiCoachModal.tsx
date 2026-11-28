@@ -59,7 +59,6 @@ export function AiCoachModal({ aberto, onFechar, contextoInicial }: AiCoachModal
       className="fixed inset-0 z-coach flex items-end sm:items-center justify-center bg-base-950/80 p-0 sm:p-4 backdrop-blur-sm anim-revelar"
     >
       <div className="flex h-[92dvh] sm:h-[85vh] w-full max-w-lg flex-col rounded-t-2xl sm:rounded-2xl border border-line vidro-forte shadow-2xl overflow-hidden">
-        {/* Cabeçalho */}
         <header className="flex items-center justify-between border-b border-line bg-base-800 px-4 py-3">
           <div className="flex items-center gap-2.5">
             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-tr from-brand to-brand-hover text-on-solid shadow-sm">
@@ -112,7 +111,6 @@ export function AiCoachModal({ aberto, onFechar, contextoInicial }: AiCoachModal
           </div>
         </header>
 
-        {/* Banner de Contexto Ativo */}
         {contextoInicial?.exercicioAtual && (
           <div className="flex items-center gap-2 border-b border-line bg-base-900/80 px-4 py-2 text-xs">
             <Dumbbell size={14} className="text-brand shrink-0" />
@@ -123,7 +121,6 @@ export function AiCoachModal({ aberto, onFechar, contextoInicial }: AiCoachModal
           </div>
         )}
 
-        {/* Painel expansível de configuração da chave */}
         {mostrarConfigChave && (
           <div className="border-b border-line bg-base-800/90 p-4 anim-revelar">
             <div className="mb-2 flex items-center justify-between">
@@ -154,7 +151,6 @@ export function AiCoachModal({ aberto, onFechar, contextoInicial }: AiCoachModal
           </div>
         )}
 
-        {/* Mensagem de Erro se houver */}
         {erro && (
           <div className="flex items-start gap-2 border-b border-danger/40 bg-danger-soft px-4 py-2.5 text-xs text-danger">
             <AlertCircle size={16} className="shrink-0 mt-0.5" />
@@ -173,7 +169,6 @@ export function AiCoachModal({ aberto, onFechar, contextoInicial }: AiCoachModal
           </div>
         )}
 
-        {/* Área de Mensagens */}
         <div className="flex-1 space-y-3 overflow-y-auto p-4">
           {mensagens.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-6 text-center">
@@ -236,7 +231,6 @@ export function AiCoachModal({ aberto, onFechar, contextoInicial }: AiCoachModal
           <div ref={fimRef} />
         </div>
 
-        {/* Chips de Sugestão se já existirem mensagens */}
         {mensagens.length > 0 && (
           <div className="flex gap-1.5 overflow-x-auto border-t border-line bg-base-900/70 px-3 py-2 no-scrollbar">
             {SUGESTOES_RAPIDAS.slice(0, 3).map((s, idx) => (
@@ -253,7 +247,6 @@ export function AiCoachModal({ aberto, onFechar, contextoInicial }: AiCoachModal
           </div>
         )}
 
-        {/* Campo de Entrada de Mensagem */}
         <footer className="border-t border-line bg-base-800 p-3">
           <form
             onSubmit={(e) => {

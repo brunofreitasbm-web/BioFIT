@@ -36,9 +36,8 @@ export interface ResumoBioimpedancia {
   total: number;
 }
 
-// Histórico inicial: 6 "Relatório de Avaliações" (InBody, Clínica Porto Terapia, 03/2026–06/2026) que estão em
-// "bioimpedância Bruno/*.pdf". Recuperado do histórico do git (commit anterior à remoção da
-// página de bioimpedância). Medições manuais na mesma data substituem estas.
+// Histórico inicial: 6 "Relatório de Avaliações" (InBody, Clínica Porto Terapia, 03/2026–06/2026).
+// Medições manuais na mesma data substituem estas.
 const ALTURA_M = 1.74;
 
 type Seed = [

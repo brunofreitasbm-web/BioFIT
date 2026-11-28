@@ -89,7 +89,6 @@ export const caminhos = {
   atividades: (ini: string, fim: string, limite: number) => `/activitylist-service/activities/search/activities?start=0&limit=${limite}&startDate=${ini}&endDate=${fim}`,
 };
 
-// ===== Conversão =====
 
 // Primeiro valor numérico de uma chave em qualquer nível. O resumo diário da Personal API não tem
 // formato documentado; procurar pelo nome tolera aninhamento diferente do sync antigo.

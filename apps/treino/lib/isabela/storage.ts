@@ -46,7 +46,6 @@ export function maiorCargaAntes(exercicioId: string, antesDe: string): number {
     .reduce((max, s) => Math.max(max, s.cargaKg as number), 0);
 }
 
-// ===== Sessões (iniciar/terminar treino) =====
 // Um dia pode ter mais de um treino (ex.: A de manhã, B à noite), por isso é uma lista por dia.
 
 export const getTodasSessoes = (): Record<string, RegistroSessao[]> => lerLocal(KEY_SESSOES, {});
@@ -73,7 +72,7 @@ export function terminarSessao(data: string, sessaoTipo: SessaoTreino): boolean 
   try {
     window.localStorage.removeItem(chaveRascunho(sessaoTipo));
   } catch {
-    // ignore
+    // storage indisponível
   }
   return saveSessoesPorDia(map);
 }
@@ -84,7 +83,6 @@ export function reabrirSessao(data: string, sessaoTipo: SessaoTreino): boolean {
   return saveSessoesPorDia(map);
 }
 
-// ===== Troca de exercício por posição (A1, B3...) =====
 
 export const getTrocas = (): Record<string, string> => lerLocal(KEY_TROCAS, {});
 
@@ -120,7 +118,6 @@ export function setTroca(slotKey: string, exercicioId: string | null): boolean {
   return gravarJson(KEY_TROCAS, trocas);
 }
 
-// ===== Sessões concluídas do programa (fila A → D) =====
 
 export function sessoesConcluidas(): SessaoConcluida[] {
   return sessoesConcluidasEm({ log: getLog(), sessoes: getTodasSessoes() });
@@ -130,7 +127,6 @@ export function diasTreinadosUnicos(): string[] {
   return diasTreinadosUnicosEm({ log: getLog(), sessoes: getTodasSessoes() });
 }
 
-// ===== Marcos já comemorados =====
 
 export interface Celebrado {
   conquistas: string[];
@@ -155,7 +151,6 @@ export function getCelebrado(): Celebrado {
 
 export const setCelebrado = (c: Celebrado): boolean => gravarJson(KEY_CELEBRADO, c);
 
-// Tudo de uma vez, no formato das funções puras de lib/dados.ts.
 export function lerDadosLocais(): DadosTreino {
   if (typeof window === "undefined") return dadosDoBackup({});
   const ls = window.localStorage;
@@ -166,7 +161,6 @@ export function lerDadosLocais(): DadosTreino {
   });
 }
 
-// ===== Backup (export/import) =====
 // Tudo que o app guarda vive em chaves "isabela:*" do localStorage deste navegador. O backup
 // é um JSON com o valor bruto de cada chave, para restaurar em outro aparelho ou após limpar
 // os dados do site.

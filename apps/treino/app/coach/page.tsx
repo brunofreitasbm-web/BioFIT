@@ -73,7 +73,6 @@ export default function CoachPage() {
 
   return (
     <div className="flex flex-col min-h-[calc(100dvh-5rem)]">
-      {/* Topo */}
       <header className="sticky top-0 z-sticky border-b border-line bg-base-900/90 backdrop-blur-md px-4 py-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
@@ -139,7 +138,6 @@ export default function CoachPage() {
         )}
       </header>
 
-      {/* Conteúdo de Mensagens */}
       <div className="flex-1 space-y-3 p-4 overflow-y-auto">
         {contexto?.statusPrograma && (
           <div className="flex items-center justify-between rounded-xl border vidro px-3 py-2 text-xs text-ink-muted">
@@ -210,7 +208,6 @@ export default function CoachPage() {
         <div ref={fimRef} />
       </div>
 
-      {/* Input de envio fixado */}
       <div className="sticky bottom-[calc(3rem+env(safe-area-inset-bottom))] border-t border-line bg-base-900/95 p-3 backdrop-blur-md">
         <form
           onSubmit={(e) => {

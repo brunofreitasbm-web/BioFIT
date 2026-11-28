@@ -104,7 +104,6 @@ export function mesoAtual(ctx: Contexto, data: string, sessao: SessaoTreino | nu
   return getStatusPrograma(exigirDataInicio(ctx), data, sessao, ctx.dados).meso;
 }
 
-// ===== Exercícios =====
 
 interface Candidato {
   id: string;
@@ -149,7 +148,6 @@ export function nomeExercicio(id: string): string {
   return getExercicio(id)?.nome ?? id;
 }
 
-// ===== Formatação =====
 
 export function resumirSerie(s: SerieRegistrada) {
   return { n: s.serieNumero, cargaKg: s.cargaKg, reps: s.reps, rir: s.rir ?? null, obs: s.observacoes || undefined };

@@ -26,7 +26,6 @@ export interface DadosTreino {
   dataInicio: string | null;
 }
 
-// ===== Registro de chaves persistidas =====
 // Fonte única das chaves do localStorage / backup / sync. Quem precisa de uma chave
 // (storage, merge, sync, servidor, painel) importa daqui.
 
@@ -39,9 +38,9 @@ export const KEY_BIKE = "treino:bikeIndoor";
 export const KEY_CALIBRACAO = "treino:calibracaoRIR";
 export const KEY_VERSAO = "treino:versaoPrograma";
 export const KEY_ARQUIVO_PPL = "treino:arquivo:ppl-v4";
-// Lápides das remoções, para o sync com merge não ressuscitar o que foi apagado.
 export const KEY_CORPO = "treino:corpo";
 export const KEY_POSTURA = "treino:postura";
+// Lápides das remoções, para o sync com merge não ressuscitar o que foi apagado.
 export const KEY_REMOVIDOS = "treino:removidos";
 // Quem gravou por último no servidor ("app" ou "mcp"). Só existe no backup do servidor.
 export const KEY_ORIGEM = "treino:meta:origem";
@@ -102,7 +101,6 @@ export function ultimaExecucaoEm<S extends SerieRegistradaDe<string>>(log: S[], 
   return registros.filter((r) => r.data === ultimaData).sort((a, b) => a.serieNumero - b.serieNumero);
 }
 
-// ===== Sessões concluídas do programa (fila A → E) =====
 
 const SESSOES_PROGRAMA: SessaoTreino[] = ["A", "B", "C", "D", "E"];
 

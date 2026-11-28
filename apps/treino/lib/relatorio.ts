@@ -29,7 +29,6 @@ const TODOS_GRUPOS: GrupoMuscular[] = [
   "Core",
 ];
 
-// Primeiro dia (inclusive) do período que termina em `hoje`; null em "tudo".
 function inicioDoPeriodo(periodoDias: number | "tudo", hoje: Date): string | null {
   return periodoDias === "tudo" ? null : somaDias(toISODate(hoje), -periodoDias + 1);
 }
@@ -48,7 +47,7 @@ export function calcularVolumePorGrupo(
   const indiretas = new Map<GrupoMuscular, number>();
 
   for (const serie of log) {
-    if (serie.cargaKg === null && serie.reps === null) continue; // série não preenchida
+    if (serie.cargaKg === null && serie.reps === null) continue;
     if (dataLimite && serie.data < dataLimite) continue;
     const exercicio = catalogo(serie.exercicioId);
     if (!exercicio) continue;
@@ -144,8 +143,6 @@ function tipoFrequencia(sessaoTipo: string): TipoFrequencia {
   return (TIPOS_SESSAO as string[]).includes(sessaoTipo) ? (sessaoTipo as TipoFrequencia) : "PPL";
 }
 
-// Frequência de treinos por tipo: quantas sessões concluídas no período e a data mais
-// recente de cada uma, para ver "quais treinos" o usuário fez.
 export function calcularFrequenciaPorSessao(
   periodoDias: number | "tudo",
   hoje: Date,
@@ -195,7 +192,6 @@ export function calcularFrequenciaPorGrupo(
   }).sort((a, b) => b.diasTreinados - a.diasTreinados);
 }
 
-// ===== Evolução por exercício =====
 
 export interface PontoHistorico {
   data: string; // YYYY-MM-DD
@@ -248,7 +244,6 @@ export interface RecordesPessoais {
   melhor1RM: { kg: number; data: string; cargaKg: number; reps: number } | null;
 }
 
-// Recordes considerando só as datas anteriores a `antesDe` (exclusivo), quando informado.
 export function recordesPessoais(exercicioId: string, antesDe: string | undefined, log: SerieRegistrada[]): RecordesPessoais {
   let cargaMax: RecordesPessoais["cargaMax"] = null;
   let melhor1RM: RecordesPessoais["melhor1RM"] = null;

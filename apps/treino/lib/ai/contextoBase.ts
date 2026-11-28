@@ -19,7 +19,6 @@ export function biometriaParaContexto(b: BiometriaGarminBruta): NonNullable<Cont
   };
 }
 
-/** Sessão do dia e posição no programa. */
 export function contextoBaseDe(sessao: SessaoTreino | null, status: Pick<StatusPrograma, "meso" | "rodada" | "isDeload">): ContextoTreinoIA {
   return {
     sessao,

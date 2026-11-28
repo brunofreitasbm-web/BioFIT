@@ -70,10 +70,10 @@ function baseAnterior(dias: DiaRecuperacao[], data: string, campo: (d: DiaRecupe
 
 function notaSono(d: DiaRecuperacao): { nota: number; detalhe: string } | null {
   if (!ehNum(d.sonoMin)) return ehNum(d.sonoScore) ? { nota: d.sonoScore, detalhe: `score Garmin ${d.sonoScore}` } : null;
-  const duracao = limitar(d.sonoMin / 480, 0, 1); // meta de 8 h
+  const duracao = limitar(d.sonoMin / 480, 0, 1);
   const horas = arred(d.sonoMin / 60);
   if (ehNum(d.sonoProfundoMin) && ehNum(d.sonoRemMin)) {
-    const restaurador = (d.sonoProfundoMin + d.sonoRemMin) / d.sonoMin; // alvo ≈ 40%
+    const restaurador = (d.sonoProfundoMin + d.sonoRemMin) / d.sonoMin;
     const qualidade = limitar(restaurador / 0.4, 0, 1);
     return {
       nota: Math.round(100 * (0.6 * duracao + 0.4 * qualidade)),
@@ -122,7 +122,6 @@ export function calcularProntidao(
 
   if (ehNum(opcoes.carga72)) {
     const r = opcoes.carga72;
-    // até 1,0 do habitual = 100; 1,5 = 50; ≥ 2,0 = 0
     brutos.push({ chave: "carga", rotulo: "Carga 72 h", nota: Math.round(limitar(100 - (r - 1) * 100)), detalhe: `${arred(r, 2)}× o habitual` });
   }
 
@@ -147,7 +146,6 @@ export function serieProntidao(
   return dias.map((d) => calcularProntidao(dias, d.data, { carga72: carga72PorDia?.(d.data) }));
 }
 
-// Média das diferenças (BioFIT − Garmin) nos dias em que os dois existem.
 export function divergenciaComGarmin(dias: DiaRecuperacao[], serie: Prontidao[]): { n: number; mediaDif: number | null } {
   const difs: number[] = [];
   serie.forEach((p, i) => {

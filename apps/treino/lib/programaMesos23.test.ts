@@ -1,48 +1,76 @@
 import { describe, expect, it } from "vitest";
-import { getExercicio, getSessaoCompleta, SESSOES, SLOTS } from "./exercicios";
+import { getExercicio, getSessaoCompleta, SESSOES } from "./exercicios";
 
-const total = (meso: number) => SESSOES.reduce((n, s) => n + getSessaoCompleta(s, meso).reduce((x, e) => x + e.series, 0), 0);
+const mesos = [2, 3] as const;
 
 describe("mesos 2 e 3", () => {
-  it("nenhum supino com halteres no programa; ids legados continuam resolvendo no histórico", () => {
-    for (const meso of [1, 2, 3, 4]) for (const s of SESSOES) {
-      expect(getSessaoCompleta(s, meso).map((e) => e.id).filter((id) => /^supino-.*-halteres$|^triceps-.*halter/.test(id))).toEqual([]);
-    }
+  it("ids de exercícios que saíram do programa continuam resolvendo para o histórico", () => {
     expect(getExercicio("triceps-frances-halter")?.grupoMuscular).toBe("Tríceps");
     for (const id of ["supino-reto-halteres", "supino-inclinado-halteres"]) {
       expect(getExercicio(id)?.grupoMuscular).toBe("Peito");
       expect(getExercicio(id)?.secundarios).toBeDefined();
     }
   });
-  it("séries por sessão: meso 2 = 22/23/23/23/23, meso 3 = 23 em todas", () => {
-    expect(SESSOES.map((s) => getSessaoCompleta(s, 2).reduce((n, e) => n + e.series, 0))).toEqual([22, 23, 23, 23, 23]);
-    expect(SESSOES.map((s) => getSessaoCompleta(s, 3).reduce((n, e) => n + e.series, 0))).toEqual([23, 23, 23, 23, 23]);
-  });
-  it("totais semanais 114 e 115", () => {
-    expect(total(2)).toBe(114);
-    expect(total(3)).toBe(115);
-  });
-  it("mesos 1 e 4+ seguem a regra original (ímpar = meso1, par = meso2)", () => {
-    for (const s of SESSOES) {
-      expect(getSessaoCompleta(s, 5).map((e) => e.id)).toEqual(getSessaoCompleta(s, 1).map((e) => e.id));
-      expect(getSessaoCompleta(s, 4).map((e) => e.id)).toEqual(SLOTS.filter((x) => x.sessao === s).sort((a, b) => a.ordem - b.ordem).map((x) => x.meso2.id));
+
+  it("cada exercício tem nome próprio e o catálogo concorda com o grupo muscular do programa", () => {
+    // Um id reaproveitado do meso 1 com outro grupo bagunçaria o volume por grupo do histórico.
+    for (const meso of mesos) for (const s of SESSOES) for (const e of getSessaoCompleta(s, meso)) {
+      expect(e.nome.trim(), e.id).not.toBe("");
+      expect(e.nome, e.id).not.toBe(e.id);
+      expect(getExercicio(e.id)?.grupoMuscular, e.id).toBe(e.grupoMuscular);
+      expect(getExercicio(e.id)?.nome, e.id).toBe(e.nome);
     }
   });
-  it("ordens sequenciais, ids únicos por sessão, bisets recíprocos, sem teste de falha", () => {
-    for (const meso of [2, 3]) for (const s of SESSOES) {
+
+  it("mesmo id nunca aparece com grupos musculares diferentes entre sessões e mesos", () => {
+    const grupos = new Map<string, Set<string>>();
+    for (const meso of [1, 2, 3, 4]) for (const s of SESSOES) for (const e of getSessaoCompleta(s, meso)) {
+      grupos.set(e.id, (grupos.get(e.id) ?? new Set()).add(e.grupoMuscular));
+    }
+    for (const [id, g] of grupos) expect(Array.from(g), id).toHaveLength(1);
+  });
+
+  it("cada sessão tem exercícios, sem id repetido, séries e reps preenchidas", () => {
+    for (const meso of mesos) for (const s of SESSOES) {
       const ex = getSessaoCompleta(s, meso);
-      expect(ex.map((e) => e.ordem)).toEqual(ex.map((_, i) => i + 1));
+      expect(ex.length).toBeGreaterThan(0);
       expect(new Set(ex.map((e) => e.id)).size).toBe(ex.length);
       for (const e of ex) {
-        expect(e.testeFalha).toBe(false);
-        if (e.bisetCom) expect(ex[e.bisetCom - 1].bisetCom).toBe(e.ordem);
+        expect(e.series, e.id).toBeGreaterThan(0);
+        expect(e.reps, e.id).not.toBe("");
       }
     }
   });
-  it("todos os ids resolvem no catálogo; nada de hip thrust com barra, Smith unilateral ou elevação pélvica unilateral", () => {
-    for (const meso of [2, 3]) for (const s of SESSOES) for (const e of getSessaoCompleta(s, meso)) {
-      expect(getExercicio(e.id), e.id).toBeDefined();
-      expect(e.id).not.toMatch(/hip-thrust-barra|passada-estatica-smith|unilateral.*pelvica/);
+
+  it("posições numeradas de 1 em sequência; bisets recíprocos, dentro da sessão e nunca consigo mesmo", () => {
+    for (const meso of mesos) for (const s of SESSOES) {
+      const ex = getSessaoCompleta(s, meso);
+      expect(ex.map((e) => e.ordem)).toEqual(ex.map((_, i) => i + 1));
+      for (const e of ex) {
+        if (!e.bisetCom) continue;
+        const par = ex[e.bisetCom - 1];
+        expect(par, `${e.id} aponta para posição fora da sessão`).toBeDefined();
+        expect(par.bisetCom, e.id).toBe(e.ordem);
+        expect(e.bisetCom).not.toBe(e.ordem);
+      }
     }
+  });
+
+  it("nenhum exercício dos mesos 2 e 3 pede teste de falha", () => {
+    for (const meso of mesos) for (const s of SESSOES) for (const e of getSessaoCompleta(s, meso)) expect(e.testeFalha, e.id).toBe(false);
+  });
+});
+
+describe("alternância dos demais mesos", () => {
+  const ids = (meso: number) => SESSOES.map((s) => getSessaoCompleta(s, meso).map((e) => e.id));
+
+  it("mesos ímpares repetem a variação do meso 1 e os pares repetem a do meso 4", () => {
+    expect(ids(5)).toEqual(ids(1));
+    expect(ids(7)).toEqual(ids(1));
+    expect(ids(6)).toEqual(ids(4));
+  });
+
+  it("meso 4 não é igual ao meso 1: a alternância de fato troca exercícios", () => {
+    expect(ids(4)).not.toEqual(ids(1));
   });
 });

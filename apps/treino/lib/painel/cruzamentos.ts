@@ -17,7 +17,7 @@ function semDados(id: string, titulo: string, falta: string): Insight {
   return { id, titulo, resumo: `Ainda sem dados para isto: ${falta}`, n: 0, confianca: "baixa" };
 }
 
-// 1) Quantos dias o corpo leva para responder a um dia de carga alta?
+// Quantos dias o corpo leva para responder a um dia de carga alta?
 export function defasagemDoseResposta(dias: DiaRecuperacao[], carga: CargaDia[]): Insight {
   const id = "defasagem";
   const titulo = "Dias para recuperar de um treino";
@@ -55,7 +55,7 @@ export function defasagemDoseResposta(dias: DiaRecuperacao[], carga: CargaDia[])
   };
 }
 
-// 2) O sono da noite anterior muda o volume que o senhor consegue fazer?
+// O sono da noite anterior muda o volume que o senhor consegue fazer?
 export function sonoVsDesempenho(dias: DiaRecuperacao[], forca: DiaForca[]): Insight {
   const id = "sono-desempenho";
   const titulo = "Sono da noite × volume do treino";
@@ -93,7 +93,7 @@ export function sonoVsDesempenho(dias: DiaRecuperacao[], forca: DiaForca[]): Ins
   };
 }
 
-// 3) Treinar à noite estraga o sono profundo?
+// Treinar à noite estraga o sono profundo?
 export function horarioTreinoVsSono(dias: DiaRecuperacao[], treinos: TreinoGarmin[]): Insight {
   const id = "horario-sono";
   const titulo = "Horário do treino × sono profundo";
@@ -126,7 +126,7 @@ export function horarioTreinoVsSono(dias: DiaRecuperacao[], treinos: TreinoGarmi
   };
 }
 
-// 4) Sinais precoces de doença ou sobrecarga: FC de repouso alta + respiração alta + VFC baixa.
+// Sinais precoces de doença ou sobrecarga: FC de repouso alta + respiração alta + VFC baixa.
 export function alertaPrecoce(dias: DiaRecuperacao[]): Insight {
   const id = "alerta-precoce";
   const titulo = "Alerta precoce de doença ou sobrecarga";
@@ -159,7 +159,7 @@ export function alertaPrecoce(dias: DiaRecuperacao[]): Insight {
   };
 }
 
-// 5) Em que dia da semana o senhor costuma acordar mais recuperado?
+// Em que dia da semana o senhor costuma acordar mais recuperado?
 export function janelaIdeal(dias: DiaRecuperacao[]): Insight {
   const id = "janela-ideal";
   const titulo = "Dia da semana com melhor recuperação";

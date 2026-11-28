@@ -33,8 +33,7 @@ export function criarArmazenamentoLocal(aoGravar?: () => void) {
   return { gravarLocal, gravarJson, lerLocal };
 }
 
-// ===== Operações puras sobre o log de séries e o mapa de sessões por dia =====
-// Devolvem o novo valor a gravar (o log/mapa recebido é alterado no lugar, como antes).
+// `comSerie` e as funções `*NoMapa` alteram o log/mapa recebido no lugar.
 
 interface ChaveSerie {
   exercicioId: string;

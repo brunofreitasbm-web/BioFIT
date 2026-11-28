@@ -63,7 +63,6 @@ body {
   overscroll-behavior-y: none;
 }
 
-/* Títulos e números de destaque usam a versão condensada. */
 h1,
 h2,
 h3,
@@ -115,8 +114,6 @@ textarea:focus-visible {
   background: theme("colors.line");
 }
 
-/* ---------- Feedback e movimento ---------- */
-
 /* Campo numérico do registro de série: grande o bastante para o polegar, 16px+ (iOS não
    dá zoom ao focar) e números tabulares em destaque, já que carga e reps são o dado central. */
 .campo-serie {
@@ -144,7 +141,6 @@ textarea:focus-visible {
   border-color: theme("colors.brand.DEFAULT");
 }
 
-/* Série confirmada: o check "estoura" uma vez, rápido, e assenta. */
 @keyframes confirmar-pop {
   0% {
     transform: scale(0.82);
@@ -160,7 +156,6 @@ textarea:focus-visible {
   animation: confirmar-pop 320ms var(--ease-out);
 }
 
-/* Entrada do conteúdo expandido do card: sobe poucos px com fade. */
 @keyframes revelar {
   from {
     opacity: 0;
@@ -211,7 +206,6 @@ textarea:focus-visible {
   animation: alternar-foto 2.4s ease-in-out infinite;
 }
 
-/* Feedback de toque: todo controle pressionável afunda levemente. */
 .toque {
   transition: transform 120ms var(--ease-out), background-color 150ms var(--ease-out),
     border-color 150ms var(--ease-out), color 150ms var(--ease-out), opacity 150ms var(--ease-out);
@@ -219,8 +213,6 @@ textarea:focus-visible {
 .toque:active:not(:disabled) {
   transform: scale(0.97);
 }
-
-/* ---------- Vidro ---------- */
 
 /* Base sólida: vale em qualquer tema e é a alternativa quando o aparelho não tem blur. */
 .vidro {

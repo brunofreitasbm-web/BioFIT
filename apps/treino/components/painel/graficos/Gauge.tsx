@@ -8,7 +8,7 @@ const COR = (v: number) =>
 
 export function Gauge({ valor, rotulo, sub }: { valor: number | null; rotulo: string; sub?: string }) {
   const R = 70;
-  const C = Math.PI * R; // comprimento do semicírculo
+  const C = Math.PI * R;
   const v = valor === null ? 0 : Math.min(100, Math.max(0, valor));
   const arco = `M ${90 - R} 90 A ${R} ${R} 0 0 1 ${90 + R} 90`;
   return (

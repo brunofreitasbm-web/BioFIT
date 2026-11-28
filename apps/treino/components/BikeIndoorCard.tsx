@@ -29,7 +29,6 @@ export function BikeIndoorCard({ hojeISO }: { hojeISO: string }) {
   const gravar = (minutos: number) =>
     saveBikeIndoor({ data: hojeISO, tempoMinutos: minutos, concluido: true, registradoEm: new Date().toISOString() });
 
-  // Sessão já concluída: editar a duração regrava o registro do dia.
   function regravarSeConcluido(minutos: number) {
     if (concluido && !gravar(minutos)) setErro(ERRO_SALVAR);
   }

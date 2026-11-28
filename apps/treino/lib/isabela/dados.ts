@@ -26,7 +26,6 @@ export function dadosDoBackup(dados: Record<string, string | null | undefined>):
   };
 }
 
-// ===== Sessões concluídas do programa (fila A → D) =====
 
 const SESSOES_PROGRAMA: SessaoTreino[] = ["A", "B", "C", "D"];
 

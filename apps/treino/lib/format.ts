@@ -1,5 +1,3 @@
-// Formatadores de data e número (pt-BR) usados pelas telas.
-
 /** dd/mm/aaaa a partir de aaaa-mm-dd; "—" quando não há data. */
 export const formatarDataBR = (iso: string | null | undefined): string =>
   iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}` : "—";
@@ -22,7 +20,6 @@ export const sinal = (n: number | null | undefined): string => (n == null ? "—
 /** Carga como o usuário digita: "42,5". */
 export const kgComVirgula = (kg: number): string => String(kg).replace(".", ",");
 
-/** hh:mm de um instante ISO. */
 export const formatarHora = (iso: string): string => new Date(iso).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
 
 /** "45 min", "1h", "1h20min" (no mínimo 1 min). */

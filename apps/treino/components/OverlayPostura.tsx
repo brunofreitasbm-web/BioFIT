@@ -129,7 +129,6 @@ export function OverlayPostura({ src, proporcao, pontos, marcadores, linhas, ref
               onPointerCancel={fim}
               style={{ cursor: editavel ? "grab" : "default" }}
             >
-              {/* área de toque generosa, invisível */}
               <circle cx={X(p)} cy={Y(p)} r={r * 2.2} fill="transparent" />
               <circle cx={X(p)} cy={Y(p)} r={r} fill={cor} fillOpacity={0.25} stroke={cor} strokeWidth={3} />
               <circle cx={X(p)} cy={Y(p)} r={r / 4} fill={cor} />

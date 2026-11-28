@@ -35,7 +35,6 @@ export interface SlotPrograma {
   opcoes: VariacaoExercicio[];
 }
 
-// Slot já resolvido (com a escolha de troca aplicada) — é o formato que a UI consome.
 export interface ExercicioEfetivo extends Omit<SlotPrograma, "opcoes" | "reps">, Omit<VariacaoExercicio, "reps"> {
   reps: string;
   slotKey: string; // "A1"

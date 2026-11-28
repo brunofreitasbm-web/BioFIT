@@ -16,7 +16,7 @@ export function posicaoLupa(ponto: Ponto2D, largura: number, altura: number, dia
   return { x: cx, y: Math.min(Math.max(cy, r + 4), Math.max(r + 4, altura - r - 4)) };
 }
 
-const PROPORCAO_QUADRO = LARGURA / ALTURA; // 9:16
+const PROPORCAO_QUADRO = LARGURA / ALTURA;
 
 // Região do vídeo que `object-cover` mostra num quadro 9:16.
 export function recorteCover(vw: number, vh: number): { sx: number; sy: number; sw: number; sh: number } {

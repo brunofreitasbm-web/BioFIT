@@ -54,7 +54,6 @@ const SECUNDARIOS: Record<string, Partial<Record<GrupoMuscular, number>>> = {
   "passada-estatica-smith": AGACHAMENTO,
   "elevacao-pelvica-maquina": { Posterior: MEIA },
   "hip-thrust-barra": { Posterior: MEIA },
-  // ids novos dos mesos 2 e 3 (programaMesos23.ts)
   "remada-baixa-triangulo": PUXADA,
   "remada-alta-polia-corda": { Deltoides: MEIA },
   "pullover-polia": { Tríceps: MEIA },
@@ -126,7 +125,6 @@ const EXTENSAO_TORACICA = v(
 );
 
 export const SLOTS: SlotPrograma[] = [
-  // ===== A — UPPER =====
   { sessao: "A", ordem: 1, grupoMuscular: "Peito", series: 3, reps: "6-9", descanso: "2-3 min", testeFalha: true, composto: true, pesoCorporal: false,
     meso1: v("supino-inclinado-maquina", "Supino inclinado na máquina", "45", "Último registro 45×9 (3 exp. sem progredir)", "7_scLkTCwTU"),
     meso2: v("supino-maquina-convergente", "Supino na máquina (convergente)", "calibrar", "", "bKSvckCwvh4") },
@@ -149,7 +147,6 @@ export const SLOTS: SlotPrograma[] = [
     meso1: v("triceps-corda", "Tríceps corda", "15", "Biset com a rosca: alternar sem descanso entre os dois", "re-ILvqD1RE"),
     meso2: v("triceps-barra-reta", "Tríceps barra reta", "calibrar", "Biset com a rosca: alternar sem descanso entre os dois", "er01XwtbP6g") },
 
-  // ===== B — LOWER =====
   { sessao: "B", ordem: 1, grupoMuscular: "Quadríceps", series: 3, reps: "6-10", descanso: "2-3 min", testeFalha: true, composto: true, pesoCorporal: false,
     meso1: v("hack-squat", "Hack squat", "30", "Último 30×9", "Whp712OHPl8"),
     meso2: v("agachamento-smith", "Agachamento no Smith", "calibrar", "Tronco vertical, pés levemente à frente", "7p_qycgzx4U") },
@@ -169,7 +166,6 @@ export const SLOTS: SlotPrograma[] = [
     meso1: v("abdominal-polia-alta", "Abdominal na polia alta", "calibrar", "Lombar sem dor, flexão vem do abdome", "kc0PRn372lo"),
     meso2: v("abdominal-maquina", "Abdominal na máquina", "calibrar", "Lombar sem dor, flexão vem do abdome", "0kLWho-pEdQ") },
 
-  // ===== C — PUSH =====
   { sessao: "C", ordem: 1, grupoMuscular: "Peito", series: 4, reps: "6-9", descanso: "2-3 min", testeFalha: true, composto: true, pesoCorporal: false,
     meso1: v("supino-maquina-convergente", "Supino na máquina (convergente)", "70", "Último 70×9", "bKSvckCwvh4"),
     meso2: v("supino-inclinado-maquina", "Supino inclinado na máquina", "calibrar", "", "7_scLkTCwTU") },
@@ -186,7 +182,6 @@ export const SLOTS: SlotPrograma[] = [
     meso1: v("triceps-overhead-polia-corda", "Tríceps overhead na polia (corda)", "17", "Último 17×14", "mRozZKkGIfg"),
     meso2: v("triceps-barra-reta", "Tríceps barra reta", "calibrar", "", "er01XwtbP6g") },
 
-  // ===== D — PULL =====
   { sessao: "D", ordem: 1, grupoMuscular: "Costas", series: 3, reps: "6-10", descanso: "2-3 min", testeFalha: false, composto: true, pesoCorporal: false,
     meso1: v("graviton-neutra", "Graviton pegada neutra (assistência)", "14", "Registrar a ASSISTÊNCIA: quanto menor, mais difícil — progredir = descer o número", "aYPEH4WRo9Q"),
     meso2: v("puxada-frente-supinada", "Puxada frente supinada", "calibrar", "", "uA3IrbUAVKA") },
@@ -206,7 +201,6 @@ export const SLOTS: SlotPrograma[] = [
     meso1: v("rosca-inclinada-halteres", "Rosca inclinada com halteres", "10", "Estagnada em 10 kg há 4 exposições", "HhHHBj3qTJ4"),
     meso2: v("rosca-bayesian-polia", "Rosca bayesian na polia", "calibrar", "", "S6HnE1fDlaI") },
 
-  // ===== E — LEGS =====
   { sessao: "E", ordem: 1, grupoMuscular: "Quadríceps", series: 3, reps: "6-10", descanso: "2-3 min", testeFalha: true, composto: true, pesoCorporal: false,
     meso1: v("agachamento-smith", "Agachamento no Smith", "calibrar", "Tronco vertical, pés levemente à frente", "7p_qycgzx4U"),
     meso2: v("hack-squat", "Hack squat", "calibrar", "", "Whp712OHPl8") },
@@ -257,8 +251,6 @@ function variacaoDoMeso(slot: SlotPrograma, meso: number): VariacaoExercicio {
   return meso % 2 === 1 ? slot.meso1 : slot.meso2;
 }
 
-// Mesos 2 e 3 do plano de hipertrofia vêm de `programaMesos23.ts` (prescrição própria por
-// exercício). Os demais mesos seguem exatamente a regra original (ímpar = meso1, par = meso2).
 const NOTA_DE_HISTORICO = /^(Último|Histórico|Confirmar|Estagnada|Sem histórico)/;
 
 function variacaoPorId(id: string): VariacaoExercicio | undefined {
@@ -287,6 +279,8 @@ function efetivoDoDef(sessao: SessaoTreino, ordem: number, d: DefExercicioMeso):
   };
 }
 
+// Mesos 2 e 3 do plano de hipertrofia vêm de `programaMesos23.ts` (prescrição própria por
+// exercício). Os demais mesos seguem exatamente a regra original (ímpar = meso1, par = meso2).
 export function getSessaoCompleta(sessao: SessaoTreino, meso: number): ExercicioEfetivo[] {
   if (meso === 2 || meso === 3) return PROGRAMA_MESOS_23[meso][sessao].map((d, i) => efetivoDoDef(sessao, i + 1, d));
   return SLOTS.filter((s) => s.sessao === sessao)
@@ -297,7 +291,6 @@ export function getSessaoCompleta(sessao: SessaoTreino, meso: number): Exercicio
     });
 }
 
-// Todos os exercícios que o programa pode apresentar em alguma sessão (SLOTS + mesos 2 e 3).
 export function todasAsVariacoes(): { id: string; nome: string; sessao: SessaoTreino }[] {
   const out: { id: string; nome: string; sessao: SessaoTreino }[] = [];
   for (const s of SLOTS) for (const m of [s.meso1, s.meso2]) out.push({ id: m.id, nome: m.nome, sessao: s.sessao });
@@ -326,7 +319,6 @@ for (const s of SLOTS) {
     CATALOGO.set(m.id, { nome: m.nome, grupoMuscular: s.grupoMuscular, secundarios: m.secundarios });
   }
 }
-// Ids que só existem nos mesos 2 e 3.
 for (const meso of [2, 3] as const) {
   for (const sessao of SESSOES) {
     for (const ex of getSessaoCompleta(sessao, meso)) {

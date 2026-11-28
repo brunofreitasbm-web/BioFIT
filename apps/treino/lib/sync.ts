@@ -63,9 +63,7 @@ export async function sincronizarAgora(): Promise<ResultadoSync> {
     const quando = new Date().toISOString();
     try {
       window.localStorage.setItem(KEY_ULTIMO, quando);
-    } catch {
-      // ignore
-    }
+    } catch {}
     return { ok: true, quando };
   } catch {
     return { ok: false, motivo: "Sem conexão." };
@@ -84,9 +82,7 @@ export async function restaurarDoServidor(): Promise<ResultadoSync> {
     const quando = new Date().toISOString();
     try {
       window.localStorage.setItem(KEY_ULTIMO, quando);
-    } catch {
-      // ignore
-    }
+    } catch {}
     return { ok: true, quando };
   } catch {
     return { ok: false, motivo: "Sem conexão." };

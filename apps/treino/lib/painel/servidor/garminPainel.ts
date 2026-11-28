@@ -24,7 +24,6 @@ export async function lerGarminPainel(dias: number): Promise<DadosGarminBrutos |
   return { diario: r.diario ?? [], treinos: r.treinos ?? [], intraday: r.intraday ?? [] };
 }
 
-// ===== Painel completo (todas as colunas) =====
 
 const txt = (v: unknown): string | null => (typeof v === "string" && v ? v : null);
 

@@ -102,7 +102,6 @@ class Escritor {
     this.u8(local);
     for (const c of campos) this.valor(c.tipo, c.valor);
   }
-  // Definição + dados de uma mensagem que aparece uma vez só.
   mensagem(local: number, global: number, campos: Campo[]) {
     this.definicao(local, global, campos);
     this.dados(local, campos);

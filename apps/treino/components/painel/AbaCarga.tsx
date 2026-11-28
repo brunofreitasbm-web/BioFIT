@@ -13,7 +13,6 @@ const ZONA_TEXTO = { baixa: "abaixo do ideal (destreino)", ideal: "na faixa idea
 const CLASSES_ZONA = ["fill-base-500", "fill-accent/50", "fill-accent", "fill-brand", "fill-danger"];
 const fmtLimite = (n: number) => String(n).replace(".", ",");
 
-// Segunda-feira da semana de `iso`.
 function segunda(iso: string): string {
   const dow = diaDaSemana(iso);
   return somaDias(iso, -((dow + 6) % 7));

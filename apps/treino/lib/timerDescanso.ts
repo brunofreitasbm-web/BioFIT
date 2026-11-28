@@ -67,7 +67,6 @@ export const timerTreino = criarTimerDescanso("treino");
 export const { getDescansoAtivo, iniciarDescanso, ajustarDescanso, pararDescanso } = timerTreino;
 export const EVENTO_DESCANSO = timerTreino.evento;
 
-// Segundos inteiros que faltam, arredondando pra cima (mostra 0:01 até o último instante).
 export function restanteSeg(fimEm: number, agora: number): number {
   return Math.max(0, Math.ceil((fimEm - agora) / 1000));
 }
@@ -91,7 +90,6 @@ export function formatarMMSS(segundos: number): string {
   return `${m}:${String(s).padStart(2, "0")}`;
 }
 
-// ===== Aviso de fim: bipe + vibração =====
 // O navegador só libera áudio depois de um gesto do usuário; por isso o AudioContext é criado
 // (ou retomado) dentro de `iniciarDescanso`, que roda no toque de confirmar a série.
 let audio: AudioContext | null = null;
@@ -115,7 +113,6 @@ export function avisarFimDescanso(): void {
   }
   if (!audio) return;
   try {
-    // Três bipes curtos de 880 Hz.
     const t0 = audio.currentTime;
     for (let i = 0; i < 3; i++) {
       const osc = audio.createOscillator();

@@ -49,7 +49,6 @@ export function FrequenciaView<T extends string>({
 
       <SeletorPeriodo valor={periodo} onChange={onPeriodo} />
 
-      {/* Frequência por tipo de treino */}
       <Card as="section" className="space-y-3">
         <div className="flex items-center justify-between">
           <h2 className="text-base font-semibold text-ink">Quais Treinos</h2>
@@ -78,7 +77,6 @@ export function FrequenciaView<T extends string>({
         )}
       </Card>
 
-      {/* Frequência por grupo muscular */}
       <Card as="section" className="space-y-3">
         <div className="flex items-center justify-between">
           <h2 className="text-base font-semibold text-ink">Quais Grupos Musculares</h2>

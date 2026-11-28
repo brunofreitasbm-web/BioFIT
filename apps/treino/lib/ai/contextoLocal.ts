@@ -7,7 +7,6 @@ import type { ContextoTreinoIA, GarminJanela } from "./prompts";
 import { contextoBaseDe } from "./contextoBase";
 import { contextoIntegrado } from "./contextoIntegrado";
 
-/** Sessão do dia e posição no programa, lendo início do programa e escolha do dia. */
 export function montarContextoBase(hojeISO: string): ContextoTreinoIA {
   const dataInicio = getDataInicio() ?? hojeISO;
   const historico = getHistorico();

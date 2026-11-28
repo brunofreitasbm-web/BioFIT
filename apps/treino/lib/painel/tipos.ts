@@ -1,5 +1,5 @@
 // Formato único dos dados Garmin para o painel. Sem dependência de servidor: o mesmo tipo
-// é usado pela API (/api/garmin/painel), pelo painel (cliente), pelo Coach e pelo MCP.
+// é usado pela API (/api/painel/dados) e pelo painel (cliente).
 
 export interface DiaRecuperacao {
   data: string; // YYYY-MM-DD

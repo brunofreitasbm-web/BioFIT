@@ -82,7 +82,6 @@ export function ultimaExecucao(exercicioId: string, antesDe?: string): SerieRegi
   return ultimaExecucaoEm(getLog(), exercicioId, antesDe);
 }
 
-// ===== Sessões (iniciar/terminar treino) =====
 // Um dia pode ter mais de um treino (ex.: Legs de manhã, Push à noite), por isso é uma lista por dia.
 
 export const getTodasSessoes = (): Record<string, RegistroSessao[]> => lerLocal(KEY_SESSOES, {});
@@ -110,7 +109,7 @@ export function terminarSessao(data: string, sessaoTipo: SessaoTreino): boolean 
     try {
       window.localStorage.removeItem(chaveRascunho(sessaoTipo));
     } catch {
-      // ignore
+      // storage indisponível
     }
   }
   return saveSessoesPorDia(map);
@@ -122,7 +121,6 @@ export function reabrirSessao(data: string, sessaoTipo: SessaoTreino): boolean {
   return saveSessoesPorDia(map);
 }
 
-// ===== Escolha manual da sessão do dia (sobrepõe a sugestão de calendário) =====
 
 const getEscolhas = (): Record<string, EscolhaDoDia> => lerLocal(KEY_ESCOLHAS, {});
 
@@ -136,14 +134,12 @@ export function setSessaoEscolhida(data: string, valor: EscolhaDoDia): boolean {
   return gravarJson(KEY_ESCOLHAS, map);
 }
 
-/** Log + sessões lidos do storage local, no formato que a lógica pura (program, relatorio) recebe. */
 export const getHistorico = (): Pick<DadosTreino, "log" | "sessoes"> => ({ log: getLog(), sessoes: getTodasSessoes() });
 
 export function diasTreinadosUnicos(): string[] {
   return diasTreinadosUnicosEm(getHistorico());
 }
 
-// ===== Calibração RIR (rodada 1) =====
 
 const getPalpites = (): PalpiteCalibracao[] => lerLocal(KEY_CALIBRACAO, []);
 
@@ -163,7 +159,6 @@ export function erroMedioCalibracao(): { amostras: number; erroMedio: number | n
   return erroMedioCalibracaoEm({ log: getLog(), palpites: getPalpites() });
 }
 
-// ===== Migração PPL → U/L/PPL Meso 1 =====
 // Roda uma vez por dispositivo. Tira um snapshot de TODAS as chaves do app para
 // `treino:arquivo:ppl-v4` (nada se perde), apaga as chaves que só existiam no PPL e
 // recomeça a contagem do programa a partir de hoje. Séries, sessões e bike continuam:
@@ -197,7 +192,6 @@ export function migrarParaMeso1(hojeISO: string): void {
   }
 }
 
-// ===== Bike Indoor =====
 
 export const getBikeIndoor = (data: string): RegistroBikeIndoor | null => getTodosBikeIndoor()[data] ?? null;
 
@@ -228,11 +222,9 @@ export const getTodosBikeIndoor = (): Record<string, RegistroBikeIndoor> => lerL
 
 
 
-// ===== Composição corporal (importada pelo MCP; o app só lê) =====
 
 export const getTodosCorpo = (): Record<string, RegistroCorpo> => lerLocal(KEY_CORPO, {});
 
-// ===== Postura (avaliação por foto; o app grava, o MCP só lê) =====
 
 export const getTodasPosturas = (): Record<string, RegistroPostura> => lerLocal(KEY_POSTURA, {});
 
@@ -247,7 +239,6 @@ export function removerPostura(chave: string): void {
   gravarLocal(KEY_POSTURA, JSON.stringify(todas));
 }
 
-// ===== Lápides (remoções) e leitura em bloco =====
 
 const getRemovidos = (): Removido[] => lerLocal(KEY_REMOVIDOS, []);
 
@@ -260,13 +251,11 @@ function anotarRemocao(chave: string): void {
   }
 }
 
-// Tudo de uma vez, no formato das funções puras de lib/dados.ts.
 export function lerDadosLocais(): DadosTreino {
   if (typeof window === "undefined") return dadosDoBackup({});
   return dadosDoBackup(Object.fromEntries(CHAVES_DADOS.map((k) => [k, window.localStorage.getItem(k)])));
 }
 
-// ===== Backup (export/import) =====
 // Tudo que o app guarda vive em chaves "treino:*" do localStorage deste navegador. O backup
 // é um JSON com o valor bruto de cada chave, para restaurar em outro aparelho ou após limpar
 // os dados do site.
@@ -323,7 +312,6 @@ export function importarTudo(texto: string): string | null {
   }
   const dados = b.dados as Record<string, unknown>;
   for (const [chave, valor] of Object.entries(dados)) {
-    // Backups feitos no PPL trazem chaves que não existem mais: são ignoradas.
     if (CHAVES_STORAGE_PPL_V4.includes(chave)) continue;
     if (!CHAVES_BACKUP.includes(chave) || typeof valor !== "string") return `Chave inválida no backup: ${chave}`;
     if (!CHAVES_TEXTO.includes(chave)) {
@@ -346,7 +334,6 @@ export function importarTudo(texto: string): string | null {
   return null;
 }
 
-// ===== Bioimpedância (medições manuais + importadas) =====
 
 const KEY = "biofit:bioimpedancia";
 

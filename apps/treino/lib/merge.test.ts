@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { KEY_BIKE, KEY_LOG, KEY_POSTURA, KEY_REMOVIDOS, KEY_SESSOES } from "./dados";
-import { chaveBike, chavePostura, chaveSerie, mesclar, registrarRemocao } from "./merge";
-import type { RegistroPostura, RegistroSessao, SerieRegistrada } from "./tipos";
+import { KEY_BIKE, KEY_CORPO, KEY_LOG, KEY_POSTURA, KEY_REMOVIDOS, KEY_SESSOES } from "./dados";
+import { chaveBike, chaveCorpo, chavePostura, chaveSerie, mesclar, registrarRemocao } from "./merge";
+import type { RegistroCorpo, RegistroPostura, RegistroSessao, SerieRegistrada } from "./tipos";
 
 const AGORA = new Date("2026-10-12T12:00:00Z");
 const serie = (n: number, reps: number, quando: string, extra: Partial<SerieRegistrada> = {}): SerieRegistrada => ({
@@ -42,6 +42,19 @@ describe("mesclar", () => {
   it("poda lápides com mais de 90 dias", () => {
     const velho = { [KEY_REMOVIDOS]: JSON.stringify(registrarRemocao([], "serie:x|2026-01-01|1", "2026-01-01T00:00:00Z")) };
     expect(JSON.parse(mesclar(velho, {}, AGORA)[KEY_REMOVIDOS])).toEqual([]);
+  });
+
+  it("lápide e série com o mesmo carimbo: a remoção vence", () => {
+    const s = serie(1, 8, "2026-10-10T10:00:00Z");
+    const lapide = { [KEY_REMOVIDOS]: JSON.stringify(registrarRemocao([], chaveSerie(s), s.registradoEm)) };
+    expect(lerLog(mesclar({ ...log(), ...lapide }, log(s), AGORA))).toEqual([]);
+  });
+
+  it("mantém lápides recentes, de qualquer lado, e a remoção mais recente da mesma chave", () => {
+    const antiga = { [KEY_REMOVIDOS]: JSON.stringify(registrarRemocao([], "serie:x|2026-10-01|1", "2026-10-02T00:00:00Z")) };
+    const nova = { [KEY_REMOVIDOS]: JSON.stringify(registrarRemocao([], "serie:x|2026-10-01|1", "2026-10-05T00:00:00Z")) };
+    expect(JSON.parse(mesclar(antiga, nova, AGORA)[KEY_REMOVIDOS])).toEqual([{ chave: "serie:x|2026-10-01|1", removidoEm: "2026-10-05T00:00:00Z" }]);
+    expect(JSON.parse(mesclar(nova, antiga, AGORA)[KEY_REMOVIDOS])).toEqual([{ chave: "serie:x|2026-10-01|1", removidoEm: "2026-10-05T00:00:00Z" }]);
   });
 
   it("é idempotente e comutativo no conteúdo", () => {
@@ -102,5 +115,35 @@ describe("mesclar postura", () => {
     const a = postura("2026-10-10T08:00:00", 40);
     const lapide = { [KEY_REMOVIDOS]: JSON.stringify(registrarRemocao([], chavePostura(a.chave), "2026-10-10T09:00:00Z")) };
     expect(ler(mesclar({ ...mapa(), ...lapide }, mapa(a), AGORA))).toEqual([]);
+  });
+});
+
+describe("mesclar corpo", () => {
+  const medicao = (chave: string, pesoKg: number, registradoEm: string) =>
+    ({ chave, fonte: "avanutri", data: chave.slice(0, 10), quando: chave, pesoKg, registradoEm }) as unknown as RegistroCorpo;
+  const mapa = (...regs: RegistroCorpo[]) => ({ [KEY_CORPO]: JSON.stringify(Object.fromEntries(regs.map((r) => [r.chave, r]))) });
+  const ler = (d: Record<string, string>) => JSON.parse(d[KEY_CORPO]) as Record<string, RegistroCorpo>;
+  const lapide = (chave: string, quando: string) => ({ [KEY_REMOVIDOS]: JSON.stringify(registrarRemocao([], chaveCorpo(chave), quando)) });
+
+  const a = medicao("2026-10-01T08:00:00", 90, "2026-10-01T09:00:00Z");
+  const b = medicao("2026-10-08T08:00:00", 89, "2026-10-08T09:00:00Z");
+
+  it("une medições de lados diferentes e a importação mais recente vence a mesma chave", () => {
+    expect(Object.keys(ler(mesclar(mapa(a), mapa(b), AGORA))).sort()).toEqual([a.chave, b.chave]);
+    const reimportada = medicao(a.chave, 91, "2026-10-09T09:00:00Z");
+    expect(ler(mesclar(mapa(reimportada), mapa(a), AGORA))[a.chave].pesoKg).toBe(91);
+    expect(ler(mesclar(mapa(a), mapa(reimportada), AGORA))[a.chave].pesoKg).toBe(91);
+  });
+
+  it("remover uma medição não afeta as outras e vale nos dois sentidos do sync", () => {
+    const l = lapide(b.chave, "2026-10-10T00:00:00Z");
+    expect(Object.keys(ler(mesclar({ ...mapa(a), ...l }, mapa(a, b), AGORA)))).toEqual([a.chave]);
+    expect(Object.keys(ler(mesclar(mapa(a, b), { ...mapa(a), ...l }, AGORA)))).toEqual([a.chave]);
+  });
+
+  it("reimportar depois da remoção traz a medição de volta", () => {
+    const l = lapide(b.chave, "2026-10-10T00:00:00Z");
+    const volta = medicao(b.chave, 88, "2026-10-11T00:00:00Z");
+    expect(ler(mesclar({ ...mapa(a), ...l }, mapa(volta), AGORA))[b.chave].pesoKg).toBe(88);
   });
 });

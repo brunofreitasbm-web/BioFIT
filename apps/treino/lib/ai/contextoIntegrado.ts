@@ -26,7 +26,6 @@ const mediaArred = (xs: (number | null | undefined)[]): number | null => arred(m
 
 const preenchida = (s: SerieRegistrada) => s.cargaKg !== null || s.reps !== null;
 
-// ===== Bioimpedância =====
 
 // Só entram na análise de tendência medições com hora conhecida: a análise penaliza horários
 // misturados e inventar uma hora para o histórico antigo falsearia isso.
@@ -110,7 +109,6 @@ function bioimpedanciaIntegrada(hoje: string, log: SerieRegistrada[], medicoes: 
   };
 }
 
-// ===== Treino =====
 
 function treinoRecente(hoje: string, log: SerieRegistrada[]): TreinoRecenteContexto | null {
   const hojeData = new Date(`${hoje}T12:00:00`);
@@ -139,7 +137,6 @@ function treinoRecente(hoje: string, log: SerieRegistrada[]): TreinoRecenteConte
   };
 }
 
-// ===== Cruzamento por intervalo =====
 
 export function cruzarIntervalos(
   medicoes: MedicaoBioimpedancia[],
@@ -184,7 +181,6 @@ export function cruzarIntervalos(
   return out;
 }
 
-// ===== Entrada única =====
 
 // Tudo o que o Coach recebe além do contexto da sessão. Os dados vêm de quem chama.
 export function contextoIntegrado(

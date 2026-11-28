@@ -16,7 +16,7 @@ export interface DiaHeatmap {
 export function seriesPorDia(log: SerieRegistrada[]): Map<string, number> {
   const m = new Map<string, number>();
   for (const s of log) {
-    if (s.cargaKg === null && s.reps === null) continue; // série não preenchida
+    if (s.cargaKg === null && s.reps === null) continue;
     m.set(s.data, (m.get(s.data) ?? 0) + 1);
   }
   return m;

@@ -26,7 +26,7 @@ export function setLocalDeepSeekKey(key: string): void {
       window.localStorage.setItem(KEY_API_KEY, key.trim());
     }
   } catch {
-    // ignorar erro em storage restrito
+    // storage indisponível
   }
 }
 
@@ -43,11 +43,10 @@ export function getSavedChatHistory(): SavedMessage[] {
 export function saveChatHistory(history: SavedMessage[]): void {
   if (typeof window === "undefined") return;
   try {
-    // Guarda até as últimas 30 mensagens para preservar armazenamento local
     const trimmed = history.slice(-30);
     window.localStorage.setItem(KEY_HISTORY, JSON.stringify(trimmed));
   } catch {
-    // ignorar erro
+    // storage indisponível
   }
 }
 
@@ -55,7 +54,5 @@ export function clearSavedChatHistory(): void {
   if (typeof window === "undefined") return;
   try {
     window.localStorage.removeItem(KEY_HISTORY);
-  } catch {
-    // ignorar
-  }
+  } catch {}
 }

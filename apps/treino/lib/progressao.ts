@@ -36,7 +36,6 @@ export function parseFaixaReps(reps: string): FaixaReps | null {
   return null;
 }
 
-// Arredonda para o passo de 0,5 kg usado nos inputs de carga.
 function arredondar(kg: number): number {
   return Math.round(kg * 2) / 2;
 }

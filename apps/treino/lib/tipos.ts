@@ -51,7 +51,6 @@ export interface SlotPrograma {
   meso2: VariacaoExercicio;
 }
 
-// Slot já resolvido para o mesociclo corrente — é o formato que a UI consome.
 export interface ExercicioEfetivo extends Omit<SlotPrograma, "meso1" | "meso2">, VariacaoExercicio {}
 
 // `S` é o conjunto de sessões do programa: o app principal usa A–E, o /isabela usa A–D.
@@ -84,7 +83,6 @@ export interface RegistroBikeIndoor {
   registradoEm: string; // ISO timestamp
 }
 
-// Massa magra e gorda de um segmento do corpo (bioimpedância segmentada).
 export interface SegmentoCorpo {
   massaMagraKg: number | null;
   massaGordaKg: number | null;
@@ -117,7 +115,6 @@ export interface RegistroCorpo {
   registradoEm: string; // ISO — quando foi importada; desempata o sync
 }
 
-// ===== Postura (avaliação por foto) =====
 
 export interface Ponto2D {
   x: number; // 0–1, fração da largura da foto

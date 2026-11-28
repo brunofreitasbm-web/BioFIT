@@ -63,7 +63,6 @@ export default function HojePage() {
   useEffect(() => {
     migrarParaMeso1(hojeISO);
     setPronto(true);
-    // Carrega métricas biométricas do Garmin
     setGarminCarregando(true);
     fetch("/api/garmin/today")
       .then((r) => r.json())

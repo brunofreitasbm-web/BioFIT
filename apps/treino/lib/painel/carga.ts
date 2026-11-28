@@ -33,7 +33,6 @@ export interface CargaDia {
   total: number;
 }
 
-// Série contínua (dias sem treino valem 0) de `inicio` a `fim`.
 export function serieCarga(inicio: string, fim: string, treinos: TreinoGarmin[], forca: DiaForca[]): CargaDia[] {
   const trimpPorDia = new Map<string, number>();
   for (const t of treinos) trimpPorDia.set(t.data, (trimpPorDia.get(t.data) ?? 0) + trimpTreino(t));

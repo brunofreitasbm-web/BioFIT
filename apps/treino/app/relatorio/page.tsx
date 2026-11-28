@@ -32,14 +32,11 @@ export default function RelatorioPage() {
   const [historicoCompleto, setHistoricoCompleto] = useState(false);
   const versaoDados = useDadosAtualizados();
 
-  // Mapa do meso (independe do período)
   const [mapaMeso, setMapaMeso] = useState<{ status: StatusPrograma; dias: string[] } | null>(null);
 
-  // Bike
   const [totalMinutosBike, setTotalMinutosBike] = useState<number>(0);
   const [sessoesBikeCount, setSessoesBikeCount] = useState<number>(0);
 
-  // Treinos de Força
   const [sessoesForca, setSessoesForca] = useState<RegistroSessao[]>([]);
   const [totalMinutosForca, setTotalMinutosForca] = useState<number>(0);
   const [sessoesForcaCount, setSessoesForcaCount] = useState<number>(0);
@@ -62,7 +59,6 @@ export default function RelatorioPage() {
       setMapaMeso(null);
     }
 
-    // 1. Processar Bike Indoor
     const bikeData = getTodosBikeIndoor();
     let minBikeSum = 0;
     let countBike = 0;
@@ -81,7 +77,6 @@ export default function RelatorioPage() {
     setTotalMinutosBike(minBikeSum);
     setSessoesBikeCount(countBike);
 
-    // 2. Processar Sessões de Treino de Força
     const sessoesMap = getTodasSessoes();
     const listaFiltrada: RegistroSessao[] = [];
     let minForcaSum = 0;
@@ -105,7 +100,6 @@ export default function RelatorioPage() {
       });
     });
 
-    // Ordenar do mais recente para o mais antigo
     listaFiltrada.sort((a, b) => {
       if (a.data !== b.data) return b.data.localeCompare(a.data);
       return new Date(b.inicioISO).getTime() - new Date(a.inicioISO).getTime();
@@ -127,7 +121,6 @@ export default function RelatorioPage() {
 
       <SeletorPeriodo valor={periodo} onChange={setPeriodo} />
 
-      {/* Resumo do período */}
       <div className="grid grid-cols-3 gap-2">
         <Kpi Icone={Dumbbell} valor={String(sessoesForcaCount)} rotulo="sessões" />
         <Kpi Icone={BarChart3} valor={volumes ? String(totalSeriesNoPeriodo(volumes)) : "–"} rotulo="séries" />
@@ -140,7 +133,6 @@ export default function RelatorioPage() {
         </p>
       )}
 
-      {/* Séries por grupo muscular, contra a faixa semanal */}
       {volumes && (
         <Card as="section" className="space-y-3">
           <h2 className="flex items-center gap-2 text-base font-semibold text-ink">
@@ -160,7 +152,6 @@ export default function RelatorioPage() {
         </Card>
       )}
 
-      {/* Evolução do 1RM estimado */}
       {evolucao.length > 0 && (
         <Card as="section">
           <h2 className="mb-1 flex items-center gap-2 text-base font-semibold text-ink">
@@ -171,7 +162,6 @@ export default function RelatorioPage() {
         </Card>
       )}
 
-      {/* Histórico Diário de Sessões de Treino */}
       <Card as="section" className="space-y-3">
         <div className="flex items-center justify-between">
           <h2 className="flex items-center gap-2 text-base font-semibold text-ink">

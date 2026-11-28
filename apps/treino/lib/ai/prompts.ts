@@ -51,7 +51,6 @@ export interface BioimpedanciaContexto {
   } | null;
 }
 
-// ===== Dados integrados (bioimpedância × treino × Garmin) =====
 
 export interface GarminDia {
   data: string;

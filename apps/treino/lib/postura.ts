@@ -60,10 +60,8 @@ export const INFO_MEDIDA: Record<Medida, InfoMedida> = {
 
 const GRAUS = 180 / Math.PI;
 
-// Converte para um espaço onde 1 unidade em x vale o mesmo que 1 em y (pixels da foto).
 const escalar = (p: Ponto2D, proporcao: number): Ponto2D => ({ x: p.x * proporcao, y: p.y });
 
-// ===== Perfil =====
 
 export interface Cifose {
   anguloGraus: number; // ângulo entre as tangentes nas pontas, assumindo arco circular (flexicurve)
@@ -92,7 +90,6 @@ export function anguloCraniovertebral(orelha: Ponto2D, c7: Ponto2D, proporcao = 
   return arred(Math.atan2(dy, dx) * GRAUS);
 }
 
-// Para que lado a pessoa está virada na foto de perfil: o nariz fica à frente da orelha.
 export function ladoDaFrente(nariz: Ponto2D, orelha: Ponto2D): "esquerda" | "direita" {
   return nariz.x < orelha.x ? "esquerda" : "direita";
 }
@@ -107,7 +104,6 @@ export function inclinacaoTronco(ombro: Ponto2D, quadril: Ponto2D, frente: "esqu
   return arred(Math.atan2(paraFrente, Math.max(subida, 1e-9)) * GRAUS);
 }
 
-// ===== Frontal =====
 
 // Inclinação da linha entre o lado esquerdo e o direito do corpo (lados da pessoa, não da
 // foto). Positivo = lado direito mais baixo na imagem.
@@ -119,7 +115,6 @@ export function inclinacaoPar(esq: Ponto2D, dir: Ponto2D, proporcao = 1): number
   return arred(Math.atan2(d.y - e.y, dx) * GRAUS);
 }
 
-// ===== Medidas a partir dos pontos =====
 
 interface PontosPerfil {
   nariz: Ponto2D;
@@ -162,7 +157,6 @@ export function medidasFrontal(p: PontosFrontal, proporcao = 1): Record<MedidaFr
   };
 }
 
-// ===== Série e análise =====
 
 export const ordenarPostura = (postura: Record<string, RegistroPostura>): RegistroPostura[] =>
   Object.values(postura).sort((a, b) => a.quando.localeCompare(b.quando));

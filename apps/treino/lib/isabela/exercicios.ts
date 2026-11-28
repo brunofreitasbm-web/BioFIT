@@ -50,7 +50,6 @@ const SECUNDARIOS: Record<string, Partial<Record<GrupoMuscular, number>>> = {
 };
 
 export const SLOTS: SlotPrograma[] = [
-  // ===== A — INFERIOR (quadríceps) =====
   { sessao: "A", ordem: 1, grupoMuscular: "Quadríceps", series: 3, reps: "10-12", descanso: "2 min", composto: true, pesoCorporal: false,
     opcoes: [
       v("leg-press-45", "Leg press 45°", "Pés na largura dos ombros, desça só até a lombar não descolar do encosto", "Leg_Press"),
@@ -87,7 +86,6 @@ export const SLOTS: SlotPrograma[] = [
       v("prancha-frontal", "Prancha frontal", "Corpo alinhado, sem afundar a lombar", "Plank", { reps: "30-45 s" }),
     ] },
 
-  // ===== B — SUPERIOR =====
   { sessao: "B", ordem: 1, grupoMuscular: "Peito", series: 3, reps: "8-12", descanso: "2 min", composto: true, pesoCorporal: false,
     opcoes: [
       v("supino-maquina-convergente", "Supino na máquina (convergente)", "Costas no encosto, escápulas para trás", "Leverage_Chest_Press"),
@@ -127,7 +125,6 @@ export const SLOTS: SlotPrograma[] = [
       v("rosca-scott", "Rosca Scott", "Braços totalmente apoiados", "Preacher_Curl"),
     ] },
 
-  // ===== C — INFERIOR (glúteo e posterior) =====
   { sessao: "C", ordem: 1, grupoMuscular: "Glúteo", series: 3, reps: "8-12", descanso: "2 min", composto: true, pesoCorporal: false,
     opcoes: [
       v("elevacao-pelvica-maquina", "Elevação pélvica na máquina", "Queixo no peito, costelas para baixo; suba sem arquear a lombar", "Barbell_Hip_Thrust"),
@@ -167,7 +164,6 @@ export const SLOTS: SlotPrograma[] = [
       v("prancha-lateral", "Prancha lateral", "Quadril alto, corpo em linha", "Side_Bridge", { reps: "20-30 s por lado" }),
     ] },
 
-  // ===== D — SUPERIOR =====
   { sessao: "D", ordem: 1, grupoMuscular: "Peito", series: 3, reps: "8-12", descanso: "2 min", composto: true, pesoCorporal: false,
     opcoes: [
       v("supino-inclinado-maquina", "Supino inclinado na máquina", "Costas no encosto, escápulas para trás", "Leverage_Incline_Chest_Press"),

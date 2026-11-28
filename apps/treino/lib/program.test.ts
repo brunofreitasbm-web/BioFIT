@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getStatusPrograma } from "./program";
+import { getStatusAderencia, getStatusPrograma, seriesDaRodada, sessaoSugerida } from "./program";
 import type { RegistroSessao } from "./tipos";
 
 const sessao = (data: string, sessaoTipo: RegistroSessao["sessaoTipo"]): RegistroSessao => ({
@@ -22,5 +22,92 @@ describe("getStatusPrograma — meso 1 encerrado sem deload", () => {
     const sessoes = { ...antigas, "2026-10-27": [sessao("2026-10-27", "A")], "2026-10-28": [sessao("2026-10-28", "B")] };
     const s = getStatusPrograma("2026-10-04", "2026-10-29", "C", { log: [], sessoes });
     expect(s).toMatchObject({ meso: 2, rodada: 1, concluidasNaRodada: 2 });
+  });
+});
+
+// n sessões concluídas, uma por dia a partir de `inicio`, seguindo a fila A→E a partir de `primeira`.
+const FILA = ["A", "B", "C", "D", "E"] as const;
+function historico(n: number, inicio: string, primeira = 0) {
+  const sessoes: Record<string, RegistroSessao[]> = {};
+  for (let i = 0; i < n; i++) {
+    const data = new Date(Date.parse(`${inicio}T12:00:00Z`) + i * 86_400_000).toISOString().slice(0, 10);
+    sessoes[data] = [sessao(data, FILA[(primeira + i) % 5])];
+  }
+  return { log: [], sessoes };
+}
+
+describe("getStatusPrograma — rodadas e deload do meso 2", () => {
+  const status = (n: number) => getStatusPrograma("2026-10-04", "2027-03-01", null, historico(n, "2026-10-27"));
+
+  it("depois de 4 rodadas completas a próxima é o deload", () => {
+    expect(status(19)).toMatchObject({ meso: 2, rodada: 4, isDeload: false, concluidasNaRodada: 4 });
+    expect(status(20)).toMatchObject({ meso: 2, rodada: 5, isDeload: true, concluidasNaRodada: 0 });
+    expect(status(24)).toMatchObject({ meso: 2, rodada: 5, isDeload: true, concluidasNaRodada: 4 });
+  });
+
+  it("depois do deload começa o meso 3 na rodada 1", () => {
+    expect(status(25)).toMatchObject({ meso: 3, rodada: 1, isDeload: false, concluidasNaRodada: 0 });
+  });
+
+  it("a sessão de hoje já registrada não conta (não pula de rodada ao terminar a 5ª)", () => {
+    const h = historico(5, "2026-10-27"); // A..E, a última (E) em 2026-10-31
+    const s = getStatusPrograma("2026-10-04", "2026-10-31", "E", h);
+    expect(s).toMatchObject({ rodada: 1, concluidasNaRodada: 4, totalConcluidas: 4 });
+  });
+});
+
+describe("seriesDaRodada", () => {
+  it("no deload corta pela metade, arredondando para cima e com mínimo de 1", () => {
+    expect(seriesDaRodada(4, true)).toBe(2);
+    expect(seriesDaRodada(3, true)).toBe(2);
+    expect(seriesDaRodada(1, true)).toBe(1);
+    expect(seriesDaRodada(0, true)).toBe(1);
+  });
+  it("fora do deload não altera", () => {
+    expect(seriesDaRodada(3, false)).toBe(3);
+  });
+});
+
+describe("sessaoSugerida", () => {
+  it("sem histórico começa na A", () => {
+    expect(sessaoSugerida("2026-10-04", "2026-11-02", { log: [], sessoes: {} })).toBe("A");
+  });
+
+  it("depois da última concluída vem a seguinte da fila, e depois da E volta para A", () => {
+    expect(sessaoSugerida("2026-10-04", "2026-11-02", historico(2, "2026-10-30"))).toBe("C"); // A, B feitas
+    expect(sessaoSugerida("2026-10-04", "2026-11-05", historico(5, "2026-10-30"))).toBe("A"); // ... E feita
+  });
+
+  it("se hoje já tem sessão, mantém a de hoje mesmo concluída ou em andamento", () => {
+    const h = historico(2, "2026-10-30"); // A em 30/10, B em 31/10
+    h.sessoes["2026-11-01"] = [{ ...sessao("2026-11-01", "D"), fimISO: null }];
+    expect(sessaoSugerida("2026-10-04", "2026-11-01", h)).toBe("D");
+    expect(sessaoSugerida("2026-10-04", "2026-11-02", h)).toBe("C"); // D em andamento não conta como concluída
+  });
+});
+
+describe("getStatusAderencia", () => {
+  // Janela de 14 dias: 2026-11-01 a 2026-11-14.
+  const status = (hoje: string, n: number, extra: string[] = []) => {
+    const h = historico(n, "2026-11-01");
+    for (const d of extra) h.sessoes[d] = [sessao(d, "A")];
+    return getStatusAderencia("2026-11-01", hoje, h);
+  };
+
+  it("com a janela aberta ainda não decide, mesmo com poucas sessões", () => {
+    expect(status("2026-11-10", 3)).toMatchObject({ fim: "2026-11-14", realizadas: 3, diasRestantes: 5, decisao: "EM_ANDAMENTO" });
+  });
+
+  it("o último dia da janela ainda conta como em andamento", () => {
+    expect(status("2026-11-14", 3)).toMatchObject({ diasRestantes: 1, decisao: "EM_ANDAMENTO" });
+  });
+
+  it("fechada a janela, 8 ou mais sessões mantém o 5x; menos cai para upper/lower", () => {
+    expect(status("2026-11-15", 8)).toMatchObject({ diasRestantes: 0, decisao: "MANTER_5X" });
+    expect(status("2026-11-15", 7)).toMatchObject({ diasRestantes: 0, decisao: "CAIR_UPPER_LOWER" });
+  });
+
+  it("sessões depois do fim da janela não entram na contagem", () => {
+    expect(status("2026-11-20", 7, ["2026-11-15", "2026-11-18"])).toMatchObject({ realizadas: 7, decisao: "CAIR_UPPER_LOWER" });
   });
 });

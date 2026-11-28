@@ -180,7 +180,6 @@ export function deslocarRir(alvo: string, extra: number): string {
   return m ? `${Number(m[1]) + extra}-${Number(m[2]) + extra}` : alvo;
 }
 
-// ===== Status por métrica (ícones do cartão) =====
 
 export type NivelMetrica = "bom" | "atencao" | "alerta" | "sem_dado";
 
