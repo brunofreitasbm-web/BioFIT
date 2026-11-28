@@ -1,11 +1,8 @@
 import type { SessaoTreino } from "./tipos";
 import { SESSOES } from "./exercicios";
-import { getLog, getTodasSessoes } from "./storage";
 import { sessoesConcluidasEm, type DadosTreino } from "./dados";
 
-// Log + sessões; por padrão lidos do storage do navegador.
 type Historico = Pick<DadosTreino, "log" | "sessoes">;
-const historicoLocal = (): Historico => ({ log: getLog(), sessoes: getTodasSessoes() });
 
 // Programa sequencial A → B → C → D → A. A contagem é por treinos concluídos, não por
 // calendário: faltou um dia, o próximo da fila continua sendo o próximo.
@@ -23,7 +20,7 @@ export function proximaDaFila(sessao: SessaoTreino): SessaoTreino {
 
 // Sessão de hoje: se hoje já começou/terminou alguma (timer ou séries registradas), é ela (o app não pula para a próxima no
 // meio do dia). Senão, a seguinte à última concluída.
-export function sessaoSugerida(hojeISO: string, h: Historico = historicoLocal()): SessaoTreino {
+export function sessaoSugerida(hojeISO: string, h: Historico): SessaoTreino {
   const deHoje = h.sessoes[hojeISO] ?? [];
   if (deHoje.length > 0) return deHoje[deHoje.length - 1].sessaoTipo;
   // Quem registra séries sem apertar "Iniciar treino" continua na sessão que começou.
@@ -44,7 +41,7 @@ export interface StatusPrograma {
 
 // A própria sessão de hoje não entra na conta — senão, ao fechar o 4º treino da retomada, a
 // tela de hoje trocaria o volume no meio da sessão.
-export function getStatusPrograma(hojeISO: string, sessaoHoje: SessaoTreino | null, h: Historico = historicoLocal()): StatusPrograma {
+export function getStatusPrograma(hojeISO: string, sessaoHoje: SessaoTreino | null, h: Historico): StatusPrograma {
   const total = sessoesConcluidasEm(h).filter((s) => !(s.data === hojeISO && s.tipo === sessaoHoje)).length;
   return { totalConcluidas: total, retomada: total < TREINOS_DE_RETOMADA };
 }

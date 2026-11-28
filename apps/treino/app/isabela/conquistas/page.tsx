@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight, Dumbbell, Flame, Lock, Shield, Zap } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { ICON } from "@/lib/icones";

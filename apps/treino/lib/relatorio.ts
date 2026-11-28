@@ -1,7 +1,7 @@
 import { estimar1RM } from "./rm";
 import { getExercicio, type ExercicioCatalogo } from "./exercicios";
 import { MS_DIA, somaDias, toISODate } from "./datas";
-import type { GrupoMuscular, RegistroSessao, SerieRegistrada, SessaoTreino } from "./tipos";
+import { SESSOES_TREINO, type GrupoMuscular, type RegistroBikeIndoor, type RegistroSessao, type SerieRegistrada, type SessaoTreino } from "./tipos";
 
 // Resolve nome/grupo de um id do histórico. O app principal usa o catálogo dele; o /isabela
 // passa o dela.
@@ -99,14 +99,15 @@ export interface FrequenciaSessaoDe<T extends string> {
   ultimaData: string | null;
 }
 
-// Conta as sessões concluídas do período por tipo. `classificar` devolve o tipo da lista `tipos`
-// em que a sessão cai (ou null para ignorá-la); a ordem do resultado é a de `tipos`.
+// Conta as sessões concluídas do período por tipo; a ordem do resultado é a de `tipos`.
+// Sessão de tipo fora de `tipos` entra no balde `legado` (histórico do programa arquivado) ou,
+// sem `legado`, é ignorada.
 export function frequenciaPorTipo<T extends string>(
   periodoDias: number | "tudo",
   hoje: Date,
   sessoes: Record<string, { data: string; sessaoTipo: string; fimISO: string | null }[]>,
   tipos: readonly T[],
-  classificar: (sessaoTipo: string) => T | null,
+  legado?: T,
 ): FrequenciaSessaoDe<T>[] {
   const dataLimite = inicioDoPeriodo(periodoDias, hoje);
   const contagem = new Map<T, number>();
@@ -117,8 +118,8 @@ export function frequenciaPorTipo<T extends string>(
     for (const sessao of lista) {
       if (!sessao.fimISO) continue;
       if (dataLimite && sessao.data < dataLimite) continue;
-      const tipo = classificar(sessao.sessaoTipo);
-      if (tipo === null) continue;
+      const tipo = (tipos as readonly string[]).includes(sessao.sessaoTipo) ? (sessao.sessaoTipo as T) : legado;
+      if (tipo === undefined) continue;
       contagem.set(tipo, (contagem.get(tipo) ?? 0) + 1);
       const atual = ultima.get(tipo);
       if (!atual || sessao.data > atual) ultima.set(tipo, sessao.data);
@@ -137,18 +138,14 @@ export type FrequenciaSessao = FrequenciaSessaoDe<TipoFrequencia>;
 
 // A–E do programa atual + um balde "PPL" para as sessões do programa arquivado, para o
 // período "Tudo" não esconder o histórico anterior.
-const TIPOS_SESSAO: TipoFrequencia[] = ["A", "B", "C", "D", "E", "PPL"];
-
-function tipoFrequencia(sessaoTipo: string): TipoFrequencia {
-  return (TIPOS_SESSAO as string[]).includes(sessaoTipo) ? (sessaoTipo as TipoFrequencia) : "PPL";
-}
+const TIPOS_SESSAO: TipoFrequencia[] = [...SESSOES_TREINO, "PPL"];
 
 export function calcularFrequenciaPorSessao(
   periodoDias: number | "tudo",
   hoje: Date,
   sessoes: Record<string, RegistroSessao[]>,
 ): FrequenciaSessao[] {
-  return frequenciaPorTipo(periodoDias, hoje, sessoes, TIPOS_SESSAO, tipoFrequencia).filter(
+  return frequenciaPorTipo(periodoDias, hoje, sessoes, TIPOS_SESSAO, "PPL").filter(
     (f) => f.tipo !== "PPL" || f.sessoesConcluidas > 0,
   );
 }
@@ -319,4 +316,49 @@ export function evolucaoRecente(limite: number, log: SerieRegistrada[], catalogo
     });
   }
   return lista.slice(0, limite);
+}
+
+// A data (YYYY-MM-DD, meia-noite local) está a no máximo `periodo` dias de `agora`. Conta pelo
+// instante, não pelo dia do calendário: `agora` com hora avançada exclui o último dia da janela.
+function dentroDaJanela(data: string, periodo: number | "tudo", agora: Date): boolean {
+  if (periodo === "tudo") return true;
+  const diffDias = (agora.getTime() - new Date(data + "T00:00:00").getTime()) / MS_DIA;
+  return diffDias <= periodo;
+}
+
+export interface ResumoBike {
+  minutos: number;
+  sessoes: number;
+}
+
+export function resumoBike(periodo: number | "tudo", hoje: Date, bike: Record<string, RegistroBikeIndoor>): ResumoBike {
+  let minutos = 0;
+  let sessoes = 0;
+  for (const item of Object.values(bike)) {
+    if (!item.concluido || !dentroDaJanela(item.data, periodo, hoje)) continue;
+    minutos += item.tempoMinutos;
+    sessoes += 1;
+  }
+  return { minutos, sessoes };
+}
+
+export interface ResumoForca {
+  sessoes: RegistroSessao[]; // iniciadas no período, mais recentes primeiro
+  concluidas: number;
+  minutos: number; // soma das durações das concluídas
+}
+
+export function resumoForca(periodo: number | "tudo", hoje: Date, porDia: Record<string, RegistroSessao[]>): ResumoForca {
+  const sessoes = Object.values(porDia)
+    .flat()
+    .filter((s) => dentroDaJanela(s.data, periodo, hoje));
+  let concluidas = 0;
+  let minutos = 0;
+  for (const s of sessoes) {
+    if (!s.fimISO) continue;
+    concluidas += 1;
+    minutos += Math.max(0, Math.round((new Date(s.fimISO).getTime() - new Date(s.inicioISO).getTime()) / 60000));
+  }
+  sessoes.sort((a, b) => (a.data !== b.data ? b.data.localeCompare(a.data) : new Date(b.inicioISO).getTime() - new Date(a.inicioISO).getTime()));
+  return { sessoes, concluidas, minutos };
 }

@@ -7,7 +7,8 @@ export const INCREMENTO_SUPERIOR_KG = 2.5;
 export const INCREMENTO_INFERIOR = 0.05;
 export const INCREMENTO_MIN_KG = 0.5;
 export const REDUCAO_FALHA = 0.05; // falhou o piso 2 exposições seguidas → -5%
-export const REDUCAO_DELOAD = 0.1; // deload: carga -10%
+export const REDUCAO_DELOAD = 0.1;
+export const REDUCAO_DELOAD_PCT = Math.round(REDUCAO_DELOAD * 100);
 
 export interface FaixaReps {
   min: number;
@@ -76,7 +77,7 @@ export function sugerirProximaCarga(
       cargaKg: arredondar(carga * (1 - sinal * REDUCAO_DELOAD)),
       repsAlvo: faixaTexto(faixa),
       repsPreencher: faixa.min,
-      motivo: "deload: −10% e metade das séries, longe da falha",
+      motivo: `deload: −${REDUCAO_DELOAD_PCT}% e metade das séries, longe da falha`,
     };
   }
 

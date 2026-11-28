@@ -1,7 +1,6 @@
-import { analisar, diasTreinadosUnicosEm, sessoesConcluidasDe, ultimaExecucaoEm, type SessaoConcluida as SessaoConcluidaDe } from "@/lib/dados";
+import { analisar, sessoesConcluidasDe, type SessaoConcluida as SessaoConcluidaDe } from "@/lib/dados";
+import { SESSOES } from "./exercicios";
 import type { RegistroSessao, SerieRegistrada, SessaoTreino } from "./tipos";
-
-export { diasTreinadosUnicosEm, ultimaExecucaoEm };
 
 // Tudo que as contas do app precisam, já lido do localStorage (`lerDadosLocais` em storage.ts).
 // As funções puras abaixo recebem isto em vez de ler o storage, para serem testáveis.
@@ -27,14 +26,8 @@ export function dadosDoBackup(dados: Record<string, string | null | undefined>):
 }
 
 
-const SESSOES_PROGRAMA: SessaoTreino[] = ["A", "B", "C", "D"];
-
-export function ehSessaoDoPrograma(tipo: string): tipo is SessaoTreino {
-  return (SESSOES_PROGRAMA as string[]).includes(tipo);
-}
-
 export type SessaoConcluida = SessaoConcluidaDe<SessaoTreino>;
 
 export function sessoesConcluidasEm(d: Pick<DadosTreino, "log" | "sessoes">): SessaoConcluida[] {
-  return sessoesConcluidasDe(d, ehSessaoDoPrograma);
+  return sessoesConcluidasDe(d, SESSOES);
 }

@@ -1,13 +1,14 @@
-import type {
-  EscolhaDoDia,
-  PalpiteCalibracao,
-  RegistroBikeIndoor,
-  RegistroCorpo,
-  RegistroPostura,
-  RegistroSessao,
-  SerieRegistrada,
-  SerieRegistradaDe,
-  SessaoTreino,
+import {
+  SESSOES_TREINO,
+  type EscolhaDoDia,
+  type PalpiteCalibracao,
+  type RegistroBikeIndoor,
+  type RegistroCorpo,
+  type RegistroPostura,
+  type RegistroSessao,
+  type SerieRegistrada,
+  type SerieRegistradaDe,
+  type SessaoTreino,
 } from "./tipos";
 import { arred, media } from "./numeros";
 
@@ -29,6 +30,7 @@ export interface DadosTreino {
 // Fonte única das chaves do localStorage / backup / sync. Quem precisa de uma chave
 // (storage, merge, sync, servidor, painel) importa daqui.
 
+export const BACKUP_FORMATO = "biofit-treino-backup";
 export const PREFIXO_TREINO = "treino:";
 export const KEY_LOG = "treino:log";
 export const KEY_INICIO = "treino:dataInicio";
@@ -102,12 +104,6 @@ export function ultimaExecucaoEm<S extends SerieRegistradaDe<string>>(log: S[], 
 }
 
 
-const SESSOES_PROGRAMA: SessaoTreino[] = ["A", "B", "C", "D", "E"];
-
-export function ehSessaoDoPrograma(tipo: string): tipo is SessaoTreino {
-  return (SESSOES_PROGRAMA as string[]).includes(tipo);
-}
-
 export interface SessaoConcluida<T extends string = SessaoTreino> {
   data: string;
   tipo: T;
@@ -120,18 +116,18 @@ interface HistoricoDe {
 }
 
 // Uma sessão conta como concluída se foi terminada no timer OU se tem série registrada
-// (quem esquece de apertar "Terminar" não perde a sessão). `ehTipo` diz quais tipos são do
+// (quem esquece de apertar "Terminar" não perde a sessão). `tipos` lista os tipos do
 // programa da área (o app principal A–E; o /isabela A–D); `dataInicioISO` descarta o que veio antes.
 export function sessoesConcluidasDe<T extends string>(
   d: HistoricoDe,
-  ehTipo: (tipo: string) => tipo is T,
+  tipos: readonly T[],
   dataInicioISO = "",
 ): SessaoConcluida<T>[] {
   const porChave = new Map<string, SessaoConcluida<T>>();
   for (const lista of Object.values(d.sessoes)) {
     for (const r of lista) {
-      if (!r.fimISO || r.data < dataInicioISO || !ehTipo(r.sessaoTipo)) continue;
-      porChave.set(`${r.data}:${r.sessaoTipo}`, { data: r.data, tipo: r.sessaoTipo, quando: r.fimISO });
+      if (!r.fimISO || r.data < dataInicioISO || !(tipos as readonly string[]).includes(r.sessaoTipo)) continue;
+      porChave.set(`${r.data}:${r.sessaoTipo}`, { data: r.data, tipo: r.sessaoTipo as T, quando: r.fimISO });
     }
   }
   for (const s of d.log) {
@@ -145,7 +141,7 @@ export function sessoesConcluidasDe<T extends string>(
 
 // Registros do PPL não entram: têm tipo PUSH/PULL/LEGS e séries sem `sessao`.
 export function sessoesConcluidasEm(d: Pick<DadosTreino, "log" | "sessoes">, dataInicioISO: string): SessaoConcluida[] {
-  return sessoesConcluidasDe(d, ehSessaoDoPrograma, dataInicioISO);
+  return sessoesConcluidasDe(d, SESSOES_TREINO, dataInicioISO);
 }
 
 export function diasTreinadosUnicosEm(d: {

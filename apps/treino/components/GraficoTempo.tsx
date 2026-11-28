@@ -5,7 +5,7 @@ import { formatarDataCurta, numeroBR } from "@/lib/format";
 // Linha de uma métrica no tempo. O eixo x é proporcional às datas (as medições são irregulares),
 // não à posição, para um buraco de 3 meses aparecer como buraco.
 
-export interface PontoTempo {
+interface PontoTempo {
   data: string; // YYYY-MM-DD
   valor: number;
 }

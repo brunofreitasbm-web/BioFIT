@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Barlow, Barlow_Condensed } from "next/font/google";
 import "./globals.css";
+import { COR_PAPEL } from "@/lib/tema";
 import { NavTabs } from "@/components/NavTabs";
 import { TimerDescanso } from "@/components/TimerDescanso";
 import { RegistrarSW } from "@/components/RegistrarSW";
@@ -38,7 +39,7 @@ export const viewport = {
   width: "device-width",
   initialScale: 1,
   maximumScale: 1,
-  themeColor: "#faf8f3",
+  themeColor: COR_PAPEL,
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

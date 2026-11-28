@@ -26,4 +26,4 @@ export const resumoExercicios = (log: SerieRegistrada[]) => resumoExerciciosBase
 export const evolucaoRecente = (limite: number, log: SerieRegistrada[]) => evolucaoRecenteBase(limite, log, getExercicio);
 
 export const calcularFrequenciaPorSessao = (periodoDias: number | "tudo", hoje: Date, sessoes: Record<string, RegistroSessao[]>): FrequenciaSessao[] =>
-  frequenciaPorTipo(periodoDias, hoje, sessoes, SESSOES, (tipo) => (SESSOES as string[]).includes(tipo) ? (tipo as SessaoTreino) : null);
+  frequenciaPorTipo(periodoDias, hoje, sessoes, SESSOES);

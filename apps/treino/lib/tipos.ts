@@ -1,5 +1,3 @@
-import type { SessaoLegada } from "./arquivo/pplV4";
-
 export type GrupoMuscular =
   | "Peito"
   | "Costas"
@@ -15,7 +13,10 @@ export type GrupoMuscular =
 
 // Sequência fixa A → B → C → D → E → A. Não existe "treino de quarta": faltou um dia, faz o
 // próximo da fila.
-export type SessaoTreino = "A" | "B" | "C" | "D" | "E";
+export const SESSOES_TREINO = ["A", "B", "C", "D", "E"] as const;
+export type SessaoTreino = (typeof SESSOES_TREINO)[number];
+// Tipos de sessão do PPL arquivado (lib/arquivo/pplV4.ts); só aparecem em registros antigos.
+export type SessaoLegada = "PUSH" | "PULL" | "LEGS";
 export type EscolhaDoDia = SessaoTreino | "DESCANSO";
 
 // Uma variação de exercício para uma posição da sessão. Cada posição tem uma variação para o

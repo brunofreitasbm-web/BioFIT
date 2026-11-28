@@ -204,9 +204,6 @@ export const SLOTS: SlotPrograma[] = [
     ] },
 ];
 
-// Grupos de membro inferior: na progressão a carga sobe +5% (superior: menor incremento).
-export const GRUPOS_INFERIORES = new Set<GrupoMuscular>(["Quadríceps", "Posterior", "Glúteo", "Panturrilha"]);
-
 export const SESSOES: SessaoTreino[] = ["A", "B", "C", "D"];
 
 export const SESSAO_NOME: Record<SessaoTreino, string> = {
@@ -235,10 +232,6 @@ export function getSessaoCompleta(sessao: SessaoTreino, trocas: Record<string, s
       const escolhida = opcoes.find((o) => o.id === trocas[slotKey(slot)]) ?? opcoes[0];
       return { ...prescricao, ...escolhida, reps: escolhida.reps ?? reps, slotKey: slotKey(slot), opcoes, trocado: escolhida !== opcoes[0] };
     });
-}
-
-export function gruposDaSessao(sessao: SessaoTreino): GrupoMuscular[] {
-  return Array.from(new Set(SLOTS.filter((s) => s.sessao === sessao).map((s) => s.grupoMuscular)));
 }
 
 // Resolve nome/grupo de qualquer id que possa estar no histórico (padrão ou troca).

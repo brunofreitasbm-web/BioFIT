@@ -19,9 +19,9 @@ import type { Ponto2D, RegistroPostura, VistaPostura } from "./tipos";
 // Faixas de ruído entre sessões (ponto de partida, não medido nos seus dados).
 const RUIDO_ANGULO_GRAUS = 3;
 const RUIDO_INDICE_CIFOSE = 1.5;
-export const JANELA_DIAS = 180;
+const JANELA_DIAS = 180;
 const MIN_SESSOES = 3;
-export const MIN_SPAN_DIAS = 21;
+const MIN_SPAN_DIAS = 21;
 export const LEMBRETE_DIAS = 30;
 // Referência de literatura para o índice de cifose (flexicurve): acima disso costuma ser
 // chamado de hipercifose. Só orientação, nunca diagnóstico.

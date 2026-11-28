@@ -1,21 +1,15 @@
-import { comSerie, criarArmazenamentoLocal, iniciarNoMapa, reabrirNoMapa, semSerie, seriesDoExercicioNaDataEm, terminarNoMapa } from "@/lib/armazenamentoLocal";
-import { chaveRascunho } from "@/lib/dados";
+import { comSerie, criarArmazenamentoLocal, iniciarNoMapa, reabrirNoMapa, seriesDoExercicioNaDataEm, terminarNoMapa } from "@/lib/armazenamentoLocal";
+import { chaveRascunho, ultimaExecucaoEm } from "@/lib/dados";
 import { SESSOES } from "./exercicios";
 import type { RegistroSessao, SerieRegistrada, SessaoTreino } from "./tipos";
 import {
   dadosDoBackup,
-  diasTreinadosUnicosEm,
   KEY_CELEBRADO,
   KEY_LOG,
   KEY_SESSOES,
   KEY_TROCAS,
-  sessoesConcluidasEm,
-  ultimaExecucaoEm,
   type DadosTreino,
-  type SessaoConcluida,
 } from "./dados";
-
-export type { SessaoConcluida };
 
 const { gravarLocal, gravarJson, lerLocal } = criarArmazenamentoLocal();
 
@@ -25,10 +19,6 @@ const saveLog = (log: SerieRegistrada[]) => gravarJson(KEY_LOG, log);
 
 export function upsertSerie(entry: SerieRegistrada): boolean {
   return saveLog(comSerie(getLog(), entry));
-}
-
-export function removerSerie(exercicioId: string, data: string, serieNumero: number): boolean {
-  return saveLog(semSerie(getLog(), { exercicioId, data, serieNumero }));
 }
 
 export function seriesDoExercicioNaData(exercicioId: string, data: string): SerieRegistrada[] {
@@ -119,14 +109,6 @@ export function setTroca(slotKey: string, exercicioId: string | null): boolean {
 }
 
 
-export function sessoesConcluidas(): SessaoConcluida[] {
-  return sessoesConcluidasEm({ log: getLog(), sessoes: getTodasSessoes() });
-}
-
-export function diasTreinadosUnicos(): string[] {
-  return diasTreinadosUnicosEm({ log: getLog(), sessoes: getTodasSessoes() });
-}
-
 
 export interface Celebrado {
   conquistas: string[];
@@ -150,6 +132,8 @@ export function getCelebrado(): Celebrado {
 }
 
 export const setCelebrado = (c: Celebrado): boolean => gravarJson(KEY_CELEBRADO, c);
+
+export const getHistorico = (): Pick<DadosTreino, "log" | "sessoes"> => ({ log: getLog(), sessoes: getTodasSessoes() });
 
 export function lerDadosLocais(): DadosTreino {
   if (typeof window === "undefined") return dadosDoBackup({});

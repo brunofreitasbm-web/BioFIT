@@ -11,7 +11,7 @@ import { TrocaExercicio } from "./TrocaExercicio";
 import { cn } from "@/lib/cn";
 import { textoDeEsforco } from "@/lib/isabela/descanso";
 import { parseDescansoSegundos } from "@/lib/timerDescanso";
-import { GRUPOS_INFERIORES } from "@/lib/isabela/exercicios";
+import { GRUPOS_INFERIORES } from "@/lib/grupos";
 import { sugerirProximaCarga } from "@/lib/progressao";
 import { seriesDoDia } from "@/lib/isabela/program";
 import { maiorCargaAntes, seriesDoExercicioNaData, ultimaExecucao, upsertSerie } from "@/lib/isabela/storage";

@@ -65,7 +65,6 @@ export type TimerDescansoApi = ReturnType<typeof criarTimerDescanso>;
 
 export const timerTreino = criarTimerDescanso("treino");
 export const { getDescansoAtivo, iniciarDescanso, ajustarDescanso, pararDescanso } = timerTreino;
-export const EVENTO_DESCANSO = timerTreino.evento;
 
 export function restanteSeg(fimEm: number, agora: number): number {
   return Math.max(0, Math.ceil((fimEm - agora) / 1000));

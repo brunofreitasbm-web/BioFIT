@@ -19,7 +19,7 @@ const DIAS_LAPIDE = 90;
 
 export const chaveSerie = (s: Pick<SerieRegistrada, "exercicioId" | "data" | "serieNumero">) =>
   `serie:${s.exercicioId}|${s.data}|${s.serieNumero}`;
-export const chaveSessao = (r: Pick<RegistroSessao, "data" | "sessaoTipo">) => `sessao:${r.data}|${r.sessaoTipo}`;
+const chaveSessao = (r: Pick<RegistroSessao, "data" | "sessaoTipo">) => `sessao:${r.data}|${r.sessaoTipo}`;
 export const chaveBike = (data: string) => `bike:${data}`;
 export const chaveCorpo = (chave: string) => `corpo:${chave}`;
 export const chavePostura = (chave: string) => `postura:${chave}`;

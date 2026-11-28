@@ -5,11 +5,11 @@ import { sessoesConcluidasEm, type DadosTreino } from "./dados";
 
 export type Historico = Pick<DadosTreino, "log" | "sessoes">;
 
-// Programa sequencial: 1 rodada = A+B+C+D+E (5 sessões). Rodadas 1–4 = treino, rodada 5 =
+// Programa sequencial: 1 rodada = todas as sessões (A+B+C+D+E). Rodadas 1–4 = treino, rodada 5 =
 // deload, depois troca de mesociclo (todos os exercícios mudam). A contagem é por sessões
 // concluídas, não por calendário: semana fraca alonga o meso, mas cada exercício recebe as
 // mesmas 4 exposições.
-export const SESSOES_POR_RODADA = 5;
+export const SESSOES_POR_RODADA = SESSOES.length;
 export const RODADAS_TREINO = 4;
 export const RODADA_DELOAD = 5;
 export const SESSOES_POR_MESO = SESSOES_POR_RODADA * RODADA_DELOAD;

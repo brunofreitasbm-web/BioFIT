@@ -1,14 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { calcularVolumePorGrupo, evolucaoRecente, semanasNoPeriodo, totalSeriesNoPeriodo, type EvolucaoRecente, type VolumeGrupo } from "@/lib/relatorio";
+import { calcularVolumePorGrupo, evolucaoRecente, resumoBike, resumoForca, semanasNoPeriodo, totalSeriesNoPeriodo, type EvolucaoRecente, type ResumoBike, type ResumoForca, type VolumeGrupo } from "@/lib/relatorio";
 import { getDataInicio, getHistorico, getTodosBikeIndoor, getTodasSessoes } from "@/lib/storage";
-import { DATA_FIM_MESO_1, getStatusPrograma, type StatusPrograma } from "@/lib/program";
+import type { StatusPrograma } from "@/lib/program";
 import { toISODate } from "@/lib/datas";
-import { sessoesConcluidasEm } from "@/lib/dados";
-import { diasDoMeso } from "@/lib/mapaMeso";
+import { mapaMesoDe } from "@/lib/mapaMeso";
 import { MapaMeso } from "@/components/MapaMeso";
-import type { RegistroSessao } from "@/lib/tipos";
 import { cn } from "@/lib/cn";
 import { RelatorioTabs } from "@/components/RelatorioTabs";
 import { SeletorPeriodo, type Periodo } from "@/components/SeletorPeriodo";
@@ -34,12 +32,9 @@ export default function RelatorioPage() {
 
   const [mapaMeso, setMapaMeso] = useState<{ status: StatusPrograma; dias: string[] } | null>(null);
 
-  const [totalMinutosBike, setTotalMinutosBike] = useState<number>(0);
-  const [sessoesBikeCount, setSessoesBikeCount] = useState<number>(0);
-
-  const [sessoesForca, setSessoesForca] = useState<RegistroSessao[]>([]);
-  const [totalMinutosForca, setTotalMinutosForca] = useState<number>(0);
-  const [sessoesForcaCount, setSessoesForcaCount] = useState<number>(0);
+  const [bike, setBike] = useState<ResumoBike>({ minutos: 0, sessoes: 0 });
+  const [forca, setForca] = useState<ResumoForca>({ sessoes: [], concluidas: 0, minutos: 0 });
+  const sessoesForca = forca.sessoes;
 
   useEffect(() => {
     const agora = new Date();
@@ -49,65 +44,10 @@ export default function RelatorioPage() {
     setEvolucao(evolucaoRecente(6, historico.log));
 
     const inicio = getDataInicio();
-    if (inicio) {
-      const status = getStatusPrograma(inicio, toISODate(agora), null, historico);
-      const datas = sessoesConcluidasEm(historico, inicio)
-        .filter((s) => s.data > DATA_FIM_MESO_1)
-        .map((s) => s.data);
-      setMapaMeso({ status, dias: diasDoMeso(status.meso, datas) });
-    } else {
-      setMapaMeso(null);
-    }
+    setMapaMeso(inicio ? mapaMesoDe(historico, inicio, toISODate(agora)) : null);
 
-    const bikeData = getTodosBikeIndoor();
-    let minBikeSum = 0;
-    let countBike = 0;
-
-    Object.values(bikeData).forEach((item) => {
-      if (!item.concluido) return;
-      if (periodo !== "tudo") {
-        const itemData = new Date(item.data + "T00:00:00");
-        const diffDias = (agora.getTime() - itemData.getTime()) / (1000 * 3600 * 24);
-        if (diffDias > periodo) return;
-      }
-      minBikeSum += item.tempoMinutos;
-      countBike += 1;
-    });
-
-    setTotalMinutosBike(minBikeSum);
-    setSessoesBikeCount(countBike);
-
-    const sessoesMap = getTodasSessoes();
-    const listaFiltrada: RegistroSessao[] = [];
-    let minForcaSum = 0;
-    let countForca = 0;
-
-    Object.values(sessoesMap).forEach((lista) => {
-      lista.forEach((sessao) => {
-        if (periodo !== "tudo") {
-          const sessaoData = new Date(sessao.data + "T00:00:00");
-          const diffDias = (agora.getTime() - sessaoData.getTime()) / (1000 * 3600 * 24);
-          if (diffDias > periodo) return;
-        }
-
-        listaFiltrada.push(sessao);
-
-        if (sessao.fimISO) {
-          countForca += 1;
-          const duracaoMs = new Date(sessao.fimISO).getTime() - new Date(sessao.inicioISO).getTime();
-          minForcaSum += Math.max(0, Math.round(duracaoMs / (1000 * 60)));
-        }
-      });
-    });
-
-    listaFiltrada.sort((a, b) => {
-      if (a.data !== b.data) return b.data.localeCompare(a.data);
-      return new Date(b.inicioISO).getTime() - new Date(a.inicioISO).getTime();
-    });
-
-    setSessoesForca(listaFiltrada);
-    setTotalMinutosForca(minForcaSum);
-    setSessoesForcaCount(countForca);
+    setBike(resumoBike(periodo, agora, getTodosBikeIndoor()));
+    setForca(resumoForca(periodo, agora, getTodasSessoes()));
   }, [periodo, versaoDados]);
 
   return (
@@ -122,14 +62,14 @@ export default function RelatorioPage() {
       <SeletorPeriodo valor={periodo} onChange={setPeriodo} />
 
       <div className="grid grid-cols-3 gap-2">
-        <Kpi Icone={Dumbbell} valor={String(sessoesForcaCount)} rotulo="sessões" />
+        <Kpi Icone={Dumbbell} valor={String(forca.concluidas)} rotulo="sessões" />
         <Kpi Icone={BarChart3} valor={volumes ? String(totalSeriesNoPeriodo(volumes)) : "–"} rotulo="séries" />
-        <Kpi Icone={Timer} valor={String(totalMinutosForca)} rotulo="min de treino" />
+        <Kpi Icone={Timer} valor={String(forca.minutos)} rotulo="min de treino" />
       </div>
-      {sessoesBikeCount > 0 && (
+      {bike.sessoes > 0 && (
         <p className="flex items-center gap-2 text-xs text-ink-muted">
           <Bike aria-hidden="true" size={ICON.sm} className="text-accent" />
-          Bike indoor: {sessoesBikeCount} sessão(ões) · {totalMinutosBike} min
+          Bike indoor: {bike.sessoes} sessão(ões) · {bike.minutos} min
         </p>
       )}
 

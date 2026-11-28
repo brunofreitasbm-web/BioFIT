@@ -23,6 +23,7 @@ export function NavTabs() {
     <nav
       role="navigation"
       aria-label="Navegação Principal"
+      data-nav-principal
       className="fixed inset-x-0 bottom-0 z-nav mx-auto flex max-w-xl gap-1.5 px-2"
       style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
     >

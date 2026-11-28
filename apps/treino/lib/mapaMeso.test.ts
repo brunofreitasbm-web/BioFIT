@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { SESSOES_POR_MESO } from "./program";
-import { celulasDoMeso, diasDoMeso } from "./mapaMeso";
+import { celulasDoMeso, diasDoMeso, mapaMesoDe } from "./mapaMeso";
+import type { RegistroSessao } from "./tipos";
 
 describe("diasDoMeso", () => {
   it("as sessões depois do corte entram no meso 2, na ordem", () => {
@@ -37,5 +38,31 @@ describe("celulasDoMeso", () => {
     expect(g.flat().filter((c) => c.estado === "feita")).toHaveLength(7);
     expect(g.flat().filter((c) => c.estado === "pendente")).toHaveLength(SESSOES_POR_MESO - 8);
     expect(g.flat().at(-1)).toEqual({ estado: "pendente", dia: null });
+  });
+});
+
+describe("mapaMesoDe", () => {
+  const sessao = (data: string, sessaoTipo: RegistroSessao["sessaoTipo"]): RegistroSessao => ({
+    data,
+    sessaoTipo,
+    inicioISO: `${data}T10:00:00.000Z`,
+    fimISO: `${data}T11:00:00.000Z`,
+  });
+
+  it("junta o status do meso 2 com os dias das sessões feitas depois do corte", () => {
+    const sessoes = {
+      "2026-10-26": [sessao("2026-10-26", "E")], // dia do corte: não entra nos dias
+      "2026-10-27": [sessao("2026-10-27", "A")],
+      "2026-10-29": [sessao("2026-10-29", "B")],
+    };
+    const { status, dias } = mapaMesoDe({ log: [], sessoes }, "2026-10-04", "2026-10-30");
+    expect(status).toMatchObject({ meso: 2, rodada: 1, concluidasNaRodada: 2 });
+    expect(dias).toEqual(["27", "29"]);
+  });
+
+  it("sem sessões depois do corte, o mapa do meso 2 fica sem dias", () => {
+    const { status, dias } = mapaMesoDe({ log: [], sessoes: { "2026-10-26": [sessao("2026-10-26", "E")] } }, "2026-10-04", "2026-10-27");
+    expect(status.meso).toBe(2);
+    expect(dias).toEqual([]);
   });
 });

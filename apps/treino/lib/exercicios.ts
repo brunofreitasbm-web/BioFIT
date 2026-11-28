@@ -1,4 +1,4 @@
-import type { ExercicioEfetivo, GrupoMuscular, SessaoTreino, SlotPrograma, VariacaoExercicio } from "./tipos";
+import { SESSOES_TREINO, type ExercicioEfetivo, type GrupoMuscular, type SessaoTreino, type SlotPrograma, type VariacaoExercicio } from "./tipos";
 import { EXERCICIOS_PPL_V4 } from "./arquivo/pplV4";
 import { PROGRAMA_MESOS_23, type DefExercicioMeso } from "./programaMesos23";
 
@@ -224,10 +224,9 @@ export const SLOTS: SlotPrograma[] = [
 // Exercícios em que o número registrado é a ASSISTÊNCIA (progredir = descer o número).
 export const EXERCICIOS_ASSISTIDOS = new Set(["graviton-neutra"]);
 
-// Grupos de membro inferior: na progressão a carga sobe +5% (superior: menor incremento).
-export const GRUPOS_INFERIORES = new Set<GrupoMuscular>(["Quadríceps", "Posterior", "Glúteo", "Panturrilha"]);
+export { GRUPOS_INFERIORES } from "./grupos";
 
-export const SESSOES: SessaoTreino[] = ["A", "B", "C", "D", "E"];
+export const SESSOES: SessaoTreino[] = [...SESSOES_TREINO];
 
 export const SESSAO_NOME: Record<SessaoTreino, string> = {
   A: "Upper",

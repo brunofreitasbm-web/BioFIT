@@ -7,10 +7,12 @@ import {
   formatarSeries,
   historicoExercicio,
   recordesPessoais,
+  resumoBike,
+  resumoForca,
   semanasNoPeriodo,
   totalSeriesNoPeriodo,
 } from "./relatorio";
-import type { RegistroSessao, SerieRegistrada } from "./tipos";
+import type { RegistroBikeIndoor, RegistroSessao, SerieRegistrada } from "./tipos";
 
 const HOJE = new Date(2026, 9, 24, 12); // 24/10/2026, hora local
 const CATALOGO: Record<string, ExercicioCatalogo> = {
@@ -130,5 +132,62 @@ describe("historicoExercicio e recordesPessoais", () => {
     expect(recordesPessoais("supino", undefined, log).cargaMax).toEqual({ kg: 60, data: "2026-10-20" });
     expect(recordesPessoais("supino", "2026-10-20", log).cargaMax).toEqual({ kg: 40, data: "2026-10-10" });
     expect(recordesPessoais("supino", "2026-10-10", log)).toEqual({ cargaMax: null, melhor1RM: null });
+  });
+});
+
+describe("resumoBike", () => {
+  const bike = (data: string, tempoMinutos: number, concluido = true): RegistroBikeIndoor => ({ data, tempoMinutos, concluido, registradoEm: `${data}T10:00:00Z` });
+  const mapa = Object.fromEntries(
+    [bike("2026-10-23", 30), bike("2026-10-20", 40), bike("2026-10-22", 25, false), bike("2026-09-01", 50)].map((b) => [b.data, b]),
+  );
+
+  it("soma minutos e sessões só das concluídas dentro da janela", () => {
+    expect(resumoBike(7, HOJE, mapa)).toEqual({ minutos: 70, sessoes: 2 });
+  });
+
+  it("'tudo' inclui o histórico antigo, ainda sem as não concluídas", () => {
+    expect(resumoBike("tudo", HOJE, mapa)).toEqual({ minutos: 120, sessoes: 3 });
+  });
+
+  it("sem registros, zera", () => {
+    expect(resumoBike(30, HOJE, {})).toEqual({ minutos: 0, sessoes: 0 });
+  });
+
+  it("a janela é medida pelo instante: ao meio-dia, 7 dias atrás à meia-noite ainda entra", () => {
+    // 17/10 00:00 está a 7,5 dias de 24/10 12:00: fora; 18/10 está a 6,5: dentro.
+    expect(resumoBike(7, HOJE, { a: bike("2026-10-17", 10), b: bike("2026-10-18", 20) })).toEqual({ minutos: 20, sessoes: 1 });
+  });
+});
+
+describe("resumoForca", () => {
+  const reg = (data: string, sessaoTipo: string, hora: string, minutos: number | null): RegistroSessao =>
+    ({
+      data,
+      sessaoTipo,
+      inicioISO: `${data}T${hora}:00.000Z`,
+      fimISO: minutos === null ? null : new Date(new Date(`${data}T${hora}:00.000Z`).getTime() + minutos * 60000).toISOString(),
+    }) as RegistroSessao;
+  const porDia = {
+    "2026-10-22": [reg("2026-10-22", "A", "08:00", 50), reg("2026-10-22", "B", "19:00", null)],
+    "2026-10-20": [reg("2026-10-20", "E", "07:00", 40)],
+    "2026-09-01": [reg("2026-09-01", "C", "07:00", 60)],
+  };
+
+  it("lista as iniciadas na janela, mais recentes primeiro, e soma só as concluídas", () => {
+    const r = resumoForca(7, HOJE, porDia);
+    expect(r.sessoes.map((x) => `${x.data}:${x.sessaoTipo}`)).toEqual(["2026-10-22:B", "2026-10-22:A", "2026-10-20:E"]);
+    expect(r.concluidas).toBe(2);
+    expect(r.minutos).toBe(90);
+  });
+
+  it("'tudo' traz todas", () => {
+    const r = resumoForca("tudo", HOJE, porDia);
+    expect(r.sessoes).toHaveLength(4);
+    expect(r.minutos).toBe(150);
+  });
+
+  it("duração negativa (relógio errado) conta 0 minutos", () => {
+    const invertida = { "2026-10-22": [{ ...reg("2026-10-22", "A", "10:00", 30), fimISO: "2026-10-22T09:00:00.000Z" }] };
+    expect(resumoForca(7, HOJE, invertida)).toMatchObject({ concluidas: 1, minutos: 0 });
   });
 });

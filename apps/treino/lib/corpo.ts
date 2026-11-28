@@ -19,7 +19,7 @@ export const RUIDO_GORDURA_PP = 1.5; // pontos percentuais de gordura
 export const RUIDO_MASSA_MAGRA_KG = 1;
 // Variação média de 1RM (%) a partir da qual a força conta como subindo/caindo.
 export const LIMIAR_FORCA_PCT = 2;
-export const JANELA_DIAS = 180;
+const JANELA_DIAS = 180;
 const MAX_LEITURAS = 6;
 export const MIN_LEITURAS = 4;
 export const MIN_SPAN_DIAS = 28;

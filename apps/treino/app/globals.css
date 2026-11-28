@@ -294,7 +294,7 @@ body[data-descanso] main {
 }
 
 /* Série em foco (tela cheia): sem abas, e o timer sobe para ficar acima do botão de registrar. */
-body[data-foco] nav[aria-label="Navegação Principal"] {
+body[data-foco] nav[data-nav-principal] {
   display: none;
 }
 html[data-tema="papel"] body[data-foco] {

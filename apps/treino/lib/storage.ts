@@ -10,11 +10,10 @@ import type {
 } from "./tipos";
 import { CHAVES_STORAGE_PPL_V4 } from "./arquivo/pplV4";
 import {
+  BACKUP_FORMATO,
   CHAVES_BACKUP,
-  CHAVES_DADOS,
   CHAVES_TEXTO,
   chaveRascunho,
-  dadosDoBackup,
   diasTreinadosUnicosEm,
   erroMedioCalibracaoEm,
   KEY_ARQUIVO_PPL,
@@ -33,9 +32,9 @@ import {
   ultimaExecucaoEm,
   type DadosTreino,
 } from "./dados";
-import { comSerie, criarArmazenamentoLocal, iniciarNoMapa, reabrirNoMapa, semSerie, seriesDoExercicioNaDataEm, terminarNoMapa } from "./armazenamentoLocal";
+import { comSerie, criarArmazenamentoLocal, iniciarNoMapa, reabrirNoMapa, seriesDoExercicioNaDataEm, terminarNoMapa } from "./armazenamentoLocal";
 import { juntarMedicoes, type MedicaoBioimpedancia } from "./bioimpedancia";
-import { chaveBike, chavePostura, chavesAlteradas, chaveSerie, mesclar, registrarRemocao, type Removido } from "./merge";
+import { chaveBike, chavePostura, chavesAlteradas, mesclar, registrarRemocao, type Removido } from "./merge";
 
 const VERSAO_PROGRAMA = "ulppl-meso1";
 
@@ -66,12 +65,6 @@ const saveLog = (log: SerieRegistrada[]) => gravarJson(KEY_LOG, log);
 
 export function upsertSerie(entry: SerieRegistrada): boolean {
   return saveLog(comSerie(getLog(), entry));
-}
-
-export function removerSerie(exercicioId: string, data: string, serieNumero: number): boolean {
-  const log = semSerie(getLog(), { exercicioId, data, serieNumero });
-  anotarRemocao(chaveSerie({ exercicioId, data, serieNumero }));
-  return saveLog(log);
 }
 
 export function seriesDoExercicioNaData(exercicioId: string, data: string): SerieRegistrada[] {
@@ -251,16 +244,9 @@ function anotarRemocao(chave: string): void {
   }
 }
 
-export function lerDadosLocais(): DadosTreino {
-  if (typeof window === "undefined") return dadosDoBackup({});
-  return dadosDoBackup(Object.fromEntries(CHAVES_DADOS.map((k) => [k, window.localStorage.getItem(k)])));
-}
-
 // Tudo que o app guarda vive em chaves "treino:*" do localStorage deste navegador. O backup
 // é um JSON com o valor bruto de cada chave, para restaurar em outro aparelho ou após limpar
 // os dados do site.
-
-const BACKUP_FORMATO = "biofit-treino-backup";
 
 export interface BackupTreino {
   formato: typeof BACKUP_FORMATO;

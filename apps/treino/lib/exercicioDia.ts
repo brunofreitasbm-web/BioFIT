@@ -1,12 +1,12 @@
 import { alvoDeEsforco } from "./descanso";
-import { EXERCICIOS_ASSISTIDOS, GRUPOS_INFERIORES, partidaKg } from "./exercicios";
+import { EXERCICIOS_ASSISTIDOS, partidaKg } from "./exercicios";
+import { GRUPOS_INFERIORES } from "./grupos";
 import { seriesDaRodada, type StatusPrograma } from "./program";
 import { deslocarRir, type Prontidao } from "./prontidao";
-import { sugerirProximaCarga } from "./progressao";
+import { REDUCAO_DELOAD, sugerirProximaCarga } from "./progressao";
 import { e1rm, estimar1RM } from "./rm";
 import type { ExercicioEfetivo, SerieRegistrada } from "./tipos";
 
-const REDUCAO_DELOAD_CARGA = 0.9;
 const TOLERANCIA_PR = 1e-9;
 
 const registrada = (s: SerieRegistrada) => s.cargaKg !== null || s.reps !== null;
@@ -27,7 +27,7 @@ function arredondarMeioKg(kg: number): number {
 
 // PR de hoje: alguma série confirmada hoje supera o melhor 1RM estimado de antes de hoje.
 // No Graviton o número é assistência, então "mais kg" não é recorde.
-export function bateuPR(series: SerieRegistrada[], recorde1RMAnterior: number | null, assistencia: boolean): boolean {
+function bateuPR(series: SerieRegistrada[], recorde1RMAnterior: number | null, assistencia: boolean): boolean {
   return (
     !assistencia &&
     recorde1RMAnterior !== null &&
@@ -74,7 +74,7 @@ export function derivarExercicio({ exercicio, status, series, ultima, anterior, 
 
   // Carga pré-preenchida: última carga usada; no deload, ela −10%; sem histórico, a "Partida (kg)".
   const ultimaCarga = ultima.find((s) => s.serieNumero === 1)?.cargaKg ?? null;
-  const cargaDeload = status.isDeload && ultimaCarga ? arredondarMeioKg(ultimaCarga * REDUCAO_DELOAD_CARGA) : null;
+  const cargaDeload = status.isDeload && ultimaCarga ? arredondarMeioKg(ultimaCarga * (1 - REDUCAO_DELOAD)) : null;
   const cargaInicial = cargaDeload ?? ultimaCarga ?? partidaKg(exercicio.partida);
 
   const assistencia = EXERCICIOS_ASSISTIDOS.has(exercicio.id);

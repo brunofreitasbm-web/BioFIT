@@ -7,10 +7,9 @@ import { ICON } from "@/lib/icones";
 import { erroMedioCalibracao, getDataInicio, setDataInicio } from "@/lib/storage";
 import { SESSAO_NOME, SESSOES } from "@/lib/exercicios";
 import { ADERENCIA_META, ADERENCIA_MINIMO, RODADA_DELOAD, RODADAS_TREINO, SESSOES_POR_RODADA } from "@/lib/program";
-import { INCREMENTO_INFERIOR, REDUCAO_DELOAD } from "@/lib/progressao";
+import { INCREMENTO_INFERIOR, REDUCAO_DELOAD_PCT } from "@/lib/progressao";
 
 const SEQUENCIA = SESSOES.map((letra) => `${letra} ${SESSAO_NOME[letra]}`).join(" → ");
-const DELOAD_PCT = Math.round(REDUCAO_DELOAD * 100);
 const INCREMENTO_INFERIOR_PCT = Math.round(INCREMENTO_INFERIOR * 100);
 
 export function GuiaModal({ dataInicio, onDataInicioChange }: { dataInicio: string; onDataInicioChange: (iso: string) => void }) {
@@ -141,7 +140,7 @@ export function GuiaModal({ dataInicio, onDataInicioChange }: { dataInicio: stri
                 você progrediu.
               </p>
               <p>
-                <strong className="text-ink">Deload (rodada {RODADA_DELOAD}):</strong> metade das séries, mesmas reps, carga −{DELOAD_PCT}%, longe
+                <strong className="text-ink">Deload (rodada {RODADA_DELOAD}):</strong> metade das séries, mesmas reps, carga −{REDUCAO_DELOAD_PCT}%, longe
                 da falha. Serve para dissipar fadiga antes de trocar os exercícios.
               </p>
               <p>

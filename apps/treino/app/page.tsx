@@ -6,7 +6,7 @@ import { pararDescanso } from "@/lib/timerDescanso";
 import { recordesPessoais } from "@/lib/relatorio";
 import { getStatusAderencia, getStatusPrograma, sessaoSugerida as calcularSessaoSugerida } from "@/lib/program";
 import { somaDias, toISODate } from "@/lib/datas";
-import { REDUCAO_DELOAD } from "@/lib/progressao";
+import { REDUCAO_DELOAD_PCT } from "@/lib/progressao";
 import { sessaoEfetiva as calcularSessaoEfetiva } from "@/lib/sessaoDoDia";
 import { getSessaoCompleta, SESSAO_LABEL, SESSAO_NOME } from "@/lib/exercicios";
 import { calcularStreak, gerarInsightHoje, gerarInsightProximo } from "@/lib/motivacao";
@@ -261,7 +261,7 @@ export default function HojePage() {
       {status?.isDeload && sessaoEfetiva && (
         <p className="mb-3 flex items-center gap-2 rounded-xl border border-danger/30 bg-danger-soft px-3 py-2.5 text-xs font-semibold text-danger">
           <AlertTriangle aria-hidden="true" size={ICON.sm} className="shrink-0" />
-          Deload: metade das séries, carga −{Math.round(REDUCAO_DELOAD * 100)}%, longe da falha
+          Deload: metade das séries, carga −{REDUCAO_DELOAD_PCT}%, longe da falha
         </p>
       )}
 

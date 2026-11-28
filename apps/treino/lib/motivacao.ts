@@ -1,6 +1,7 @@
 import { getSessaoCompleta, SESSAO_LABEL } from "./exercicios";
 import { somaDias } from "./datas";
 import { proximaDaFila, RODADAS_TREINO, type StatusPrograma } from "./program";
+import { REDUCAO_DELOAD_PCT } from "./progressao";
 import type { SessaoTreino } from "./tipos";
 
 export function calcularStreak(hojeISO: string, diasTreinados: string[]): number {
@@ -40,7 +41,7 @@ export function gerarInsightHoje(status: StatusPrograma, hojeISO: string, sessao
   if (status.isDeload) {
     return {
       titulo: `${labelRodada(status)}`,
-      mensagem: "Metade das séries, mesmas reps, carga −10%, longe da falha. Serve para dissipar fadiga antes de trocar todos os exercícios.",
+      mensagem: `Metade das séries, mesmas reps, carga −${REDUCAO_DELOAD_PCT}%, longe da falha. Serve para dissipar fadiga antes de trocar todos os exercícios.`,
     };
   }
 

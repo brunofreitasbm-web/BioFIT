@@ -48,10 +48,6 @@ export function comSerie<S extends ChaveSerie>(log: S[], entry: S): S[] {
   return log;
 }
 
-export function semSerie<S extends ChaveSerie>(log: S[], { exercicioId, data, serieNumero }: ChaveSerie): S[] {
-  return log.filter((s) => !(s.exercicioId === exercicioId && s.data === data && s.serieNumero === serieNumero));
-}
-
 export function seriesDoExercicioNaDataEm<S extends ChaveSerie>(log: S[], exercicioId: string, data: string): S[] {
   return log.filter((s) => s.exercicioId === exercicioId && s.data === data).sort((a, b) => a.serieNumero - b.serieNumero);
 }

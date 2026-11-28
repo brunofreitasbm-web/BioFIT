@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { getCelebrado, getSessaoAtiva, getSessaoEscolhida, getTrocas, iniciarSessao, reabrirSessao, setCelebrado, setSessaoEscolhida, setTroca, terminarSessao } from "@/lib/isabela/storage";
+import { getCelebrado, getHistorico, getSessaoAtiva, getSessaoEscolhida, getTrocas, iniciarSessao, reabrirSessao, setCelebrado, setSessaoEscolhida, setTroca, terminarSessao } from "@/lib/isabela/storage";
 import { pararDescanso } from "@/lib/isabela/timerDescanso";
 import type { SessaoTreino } from "@/lib/isabela/tipos";
 import { getStatusPrograma, proximaDaFila, seriesDoDia, sessaoSugerida as calcularSessaoSugerida, SERIES_NA_RETOMADA } from "@/lib/isabela/program";
@@ -43,9 +43,10 @@ export default function HojePage() {
     setPronto(true);
   }, [hojeISO]);
 
-  const sugerida = pronto ? calcularSessaoSugerida(hojeISO) : "A";
+  const historico = pronto ? getHistorico() : null;
+  const sugerida = historico ? calcularSessaoSugerida(hojeISO, historico) : "A";
   const sessao = escolhida ?? sugerida;
-  const status = pronto ? getStatusPrograma(hojeISO, sessao) : null;
+  const status = historico ? getStatusPrograma(hojeISO, sessao, historico) : null;
   const retomada = status?.retomada ?? false;
   const exercicios = useMemo(() => getSessaoCompleta(sessao, trocas), [sessao, trocas]);
 
