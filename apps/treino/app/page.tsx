@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { diasTreinadosUnicos, getDataInicio, getHistorico, getLog, getSessaoEscolhida, migrarParaMeso1, seriesDoExercicioNaData, setSessaoEscolhida, ultimaExecucao } from "@/lib/storage";
+import { diasTreinadosUnicos, getDataInicio, getHistorico, getLog, getSessaoAtiva, getSessaoEscolhida, iniciarSessao, migrarParaMeso1, reabrirSessao, seriesDoExercicioNaData, setSessaoEscolhida, terminarSessao, ultimaExecucao } from "@/lib/storage";
+import { pararDescanso } from "@/lib/timerDescanso";
 import { recordesPessoais } from "@/lib/relatorio";
 import { getStatusAderencia, getStatusPrograma, sessaoSugerida as calcularSessaoSugerida } from "@/lib/program";
 import { somaDias, toISODate } from "@/lib/datas";
@@ -12,11 +13,11 @@ import { calcularStreak, gerarInsightHoje, gerarInsightProximo } from "@/lib/mot
 import { ExercicioCard } from "@/components/ExercicioCard";
 import { GuiaModal } from "@/components/GuiaModal";
 import { SeletorSessao } from "@/components/SeletorSessao";
-import { TreinoTimer } from "@/components/TreinoTimer";
+import { TreinoTimer, type OperacoesTreino } from "@/components/TreinoTimer";
 import { BikeIndoorCard } from "@/components/BikeIndoorCard";
 import { ResumoPrograma } from "@/components/ResumoPrograma";
 import { ReguaMeso } from "@/components/ReguaMeso";
-import type { EscolhaDoDia, ExercicioEfetivo } from "@/lib/tipos";
+import type { EscolhaDoDia, ExercicioEfetivo, SessaoTreino } from "@/lib/tipos";
 import { AlertTriangle, CalendarClock, Coffee, CheckCircle2 } from "lucide-react";
 import { ICON } from "@/lib/icones";
 import { cn } from "@/lib/cn";
@@ -34,6 +35,8 @@ import type { ContextoTreinoIA, GarminJanela } from "@/lib/ai/prompts";
 
 const DIAS_SEMANA_LABEL = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
 const MESES_LABEL = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+
+const OPERACOES_TREINO: OperacoesTreino<SessaoTreino> = { getSessaoAtiva, iniciarSessao, reabrirSessao, terminarSessao, pararDescanso, nomeSessao: SESSAO_NOME };
 
 export default function HojePage() {
   const [pronto, setPronto] = useState(false);
@@ -254,7 +257,7 @@ export default function HojePage() {
         </div>
       )}
 
-      {sessaoEfetiva && status && <TreinoTimer key={`timer:${versaoDados}`} hojeISO={hojeISO} sessaoTipo={sessaoEfetiva} />}
+      {sessaoEfetiva && status && <TreinoTimer key={`timer:${versaoDados}`} hojeISO={hojeISO} sessaoTipo={sessaoEfetiva} operacoes={OPERACOES_TREINO} />}
 
       {status?.isDeload && sessaoEfetiva && (
         <p className="mb-3 flex items-center gap-2 rounded-xl border border-danger/30 bg-danger-soft px-3 py-2.5 text-xs font-semibold text-danger">

@@ -1,6 +1,4 @@
 import { diasEntre } from "./datas";
-import { arred } from "./numeros";
-import { estimar1RM } from "./rm";
 import type { ExercicioEfetivo, GrupoMuscular, SerieRegistrada, SessaoTreino } from "./tipos";
 import { getExercicio, gruposDaSessao } from "./exercicios";
 import type { StatusPrograma } from "./program";
@@ -58,22 +56,4 @@ export function alvoDeEsforco(exercicio: ExercicioEfetivo, status: StatusProgram
   return exercicio.composto
     ? { rirAlvo: RIR_COMPOSTO, label: "Composto", testeFalha: false }
     : { rirAlvo: RIR_ISOLADO, label: "Isolado", testeFalha: false };
-}
-
-// e1RM (Epley), como na aba "Registro": compara exposições com reps diferentes.
-export function e1rm(cargaKg: number, reps: number): number {
-  return arred(estimar1RM(cargaKg, reps));
-}
-
-// Converte o texto de descanso da planilha ("2-3 min", "90 s", "60-90 s") em segundos,
-// usando o maior valor da faixa (o timer de descanso deve dar o tempo cheio, não o mínimo).
-export function parseDescansoSegundos(descanso: string): number | null {
-  const matches = [...descanso.matchAll(/(\d+)\s*(min|s)/g)];
-  if (matches.length === 0) return null;
-  let maiorSegundos = 0;
-  for (const [, numeroStr, unidade] of matches) {
-    const segundos = unidade === "min" ? Number(numeroStr) * 60 : Number(numeroStr);
-    if (segundos > maiorSegundos) maiorSegundos = segundos;
-  }
-  return maiorSegundos || null;
 }

@@ -6,6 +6,7 @@ import type {
   RegistroPostura,
   RegistroSessao,
   SerieRegistrada,
+  SerieRegistradaDe,
   SessaoTreino,
 } from "./tipos";
 import { arred, media } from "./numeros";
@@ -94,7 +95,7 @@ export function dadosDoBackup(dados: Record<string, string | null | undefined>):
   };
 }
 
-export function ultimaExecucaoEm(log: SerieRegistrada[], exercicioId: string, antesDe?: string): SerieRegistrada[] {
+export function ultimaExecucaoEm<S extends SerieRegistradaDe<string>>(log: S[], exercicioId: string, antesDe?: string): S[] {
   const registros = log.filter((s) => s.exercicioId === exercicioId && (!antesDe || s.data < antesDe));
   if (registros.length === 0) return [];
   const ultimaData = registros.reduce((max, r) => (r.data > max ? r.data : max), registros[0].data);
@@ -109,20 +110,29 @@ export function ehSessaoDoPrograma(tipo: string): tipo is SessaoTreino {
   return (SESSOES_PROGRAMA as string[]).includes(tipo);
 }
 
-export interface SessaoConcluida {
+export interface SessaoConcluida<T extends string = SessaoTreino> {
   data: string;
-  tipo: SessaoTreino;
+  tipo: T;
   quando: string; // ISO — para ordenar sessões do mesmo dia
 }
 
+interface HistoricoDe {
+  log: { data: string; sessao?: string; cargaKg: number | null; reps: number | null; registradoEm: string }[];
+  sessoes: Record<string, { data: string; sessaoTipo: string; fimISO: string | null }[]>;
+}
+
 // Uma sessão conta como concluída se foi terminada no timer OU se tem série registrada
-// (quem esquece de apertar "Terminar" não perde a sessão). Registros do PPL não entram:
-// têm tipo PUSH/PULL/LEGS e séries sem `sessao`.
-export function sessoesConcluidasEm(d: Pick<DadosTreino, "log" | "sessoes">, dataInicioISO: string): SessaoConcluida[] {
-  const porChave = new Map<string, SessaoConcluida>();
+// (quem esquece de apertar "Terminar" não perde a sessão). `ehTipo` diz quais tipos são do
+// programa da área (o app principal A–E; o /isabela A–D); `dataInicioISO` descarta o que veio antes.
+export function sessoesConcluidasDe<T extends string>(
+  d: HistoricoDe,
+  ehTipo: (tipo: string) => tipo is T,
+  dataInicioISO = "",
+): SessaoConcluida<T>[] {
+  const porChave = new Map<string, SessaoConcluida<T>>();
   for (const lista of Object.values(d.sessoes)) {
     for (const r of lista) {
-      if (!r.fimISO || r.data < dataInicioISO || !ehSessaoDoPrograma(r.sessaoTipo)) continue;
+      if (!r.fimISO || r.data < dataInicioISO || !ehTipo(r.sessaoTipo)) continue;
       porChave.set(`${r.data}:${r.sessaoTipo}`, { data: r.data, tipo: r.sessaoTipo, quando: r.fimISO });
     }
   }
@@ -130,12 +140,20 @@ export function sessoesConcluidasEm(d: Pick<DadosTreino, "log" | "sessoes">, dat
     if (!s.sessao || s.data < dataInicioISO || (s.cargaKg === null && s.reps === null)) continue;
     const chave = `${s.data}:${s.sessao}`;
     const atual = porChave.get(chave);
-    if (!atual || s.registradoEm > atual.quando) porChave.set(chave, { data: s.data, tipo: s.sessao, quando: s.registradoEm });
+    if (!atual || s.registradoEm > atual.quando) porChave.set(chave, { data: s.data, tipo: s.sessao as T, quando: s.registradoEm });
   }
   return Array.from(porChave.values()).sort((a, b) => (a.quando < b.quando ? -1 : 1));
 }
 
-export function diasTreinadosUnicosEm(d: Pick<DadosTreino, "log" | "sessoes">): string[] {
+// Registros do PPL não entram: têm tipo PUSH/PULL/LEGS e séries sem `sessao`.
+export function sessoesConcluidasEm(d: Pick<DadosTreino, "log" | "sessoes">, dataInicioISO: string): SessaoConcluida[] {
+  return sessoesConcluidasDe(d, ehSessaoDoPrograma, dataInicioISO);
+}
+
+export function diasTreinadosUnicosEm(d: {
+  log: { data: string }[];
+  sessoes: Record<string, { data: string; fimISO: string | null }[]>;
+}): string[] {
   const dias = new Set(d.log.map((s) => s.data));
   for (const lista of Object.values(d.sessoes)) {
     for (const sessao of lista) {

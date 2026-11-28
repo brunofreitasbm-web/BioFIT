@@ -21,3 +21,17 @@ export const sinal = (n: number | null | undefined): string => (n == null ? "—
 
 /** Carga como o usuário digita: "42,5". */
 export const kgComVirgula = (kg: number): string => String(kg).replace(".", ",");
+
+/** hh:mm de um instante ISO. */
+export const formatarHora = (iso: string): string => new Date(iso).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+
+/** "45 min", "1h", "1h20min" (no mínimo 1 min). */
+export function formatarDuracaoMs(ms: number): string {
+  const min = Math.max(1, Math.round(ms / 60_000));
+  if (min >= 60) {
+    const h = Math.floor(min / 60);
+    const m = min % 60;
+    return m > 0 ? `${h}h${m}min` : `${h}h`;
+  }
+  return `${min} min`;
+}

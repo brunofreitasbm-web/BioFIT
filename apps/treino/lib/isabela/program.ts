@@ -17,19 +17,6 @@ export const TREINOS_POR_SEMANA = 4;
 export const TREINOS_DE_RETOMADA = SESSOES_POR_CICLO;
 export const SERIES_NA_RETOMADA = 2;
 
-export function toISODate(d: Date): string {
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, "0");
-  const day = String(d.getDate()).padStart(2, "0");
-  return `${y}-${m}-${day}`;
-}
-
-export function addDiasISO(iso: string, dias: number): string {
-  const d = new Date(iso + "T00:00:00");
-  d.setDate(d.getDate() + dias);
-  return toISODate(d);
-}
-
 export function proximaDaFila(sessao: SessaoTreino): SessaoTreino {
   return SESSOES[(SESSOES.indexOf(sessao) + 1) % SESSOES.length];
 }

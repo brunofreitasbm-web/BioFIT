@@ -11,14 +11,13 @@ import type { ExercicioEfetivo, SerieRegistrada } from "@/lib/tipos";
 import { GrupoBadge } from "./GrupoBadge";
 import { ImagemExercicio } from "./ImagemExercicio";
 import { cn } from "@/lib/cn";
-import { parseDescansoSegundos } from "@/lib/descanso";
 import { derivarExercicio } from "@/lib/exercicioDia";
 import type { Prontidao } from "@/lib/prontidao";
 import { recordesPessoais } from "@/lib/relatorio";
 import type { StatusPrograma } from "@/lib/program";
 import { getLog, getPalpite, salvarPalpite, seriesDoExercicioNaData, ultimaExecucao, upsertSerie } from "@/lib/storage";
 import { kgComVirgula } from "@/lib/format";
-import { iniciarDescanso } from "@/lib/timerDescanso";
+import { iniciarDescanso, parseDescansoSegundos } from "@/lib/timerDescanso";
 import { useDadosAtualizados } from "@/hooks/useDadosAtualizados";
 
 // `exercicio` é a posição da sessão já resolvida para o mesociclo corrente. Não existe troca

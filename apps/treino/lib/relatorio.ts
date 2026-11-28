@@ -1,7 +1,11 @@
 import { estimar1RM } from "./rm";
-import { getExercicio } from "./exercicios";
+import { getExercicio, type ExercicioCatalogo } from "./exercicios";
 import { MS_DIA, somaDias, toISODate } from "./datas";
 import type { GrupoMuscular, RegistroSessao, SerieRegistrada, SessaoTreino } from "./tipos";
+
+// Resolve nome/grupo de um id do histórico. O app principal usa o catálogo dele; o /isabela
+// passa o dela.
+export type Catalogo = (id: string) => ExercicioCatalogo | undefined;
 
 export interface VolumeGrupo {
   grupo: GrupoMuscular;
@@ -36,6 +40,7 @@ export function calcularVolumePorGrupo(
   periodoDias: number | "tudo",
   hoje: Date,
   log: SerieRegistrada[],
+  catalogo: Catalogo = getExercicio,
 ): VolumeGrupo[] {
   const dataLimite = inicioDoPeriodo(periodoDias, hoje);
 
@@ -45,7 +50,7 @@ export function calcularVolumePorGrupo(
   for (const serie of log) {
     if (serie.cargaKg === null && serie.reps === null) continue; // série não preenchida
     if (dataLimite && serie.data < dataLimite) continue;
-    const exercicio = getExercicio(serie.exercicioId);
+    const exercicio = catalogo(serie.exercicioId);
     if (!exercicio) continue;
     diretas.set(exercicio.grupoMuscular, (diretas.get(exercicio.grupoMuscular) ?? 0) + 1);
     for (const [grupo, peso] of Object.entries(exercicio.secundarios ?? {}) as [GrupoMuscular, number][]) {
@@ -89,13 +94,47 @@ export function totalSeriesNoPeriodo(volumes: VolumeGrupo[]): number {
   return volumes.reduce((sum, v) => sum + v.seriesDiretas, 0);
 }
 
-export type TipoFrequencia = SessaoTreino | "PPL";
-
-export interface FrequenciaSessao {
-  tipo: TipoFrequencia;
+export interface FrequenciaSessaoDe<T extends string> {
+  tipo: T;
   sessoesConcluidas: number;
   ultimaData: string | null;
 }
+
+// Conta as sessões concluídas do período por tipo. `classificar` devolve o tipo da lista `tipos`
+// em que a sessão cai (ou null para ignorá-la); a ordem do resultado é a de `tipos`.
+export function frequenciaPorTipo<T extends string>(
+  periodoDias: number | "tudo",
+  hoje: Date,
+  sessoes: Record<string, { data: string; sessaoTipo: string; fimISO: string | null }[]>,
+  tipos: readonly T[],
+  classificar: (sessaoTipo: string) => T | null,
+): FrequenciaSessaoDe<T>[] {
+  const dataLimite = inicioDoPeriodo(periodoDias, hoje);
+  const contagem = new Map<T, number>();
+  const ultima = new Map<T, string>();
+  for (const tipo of tipos) contagem.set(tipo, 0);
+
+  for (const lista of Object.values(sessoes)) {
+    for (const sessao of lista) {
+      if (!sessao.fimISO) continue;
+      if (dataLimite && sessao.data < dataLimite) continue;
+      const tipo = classificar(sessao.sessaoTipo);
+      if (tipo === null) continue;
+      contagem.set(tipo, (contagem.get(tipo) ?? 0) + 1);
+      const atual = ultima.get(tipo);
+      if (!atual || sessao.data > atual) ultima.set(tipo, sessao.data);
+    }
+  }
+
+  return tipos.map((tipo) => ({
+    tipo,
+    sessoesConcluidas: contagem.get(tipo) ?? 0,
+    ultimaData: ultima.get(tipo) ?? null,
+  }));
+}
+
+export type TipoFrequencia = SessaoTreino | "PPL";
+export type FrequenciaSessao = FrequenciaSessaoDe<TipoFrequencia>;
 
 // A–E do programa atual + um balde "PPL" para as sessões do programa arquivado, para o
 // período "Tudo" não esconder o histórico anterior.
@@ -112,27 +151,9 @@ export function calcularFrequenciaPorSessao(
   hoje: Date,
   sessoes: Record<string, RegistroSessao[]>,
 ): FrequenciaSessao[] {
-  const dataLimite = inicioDoPeriodo(periodoDias, hoje);
-  const contagem = new Map<TipoFrequencia, number>();
-  const ultima = new Map<TipoFrequencia, string>();
-  for (const tipo of TIPOS_SESSAO) contagem.set(tipo, 0);
-
-  for (const lista of Object.values(sessoes)) {
-    for (const sessao of lista) {
-      if (!sessao.fimISO) continue;
-      if (dataLimite && sessao.data < dataLimite) continue;
-      const tipo = tipoFrequencia(sessao.sessaoTipo);
-      contagem.set(tipo, (contagem.get(tipo) ?? 0) + 1);
-      const atual = ultima.get(tipo);
-      if (!atual || sessao.data > atual) ultima.set(tipo, sessao.data);
-    }
-  }
-
-  return TIPOS_SESSAO.map((tipo) => ({
-    tipo,
-    sessoesConcluidas: contagem.get(tipo) ?? 0,
-    ultimaData: ultima.get(tipo) ?? null,
-  })).filter((f) => f.tipo !== "PPL" || f.sessoesConcluidas > 0);
+  return frequenciaPorTipo(periodoDias, hoje, sessoes, TIPOS_SESSAO, tipoFrequencia).filter(
+    (f) => f.tipo !== "PPL" || f.sessoesConcluidas > 0,
+  );
 }
 
 export interface FrequenciaGrupo {
@@ -148,6 +169,7 @@ export function calcularFrequenciaPorGrupo(
   periodoDias: number | "tudo",
   hoje: Date,
   log: SerieRegistrada[],
+  catalogo: Catalogo = getExercicio,
 ): FrequenciaGrupo[] {
   const dataLimite = inicioDoPeriodo(periodoDias, hoje);
 
@@ -157,7 +179,7 @@ export function calcularFrequenciaPorGrupo(
   for (const serie of log) {
     if (serie.cargaKg === null && serie.reps === null) continue;
     if (dataLimite && serie.data < dataLimite) continue;
-    const exercicio = getExercicio(serie.exercicioId);
+    const exercicio = catalogo(serie.exercicioId);
     if (!exercicio) continue;
     diasPorGrupo.get(exercicio.grupoMuscular)?.add(serie.data);
   }
@@ -251,11 +273,11 @@ export interface ResumoExercicio {
 }
 
 // Todos os exercícios com histórico (inclusive os que já foram trocados no programa).
-export function resumoExercicios(log: SerieRegistrada[]): ResumoExercicio[] {
+export function resumoExercicios(log: SerieRegistrada[], catalogo: Catalogo = getExercicio): ResumoExercicio[] {
   const ids = new Set(log.map((s) => s.exercicioId));
   const resumo: ResumoExercicio[] = [];
   for (const id of ids) {
-    const exercicio = getExercicio(id);
+    const exercicio = catalogo(id);
     if (!exercicio) continue;
     const hist = historicoExercicio(id, log);
     if (hist.length === 0) continue;
@@ -285,9 +307,9 @@ export interface EvolucaoRecente {
 
 // Último 1RM estimado contra o da sessão imediatamente anterior, dos exercícios mais
 // recentes. Exercícios com uma só sessão ainda não têm com o que comparar.
-export function evolucaoRecente(limite: number, log: SerieRegistrada[]): EvolucaoRecente[] {
+export function evolucaoRecente(limite: number, log: SerieRegistrada[], catalogo: Catalogo = getExercicio): EvolucaoRecente[] {
   const lista: EvolucaoRecente[] = [];
-  for (const r of resumoExercicios(log)) {
+  for (const r of resumoExercicios(log, catalogo)) {
     const hist = historicoExercicio(r.exercicioId, log);
     if (hist.length < 2) continue;
     const anterior = hist[hist.length - 2].melhor1RM;

@@ -61,7 +61,7 @@ export function sugerirProximaCarga(
   ultima: SerieRegistrada[],
   anterior: SerieRegistrada[],
   opcoes: OpcoesProgressao,
-  isDeload: boolean,
+  isDeload = false,
 ): SugestaoCarga | null {
   const faixa = parseFaixaReps(repsSlot);
   if (!faixa) return null;

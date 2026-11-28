@@ -2,9 +2,10 @@
 
 import { useRef, useState } from "react";
 import { CheckCircle2, CircleAlert, Download, HardDriveDownload, Upload } from "lucide-react";
-import { ICON } from "@/lib/isabela/icones";
+import { ICON } from "@/lib/icones";
 import { exportarTudo, importarTudo } from "@/lib/isabela/storage";
-import { toISODate } from "@/lib/isabela/program";
+import { toISODate } from "@/lib/datas";
+import { Card } from "@/components/ui/Card";
 
 // Os dados só existem no localStorage deste navegador: sem backup, limpar os dados do site
 // ou trocar de aparelho apaga todo o histórico (e os gráficos de evolução junto).
@@ -37,7 +38,7 @@ export function BackupCard() {
   }
 
   return (
-    <section className="rounded-xl border border-line bg-base-800 p-4 shadow-sm space-y-3">
+    <Card as="section" className="space-y-3">
       <div>
         <h2 className="flex items-center gap-2 text-base font-semibold text-ink">
           <HardDriveDownload aria-hidden="true" size={ICON.md} className="text-ink-muted" /> Backup do histórico
@@ -90,6 +91,6 @@ export function BackupCard() {
           {mensagem.texto}
         </p>
       )}
-    </section>
+    </Card>
   );
 }

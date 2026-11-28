@@ -10,7 +10,6 @@ import type {
 } from "./tipos";
 import { CHAVES_STORAGE_PPL_V4 } from "./arquivo/pplV4";
 import {
-  analisar,
   CHAVES_BACKUP,
   CHAVES_DADOS,
   CHAVES_TEXTO,
@@ -34,6 +33,7 @@ import {
   ultimaExecucaoEm,
   type DadosTreino,
 } from "./dados";
+import { comSerie, criarArmazenamentoLocal, iniciarNoMapa, reabrirNoMapa, semSerie, seriesDoExercicioNaDataEm, terminarNoMapa } from "./armazenamentoLocal";
 import { juntarMedicoes, type MedicaoBioimpedancia } from "./bioimpedancia";
 import { chaveBike, chavePostura, chavesAlteradas, chaveSerie, mesclar, registrarRemocao, type Removido } from "./merge";
 
@@ -44,31 +44,7 @@ let aoGravar: (() => void) | null = null;
 export function registrarAoGravar(fn: (() => void) | null): void {
   aoGravar = fn;
 }
-function gravarLocal(chave: string, valor: string): void {
-  window.localStorage.setItem(chave, valor);
-  aoGravar?.();
-}
-
-// Grava um valor como JSON; false se o storage recusar (cota cheia, aba privada).
-function gravarJson(chave: string, valor: unknown): boolean {
-  try {
-    gravarLocal(chave, JSON.stringify(valor));
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-// Lê e interpreta uma chave JSON; sem storage (servidor, aba privada) ou com conteúdo
-// corrompido devolve `padrao`.
-function lerLocal<T>(chave: string, padrao: T): T {
-  if (typeof window === "undefined") return padrao;
-  try {
-    return analisar(window.localStorage.getItem(chave), padrao);
-  } catch {
-    return padrao;
-  }
-}
+const { gravarLocal, gravarJson, lerLocal } = criarArmazenamentoLocal(() => aoGravar?.());
 
 export function getDataInicio(): string | null {
   if (typeof window === "undefined") return null;
@@ -89,25 +65,17 @@ export const getLog = (): SerieRegistrada[] => lerLocal(KEY_LOG, []);
 const saveLog = (log: SerieRegistrada[]) => gravarJson(KEY_LOG, log);
 
 export function upsertSerie(entry: SerieRegistrada): boolean {
-  const log = getLog();
-  const idx = log.findIndex(
-    (s) => s.exercicioId === entry.exercicioId && s.data === entry.data && s.serieNumero === entry.serieNumero,
-  );
-  if (idx >= 0) log[idx] = entry;
-  else log.push(entry);
-  return saveLog(log);
+  return saveLog(comSerie(getLog(), entry));
 }
 
 export function removerSerie(exercicioId: string, data: string, serieNumero: number): boolean {
-  const log = getLog().filter((s) => !(s.exercicioId === exercicioId && s.data === data && s.serieNumero === serieNumero));
+  const log = semSerie(getLog(), { exercicioId, data, serieNumero });
   anotarRemocao(chaveSerie({ exercicioId, data, serieNumero }));
   return saveLog(log);
 }
 
 export function seriesDoExercicioNaData(exercicioId: string, data: string): SerieRegistrada[] {
-  return getLog()
-    .filter((s) => s.exercicioId === exercicioId && s.data === data)
-    .sort((a, b) => a.serieNumero - b.serieNumero);
+  return seriesDoExercicioNaDataEm(getLog(), exercicioId, data);
 }
 
 export function ultimaExecucao(exercicioId: string, antesDe?: string): SerieRegistrada[] {
@@ -131,23 +99,13 @@ export function getSessaoAtiva(data: string, sessaoTipo: SessaoTreino): Registro
 
 export function iniciarSessao(data: string, sessaoTipo: SessaoTreino): boolean {
   const map = getTodasSessoes();
-  const lista = map[data] ?? [];
-  const idx = lista.findIndex((r) => r.sessaoTipo === sessaoTipo);
-  const agora = new Date().toISOString();
-  const novo: RegistroSessao = { data, sessaoTipo, inicioISO: agora, fimISO: null, atualizadoEm: agora };
-  if (idx >= 0) lista[idx] = novo;
-  else lista.push(novo);
-  map[data] = lista;
+  iniciarNoMapa(map, data, sessaoTipo);
   return saveSessoesPorDia(map);
 }
 
 export function terminarSessao(data: string, sessaoTipo: SessaoTreino): boolean {
   const map = getTodasSessoes();
-  const lista = map[data] ?? [];
-  const atual = lista.find((r) => r.sessaoTipo === sessaoTipo);
-  if (!atual) return false;
-  atual.fimISO = new Date().toISOString();
-  atual.atualizadoEm = atual.fimISO;
+  if (!terminarNoMapa(map, data, sessaoTipo)) return false;
   if (typeof window !== "undefined") {
     try {
       window.localStorage.removeItem(chaveRascunho(sessaoTipo));
@@ -160,11 +118,7 @@ export function terminarSessao(data: string, sessaoTipo: SessaoTreino): boolean 
 
 export function reabrirSessao(data: string, sessaoTipo: SessaoTreino): boolean {
   const map = getTodasSessoes();
-  const lista = map[data] ?? [];
-  const atual = lista.find((r) => r.sessaoTipo === sessaoTipo);
-  if (!atual) return false;
-  atual.fimISO = null;
-  atual.atualizadoEm = new Date().toISOString();
+  if (!reabrirNoMapa(map, data, sessaoTipo)) return false;
   return saveSessoesPorDia(map);
 }
 

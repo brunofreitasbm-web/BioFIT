@@ -4,7 +4,8 @@ import { fmt } from "@/lib/format";
 import type { EvolucaoRecente } from "@/lib/relatorio";
 
 // 1RM estimado da última sessão contra a anterior, dos exercícios feitos mais recentemente.
-export function EvolucaoRM({ itens }: { itens: EvolucaoRecente[] }) {
+// `basePath` é a raiz do relatório da área (o /isabela tem o dela).
+export function EvolucaoRM({ itens, basePath = "/relatorio" }: { itens: EvolucaoRecente[]; basePath?: string }) {
   return (
     <ul className="divide-y divide-line text-sm">
       {itens.map((e) => {
@@ -13,7 +14,7 @@ export function EvolucaoRM({ itens }: { itens: EvolucaoRecente[] }) {
         return (
           <li key={e.exercicioId}>
             <Link
-              href={`/relatorio/exercicios/${e.exercicioId}`}
+              href={`${basePath}/exercicios/${e.exercicioId}`}
               className="toque flex min-h-12 items-center gap-2 py-2"
             >
               <span className="min-w-0 flex-1 truncate font-medium text-ink">{e.nome}</span>

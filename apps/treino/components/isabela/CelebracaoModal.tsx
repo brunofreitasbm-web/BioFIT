@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import { Flame, PartyPopper, Zap } from "lucide-react";
 import { useBackLayers } from "@/hooks/useBackHandler";
-import { ICON } from "@/lib/isabela/icones";
+import { ICON } from "@/lib/icones";
 import type { Conquista, Gamificacao } from "@/lib/isabela/gamificacao";
 import { IconeConquista } from "@/components/isabela/IconeConquista";
 

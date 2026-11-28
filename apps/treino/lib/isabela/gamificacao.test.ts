@@ -10,12 +10,12 @@ import {
   statusSemana,
   xpParaAlcancar,
 } from "./gamificacao";
-import { addDiasISO } from "./program";
+import { somaDias } from "@/lib/datas";
 import type { SerieRegistrada } from "./tipos";
 
 // 2026-10-26 é segunda-feira.
 const SEG = "2026-10-26";
-const dia = (n: number) => addDiasISO(SEG, n);
+const dia = (n: number) => somaDias(SEG, n);
 
 function serie(data: string, n = 1, extra: Partial<SerieRegistrada> = {}): SerieRegistrada[] {
   return Array.from({ length: n }, (_, i) => ({

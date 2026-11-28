@@ -12,7 +12,7 @@ import type { RegistroSessao } from "@/lib/tipos";
 import { cn } from "@/lib/cn";
 import { RelatorioTabs } from "@/components/RelatorioTabs";
 import { SeletorPeriodo, type Periodo } from "@/components/SeletorPeriodo";
-import { formatarDataBR } from "@/lib/format";
+import { formatarDataBR, formatarDuracaoMs, formatarHora } from "@/lib/format";
 import { BackupCard } from "@/components/BackupCard";
 import { MapaMuscular } from "@/components/MapaMuscular";
 import { SeriesPorMusculo } from "@/components/SeriesPorMusculo";
@@ -22,19 +22,7 @@ import { EstadoVazio } from "@/components/EstadoVazio";
 import { ICON, STROKE } from "@/lib/icones";
 import { useDadosAtualizados } from "@/hooks/useDadosAtualizados";
 import { Card } from "@/components/ui/Card";
-
-const formatarHora = (isoString: string) =>
-  new Date(isoString).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
-
-function formatarDuracaoMs(ms: number): string {
-  const min = Math.max(1, Math.round(ms / (1000 * 60)));
-  if (min >= 60) {
-    const h = Math.floor(min / 60);
-    const m = min % 60;
-    return m > 0 ? `${h}h${m}min` : `${h}h`;
-  }
-  return `${min} min`;
-}
+import { Kpi } from "@/components/ui/Kpi";
 
 export default function RelatorioPage() {
   const [periodo, setPeriodo] = useState<Periodo>(7);
@@ -251,15 +239,5 @@ export default function RelatorioPage() {
 
       <BackupCard />
     </div>
-  );
-}
-
-function Kpi({ Icone, valor, rotulo }: { Icone: typeof Dumbbell; valor: string; rotulo: string }) {
-  return (
-    <Card compacto>
-      <Icone aria-hidden="true" size={ICON.sm} className="mb-1 text-ink-faint" />
-      <p className="font-display text-3xl font-extrabold leading-none tabular-nums text-ink">{valor}</p>
-      <p className="mt-1 text-xs text-ink-muted">{rotulo}</p>
-    </Card>
   );
 }

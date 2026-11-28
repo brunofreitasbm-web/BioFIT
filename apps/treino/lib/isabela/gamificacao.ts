@@ -1,4 +1,5 @@
-import { addDiasISO, TREINOS_POR_SEMANA } from "./program";
+import { somaDias } from "@/lib/datas";
+import { TREINOS_POR_SEMANA } from "./program";
 import { sessoesConcluidasEm, type DadosTreino } from "./dados";
 import type { SerieRegistrada } from "./tipos";
 
@@ -72,7 +73,7 @@ function diasEntre(deISO: string, ateISO: string): number {
 
 export function inicioDaSemana(iso: string): string {
   const dow = new Date(iso + "T00:00:00").getDay(); // 0 = domingo
-  return addDiasISO(iso, -((dow + 6) % 7));
+  return somaDias(iso, -((dow + 6) % 7));
 }
 
 export interface DiaDaSemana {
@@ -100,7 +101,7 @@ export function statusSemana(atividade: Map<string, AtividadeDoDia>, hojeISO: st
   const dias: DiaDaSemana[] = [];
   let feitos = 0;
   for (let i = 0; i < 7; i++) {
-    const data = addDiasISO(inicio, i);
+    const data = somaDias(inicio, i);
     let estado: DiaDaSemana["estado"];
     if (treinou(atividade.get(data))) {
       estado = "treinou";
@@ -168,7 +169,7 @@ export function calcularSemanas(atividade: Map<string, AtividadeDoDia>, hojeISO:
   const primeira = inicioDaSemana(dias[0]);
   const corrente = inicioDaSemana(hojeISO);
   let seguidas = 0;
-  for (let inicio = primeira; inicio <= corrente; inicio = addDiasISO(inicio, 7)) {
+  for (let inicio = primeira; inicio <= corrente; inicio = somaDias(inicio, 7)) {
     estado.seguidasAntes.set(inicio, seguidas);
     if ((porSemana.get(inicio) ?? 0) >= meta) {
       seguidas++;

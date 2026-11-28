@@ -3,8 +3,8 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Dumbbell, LineChart, Trophy } from "lucide-react";
-import { cn } from "@/lib/isabela/cn";
-import { ICON, STROKE } from "@/lib/isabela/icones";
+import { cn } from "@/lib/cn";
+import { ICON, STROKE } from "@/lib/icones";
 
 const TABS = [
   { href: "/isabela", label: "Hoje", Icon: Dumbbell },

@@ -54,25 +54,28 @@ export interface SlotPrograma {
 // Slot já resolvido para o mesociclo corrente — é o formato que a UI consome.
 export interface ExercicioEfetivo extends Omit<SlotPrograma, "meso1" | "meso2">, VariacaoExercicio {}
 
-export interface SerieRegistrada {
+// `S` é o conjunto de sessões do programa: o app principal usa A–E, o /isabela usa A–D.
+export interface SerieRegistradaDe<S extends string = SessaoTreino> {
   exercicioId: string;
   data: string; // YYYY-MM-DD
   serieNumero: number;
   cargaKg: number | null;
   reps: number | null;
   rir?: number | null; // só na última série
-  sessao?: SessaoTreino; // a partir do meso 1; registros do PPL não têm
+  sessao?: S; // a partir do meso 1; registros do PPL não têm
   observacoes?: string;
   registradoEm: string; // ISO timestamp
 }
+export type SerieRegistrada = SerieRegistradaDe;
 
-export interface RegistroSessao {
+export interface RegistroSessaoDe<T extends string = SessaoTreino | SessaoLegada> {
   data: string; // YYYY-MM-DD
-  sessaoTipo: SessaoTreino | SessaoLegada;
+  sessaoTipo: T;
   inicioISO: string;
   fimISO: string | null;
   atualizadoEm?: string; // ISO — última mudança (iniciar/terminar/reabrir), desempata o sync
 }
+export type RegistroSessao = RegistroSessaoDe;
 
 export interface RegistroBikeIndoor {
   data: string; // YYYY-MM-DD

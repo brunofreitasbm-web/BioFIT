@@ -1,3 +1,5 @@
+import { comSerie, criarArmazenamentoLocal, iniciarNoMapa, reabrirNoMapa, semSerie, seriesDoExercicioNaDataEm, terminarNoMapa } from "@/lib/armazenamentoLocal";
+import { chaveRascunho } from "@/lib/dados";
 import { SESSOES } from "./exercicios";
 import type { RegistroSessao, SerieRegistrada, SessaoTreino } from "./tipos";
 import {
@@ -15,48 +17,22 @@ import {
 
 export type { SessaoConcluida };
 
-function gravarLocal(chave: string, valor: string): void {
-  window.localStorage.setItem(chave, valor);
-}
+const { gravarLocal, gravarJson, lerLocal } = criarArmazenamentoLocal();
 
-export function getLog(): SerieRegistrada[] {
-  if (typeof window === "undefined") return [];
-  try {
-    const raw = window.localStorage.getItem(KEY_LOG);
-    return raw ? (JSON.parse(raw) as SerieRegistrada[]) : [];
-  } catch {
-    return [];
-  }
-}
+export const getLog = (): SerieRegistrada[] => lerLocal(KEY_LOG, []);
 
-function saveLog(log: SerieRegistrada[]): boolean {
-  try {
-    gravarLocal(KEY_LOG, JSON.stringify(log));
-    return true;
-  } catch {
-    return false;
-  }
-}
+const saveLog = (log: SerieRegistrada[]) => gravarJson(KEY_LOG, log);
 
 export function upsertSerie(entry: SerieRegistrada): boolean {
-  const log = getLog();
-  const idx = log.findIndex(
-    (s) => s.exercicioId === entry.exercicioId && s.data === entry.data && s.serieNumero === entry.serieNumero,
-  );
-  if (idx >= 0) log[idx] = entry;
-  else log.push(entry);
-  return saveLog(log);
+  return saveLog(comSerie(getLog(), entry));
 }
 
 export function removerSerie(exercicioId: string, data: string, serieNumero: number): boolean {
-  const log = getLog().filter((s) => !(s.exercicioId === exercicioId && s.data === data && s.serieNumero === serieNumero));
-  return saveLog(log);
+  return saveLog(semSerie(getLog(), { exercicioId, data, serieNumero }));
 }
 
 export function seriesDoExercicioNaData(exercicioId: string, data: string): SerieRegistrada[] {
-  return getLog()
-    .filter((s) => s.exercicioId === exercicioId && s.data === data)
-    .sort((a, b) => a.serieNumero - b.serieNumero);
+  return seriesDoExercicioNaDataEm(getLog(), exercicioId, data);
 }
 
 export function ultimaExecucao(exercicioId: string, antesDe?: string): SerieRegistrada[] {
@@ -71,26 +47,11 @@ export function maiorCargaAntes(exercicioId: string, antesDe: string): number {
 }
 
 // ===== Sessões (iniciar/terminar treino) =====
-// Um dia pode ter mais de um treino (ex.: Legs de manhã, Push à noite), por isso é uma lista por dia.
+// Um dia pode ter mais de um treino (ex.: A de manhã, B à noite), por isso é uma lista por dia.
 
-export function getTodasSessoes(): Record<string, RegistroSessao[]> {
-  if (typeof window === "undefined") return {};
-  try {
-    const raw = window.localStorage.getItem(KEY_SESSOES);
-    return raw ? (JSON.parse(raw) as Record<string, RegistroSessao[]>) : {};
-  } catch {
-    return {};
-  }
-}
+export const getTodasSessoes = (): Record<string, RegistroSessao[]> => lerLocal(KEY_SESSOES, {});
 
-function saveSessoesPorDia(map: Record<string, RegistroSessao[]>): boolean {
-  try {
-    gravarLocal(KEY_SESSOES, JSON.stringify(map));
-    return true;
-  } catch {
-    return false;
-  }
-}
+const saveSessoesPorDia = (map: Record<string, RegistroSessao[]>) => gravarJson(KEY_SESSOES, map);
 
 export function getSessoesDoDia(data: string): RegistroSessao[] {
   return getTodasSessoes()[data] ?? [];
@@ -102,54 +63,30 @@ export function getSessaoAtiva(data: string, sessaoTipo: SessaoTreino): Registro
 
 export function iniciarSessao(data: string, sessaoTipo: SessaoTreino): boolean {
   const map = getTodasSessoes();
-  const lista = map[data] ?? [];
-  const idx = lista.findIndex((r) => r.sessaoTipo === sessaoTipo);
-  const agora = new Date().toISOString();
-  const novo: RegistroSessao = { data, sessaoTipo, inicioISO: agora, fimISO: null, atualizadoEm: agora };
-  if (idx >= 0) lista[idx] = novo;
-  else lista.push(novo);
-  map[data] = lista;
+  iniciarNoMapa(map, data, sessaoTipo);
   return saveSessoesPorDia(map);
 }
 
 export function terminarSessao(data: string, sessaoTipo: SessaoTreino): boolean {
   const map = getTodasSessoes();
-  const lista = map[data] ?? [];
-  const atual = lista.find((r) => r.sessaoTipo === sessaoTipo);
-  if (!atual) return false;
-  atual.fimISO = new Date().toISOString();
-  atual.atualizadoEm = atual.fimISO;
-  if (typeof window !== "undefined") {
-    try {
-      window.localStorage.removeItem(`draft_session_${sessaoTipo}`);
-    } catch {
-      // ignore
-    }
+  if (!terminarNoMapa(map, data, sessaoTipo)) return false;
+  try {
+    window.localStorage.removeItem(chaveRascunho(sessaoTipo));
+  } catch {
+    // ignore
   }
   return saveSessoesPorDia(map);
 }
 
 export function reabrirSessao(data: string, sessaoTipo: SessaoTreino): boolean {
   const map = getTodasSessoes();
-  const lista = map[data] ?? [];
-  const atual = lista.find((r) => r.sessaoTipo === sessaoTipo);
-  if (!atual) return false;
-  atual.fimISO = null;
-  atual.atualizadoEm = new Date().toISOString();
+  if (!reabrirNoMapa(map, data, sessaoTipo)) return false;
   return saveSessoesPorDia(map);
 }
 
 // ===== Troca de exercício por posição (A1, B3...) =====
 
-export function getTrocas(): Record<string, string> {
-  if (typeof window === "undefined") return {};
-  try {
-    const raw = window.localStorage.getItem(KEY_TROCAS);
-    return raw ? (JSON.parse(raw) as Record<string, string>) : {};
-  } catch {
-    return {};
-  }
-}
+export const getTrocas = (): Record<string, string> => lerLocal(KEY_TROCAS, {});
 
 // Treino que ela escolheu para hoje (em vez do próximo da fila). Vale só no dia: amanhã volta a
 // sugestão. Fora do backup, é uma preferência passageira.
@@ -180,15 +117,10 @@ export function setTroca(slotKey: string, exercicioId: string | null): boolean {
   const trocas = getTrocas();
   if (exercicioId === null) delete trocas[slotKey];
   else trocas[slotKey] = exercicioId;
-  try {
-    gravarLocal(KEY_TROCAS, JSON.stringify(trocas));
-    return true;
-  } catch {
-    return false;
-  }
+  return gravarJson(KEY_TROCAS, trocas);
 }
 
-// ===== Sessões concluídas do programa (fila A → E) =====
+// ===== Sessões concluídas do programa (fila A → D) =====
 
 export function sessoesConcluidas(): SessaoConcluida[] {
   return sessoesConcluidasEm({ log: getLog(), sessoes: getTodasSessoes() });
@@ -221,14 +153,7 @@ export function getCelebrado(): Celebrado {
   }
 }
 
-export function setCelebrado(c: Celebrado): boolean {
-  try {
-    gravarLocal(KEY_CELEBRADO, JSON.stringify(c));
-    return true;
-  } catch {
-    return false;
-  }
-}
+export const setCelebrado = (c: Celebrado): boolean => gravarJson(KEY_CELEBRADO, c);
 
 // Tudo de uma vez, no formato das funções puras de lib/dados.ts.
 export function lerDadosLocais(): DadosTreino {

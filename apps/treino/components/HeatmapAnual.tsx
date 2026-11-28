@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { getLog } from "@/lib/storage";
+import type { SerieRegistrada } from "@/lib/tipos";
 import { gradeAnual, seriesPorDia, type DiaHeatmap } from "@/lib/heatmapAnual";
 import { cn } from "@/lib/cn";
 import { formatarDataBR } from "@/lib/format";
@@ -12,17 +12,17 @@ const DIAS = ["seg", "", "qua", "", "sex", "", ""];
 // Opacidade do accent por nível (0 = trilho vazio).
 const NIVEL_CLASSE = ["bg-base-600", "bg-accent/30", "bg-accent/55", "bg-accent/80", "bg-accent"];
 
-export function HeatmapAnual() {
+export function HeatmapAnual({ lerLog }: { lerLog: () => SerieRegistrada[] }) {
   const [colunas, setColunas] = useState<DiaHeatmap[][] | null>(null);
   const [diasTreinados, setDiasTreinados] = useState(0);
   const rolagemRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const porDia = seriesPorDia(getLog());
+    const porDia = seriesPorDia(lerLog());
     const grade = gradeAnual(porDia);
     setColunas(grade);
     setDiasTreinados(grade.flat().filter((d) => d.series > 0).length);
-  }, []);
+  }, [lerLog]);
 
   // Começa rolado para a semana atual (a grade é mais larga que a tela do celular).
   useEffect(() => {

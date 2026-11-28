@@ -2,7 +2,7 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { getExercicio, getSessaoCompleta, SESSOES, SLOTS } from "./exercicios";
-import { parseFaixaReps } from "./progressao";
+import { parseFaixaReps } from "@/lib/progressao";
 import { getStatusPrograma, proximaDaFila, sessaoSugerida, seriesDoDia } from "./program";
 
 describe("plano", () => {

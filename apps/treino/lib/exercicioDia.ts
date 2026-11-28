@@ -1,9 +1,9 @@
-import { alvoDeEsforco, e1rm } from "./descanso";
+import { alvoDeEsforco } from "./descanso";
 import { EXERCICIOS_ASSISTIDOS, GRUPOS_INFERIORES, partidaKg } from "./exercicios";
 import { seriesDaRodada, type StatusPrograma } from "./program";
 import { deslocarRir, type Prontidao } from "./prontidao";
 import { sugerirProximaCarga } from "./progressao";
-import { estimar1RM } from "./rm";
+import { e1rm, estimar1RM } from "./rm";
 import type { ExercicioEfetivo, SerieRegistrada } from "./tipos";
 
 const REDUCAO_DELOAD_CARGA = 0.9;
