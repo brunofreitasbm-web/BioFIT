@@ -1,17 +1,21 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { getCelebrado, getSessaoEscolhida, getTrocas, setCelebrado, setSessaoEscolhida, setTroca } from "@/lib/isabela/storage";
+import { getCelebrado, getHistorico, getSessaoAtiva, getSessaoEscolhida, getTrocas, iniciarSessao, reabrirSessao, setCelebrado, setSessaoEscolhida, setTroca, terminarSessao } from "@/lib/isabela/storage";
+import { pararDescanso } from "@/lib/isabela/timerDescanso";
 import type { SessaoTreino } from "@/lib/isabela/tipos";
-import { getStatusPrograma, proximaDaFila, seriesDoDia, sessaoSugerida as calcularSessaoSugerida, toISODate, SERIES_NA_RETOMADA } from "@/lib/isabela/program";
+import { getStatusPrograma, proximaDaFila, seriesDoDia, sessaoSugerida as calcularSessaoSugerida, SERIES_NA_RETOMADA } from "@/lib/isabela/program";
+import { toISODate } from "@/lib/datas";
 import { getSessaoCompleta, SESSAO_LABEL, SESSAO_NOME, SESSOES } from "@/lib/isabela/exercicios";
 import { ExercicioCard } from "@/components/isabela/ExercicioCard";
-import { TreinoTimer } from "@/components/isabela/TreinoTimer";
+import { TreinoTimer, type OperacoesTreino } from "@/components/TreinoTimer";
 import { PainelGamificacao } from "@/components/isabela/PainelGamificacao";
 import { CelebracaoModal, type DadosCelebracao } from "@/components/isabela/CelebracaoModal";
 import { useGamificacao } from "@/hooks/isabela/useGamificacao";
 import { CalendarClock, CheckCircle2, Sprout } from "lucide-react";
-import { ICON } from "@/lib/isabela/icones";
+import { ICON } from "@/lib/icones";
+
+const OPERACOES_TREINO: OperacoesTreino<SessaoTreino> = { getSessaoAtiva, iniciarSessao, reabrirSessao, terminarSessao, pararDescanso, nomeSessao: SESSAO_NOME };
 
 // Rótulo curto do seletor: B e D são ambos "Superior", então o número os distingue.
 const SESSAO_CURTO: Record<SessaoTreino, string> = { A: "Quadríceps", B: "Superior 1", C: "Glúteo", D: "Superior 2" };
@@ -39,9 +43,10 @@ export default function HojePage() {
     setPronto(true);
   }, [hojeISO]);
 
-  const sugerida = pronto ? calcularSessaoSugerida(hojeISO) : "A";
+  const historico = pronto ? getHistorico() : null;
+  const sugerida = historico ? calcularSessaoSugerida(hojeISO, historico) : "A";
   const sessao = escolhida ?? sugerida;
-  const status = pronto ? getStatusPrograma(hojeISO, sessao) : null;
+  const status = historico ? getStatusPrograma(hojeISO, sessao, historico) : null;
   const retomada = status?.retomada ?? false;
   const exercicios = useMemo(() => getSessaoCompleta(sessao, trocas), [sessao, trocas]);
 
@@ -224,7 +229,7 @@ export default function HojePage() {
         </div>
       )}
 
-      <TreinoTimer hojeISO={hojeISO} sessaoTipo={sessao} onMudou={aoMudarTimer} />
+      <TreinoTimer hojeISO={hojeISO} sessaoTipo={sessao} onMudou={aoMudarTimer} operacoes={OPERACOES_TREINO} classeAndamento="border-line bg-base-800" />
 
       <section className="mb-4">
         <h2 className="mb-2.5 text-base font-bold tracking-tight text-ink">{SESSAO_LABEL[sessao]}</h2>

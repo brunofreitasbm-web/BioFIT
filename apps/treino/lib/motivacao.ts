@@ -1,18 +1,19 @@
-import { diasTreinadosUnicos } from "./storage";
 import { getSessaoCompleta, SESSAO_LABEL } from "./exercicios";
-import { addDiasISO, proximaDaFila, RODADAS_TREINO, type StatusPrograma } from "./program";
+import { somaDias } from "./datas";
+import { proximaDaFila, RODADAS_TREINO, type StatusPrograma } from "./program";
+import { REDUCAO_DELOAD_PCT } from "./progressao";
 import type { SessaoTreino } from "./tipos";
 
-export function calcularStreak(hojeISO: string, diasTreinados: string[] = diasTreinadosUnicos()): number {
+export function calcularStreak(hojeISO: string, diasTreinados: string[]): number {
   const dias = new Set(diasTreinados);
   if (dias.size === 0) return 0;
   let streak = 0;
   let cursor = hojeISO;
   // se hoje ainda não treinou, começa a contagem em ontem
-  if (!dias.has(cursor)) cursor = addDiasISO(cursor, -1);
+  if (!dias.has(cursor)) cursor = somaDias(cursor, -1);
   while (dias.has(cursor)) {
     streak++;
-    cursor = addDiasISO(cursor, -1);
+    cursor = somaDias(cursor, -1);
   }
   return streak;
 }
@@ -28,7 +29,7 @@ export function labelRodada(status: StatusPrograma): string {
     : `Meso ${status.meso} · rodada ${status.rodada} de ${RODADAS_TREINO}`;
 }
 
-export function gerarInsightHoje(status: StatusPrograma, hojeISO: string, sessaoHoje: SessaoTreino | null): Insight {
+export function gerarInsightHoje(status: StatusPrograma, hojeISO: string, sessaoHoje: SessaoTreino | null, diasTreinados: string[]): Insight {
   if (!sessaoHoje) {
     return {
       titulo: "Dia de descanso",
@@ -40,7 +41,7 @@ export function gerarInsightHoje(status: StatusPrograma, hojeISO: string, sessao
   if (status.isDeload) {
     return {
       titulo: `${labelRodada(status)}`,
-      mensagem: "Metade das séries, mesmas reps, carga −10%, longe da falha. Serve para dissipar fadiga antes de trocar todos os exercícios.",
+      mensagem: `Metade das séries, mesmas reps, carga −${REDUCAO_DELOAD_PCT}%, longe da falha. Serve para dissipar fadiga antes de trocar todos os exercícios.`,
     };
   }
 
@@ -52,7 +53,7 @@ export function gerarInsightHoje(status: StatusPrograma, hojeISO: string, sessao
     };
   }
 
-  const streak = calcularStreak(hojeISO);
+  const streak = calcularStreak(hojeISO, diasTreinados);
   return {
     titulo: labelRodada(status),
     mensagem: `${streak >= 2 ? `${streak} dias seguidos. ` : ""}Compostos param com 1–2 reps sobrando, isolados com 0–1. Se todas as séries saem com as mesmas reps, você está longe da falha.`,

@@ -1,18 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { BellRing, Minus, Plus, SkipForward, Timer } from "lucide-react";
 import { ICON } from "@/lib/icones";
-import {
-  ajustarDescanso,
-  avisarFimDescanso,
-  EVENTO_DESCANSO,
-  formatarMMSS,
-  getDescansoAtivo,
-  pararDescanso,
-  restanteSeg,
-  type DescansoAtivo,
-} from "@/lib/timerDescanso";
+import { avisarFimDescanso, formatarMMSS, restanteSeg, timerTreino, type DescansoAtivo, type TimerDescansoApi } from "@/lib/timerDescanso";
 
 // Quanto tempo o aviso "Descanso terminado" fica na tela antes de sumir sozinho.
 const AVISO_MS = 8000;
@@ -20,7 +11,20 @@ const AVISO_MS = 8000;
 // Barra fixa acima da navegação. Montada uma vez no layout: o descanso continua visível
 // mesmo quando o fluxo guiado fecha o card do exercício (que é justamente o que acontece
 // depois da última série).
-export function TimerDescanso() {
+// `timer` escolhe de qual área vem o descanso; `className`/`style`/`classePainel` posicionam e
+// pintam a barra (o /isabela tem tema e navegação próprios).
+export function TimerDescanso({
+  timer = timerTreino,
+  className = "timer-descanso fixed inset-x-0 z-timer mx-auto max-w-xl px-3",
+  style,
+  classePainel = "vidro-forte overflow-hidden rounded-xl border shadow-nav ring-1 ring-brand/40",
+}: {
+  timer?: TimerDescansoApi;
+  className?: string;
+  style?: CSSProperties;
+  classePainel?: string;
+} = {}) {
+  const { evento, getDescansoAtivo, ajustarDescanso, pararDescanso } = timer;
   const [descanso, setDescanso] = useState<DescansoAtivo | null>(null);
   const [agora, setAgora] = useState(0);
   const avisadoRef = useRef<number | null>(null);
@@ -31,15 +35,15 @@ export function TimerDescanso() {
       setAgora(Date.now());
     };
     sync();
-    window.addEventListener(EVENTO_DESCANSO, sync);
+    window.addEventListener(evento, sync);
     window.addEventListener("storage", sync);
     document.addEventListener("visibilitychange", sync);
     return () => {
-      window.removeEventListener(EVENTO_DESCANSO, sync);
+      window.removeEventListener(evento, sync);
       window.removeEventListener("storage", sync);
       document.removeEventListener("visibilitychange", sync);
     };
-  }, []);
+  }, [evento, getDescansoAtivo]);
 
   useEffect(() => {
     if (!descanso) return;
@@ -60,7 +64,7 @@ export function TimerDescanso() {
     }
     const id = setTimeout(pararDescanso, Math.max(0, descanso.fimEm + AVISO_MS - agora));
     return () => clearTimeout(id);
-  }, [descanso, terminou, agora]);
+  }, [descanso, terminou, agora, pararDescanso]);
 
   // Enquanto há descanso na tela, o <main> ganha folga embaixo para a barra não cobrir o
   // último card (ver globals.css).
@@ -78,14 +82,14 @@ export function TimerDescanso() {
     <div
       role="timer"
       aria-live={terminou ? "assertive" : "off"}
-      className="timer-descanso fixed inset-x-0 z-20 mx-auto max-w-xl px-3"
-      style={{ bottom: "calc(5.5rem + env(safe-area-inset-bottom))" }}
+      className={className}
+      style={style}
     >
       <div
         className={
           terminou
             ? "anim-confirmar overflow-hidden rounded-xl border border-accent bg-accent text-on-solid shadow-panel"
-            : "vidro-forte overflow-hidden rounded-xl border shadow-nav ring-1 ring-brand/40"
+            : classePainel
         }
       >
         <div className="flex items-center gap-2 px-3 py-2">

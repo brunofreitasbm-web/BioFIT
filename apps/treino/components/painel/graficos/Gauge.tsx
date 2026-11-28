@@ -1,11 +1,14 @@
+import { PRONTIDAO_LEVE_MIN, PRONTIDAO_MODERADO_MIN, PRONTIDAO_PESADO_MIN } from "@/lib/painel/prontidao";
+
 // Medidor semicircular 0–100. A cor segue a recomendação, mas o número e o texto também
 // aparecem: a cor nunca é o único canal de informação.
 
-const COR = (v: number) => (v >= 75 ? "stroke-accent" : v >= 55 ? "stroke-brand" : v >= 35 ? "stroke-brand/60" : "stroke-danger");
+const COR = (v: number) =>
+  v >= PRONTIDAO_PESADO_MIN ? "stroke-accent" : v >= PRONTIDAO_MODERADO_MIN ? "stroke-brand" : v >= PRONTIDAO_LEVE_MIN ? "stroke-brand/60" : "stroke-danger";
 
 export function Gauge({ valor, rotulo, sub }: { valor: number | null; rotulo: string; sub?: string }) {
   const R = 70;
-  const C = Math.PI * R; // comprimento do semicírculo
+  const C = Math.PI * R;
   const v = valor === null ? 0 : Math.min(100, Math.max(0, valor));
   const arco = `M ${90 - R} 90 A ${R} ${R} 0 0 1 ${90 + R} 90`;
   return (

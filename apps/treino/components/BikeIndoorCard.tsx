@@ -6,14 +6,10 @@ import { ICON, STROKE } from "@/lib/icones";
 import { cn } from "@/lib/cn";
 import { getBikeIndoor, saveBikeIndoor, removerBikeIndoor } from "@/lib/storage";
 
-interface BikeIndoorCardProps {
-  hojeISO: string;
-  onUpdate?: () => void;
-}
-
 const PRESETS = [15, 30, 45, 60];
+const ERRO_SALVAR = "Não foi possível salvar no dispositivo. Tente novamente.";
 
-export function BikeIndoorCard({ hojeISO, onUpdate }: BikeIndoorCardProps) {
+export function BikeIndoorCard({ hojeISO }: { hojeISO: string }) {
   const [tempo, setTempo] = useState<string>("30");
   const [concluido, setConcluido] = useState<boolean>(false);
   const [erro, setErro] = useState<string | null>(null);
@@ -30,6 +26,13 @@ export function BikeIndoorCard({ hojeISO, onUpdate }: BikeIndoorCardProps) {
     }
   }, [hojeISO]);
 
+  const gravar = (minutos: number) =>
+    saveBikeIndoor({ data: hojeISO, tempoMinutos: minutos, concluido: true, registradoEm: new Date().toISOString() });
+
+  function regravarSeConcluido(minutos: number) {
+    if (concluido && !gravar(minutos)) setErro(ERRO_SALVAR);
+  }
+
   function handleCheckToggle() {
     const numTempo = parseInt(tempo, 10);
     if (isNaN(numTempo) || numTempo <= 0) {
@@ -43,40 +46,19 @@ export function BikeIndoorCard({ hojeISO, onUpdate }: BikeIndoorCardProps) {
     }
 
     const novoStatus = !concluido;
-    const salvou = novoStatus
-      ? saveBikeIndoor({
-          data: hojeISO,
-          tempoMinutos: numTempo,
-          concluido: true,
-          registradoEm: new Date().toISOString(),
-        })
-      : removerBikeIndoor(hojeISO);
-
+    const salvou = novoStatus ? gravar(numTempo) : removerBikeIndoor(hojeISO);
     if (!salvou) {
-      setErro("Não foi possível salvar no dispositivo. Tente novamente.");
+      setErro(ERRO_SALVAR);
       return;
     }
     setErro(null);
     setConcluido(novoStatus);
-    if (onUpdate) onUpdate();
   }
 
   function handlePresetClick(minutos: number) {
     setTempo(minutos.toString());
     setErro(null);
-    if (concluido) {
-      const salvou = saveBikeIndoor({
-        data: hojeISO,
-        tempoMinutos: minutos,
-        concluido: true,
-        registradoEm: new Date().toISOString(),
-      });
-      if (!salvou) {
-        setErro("Não foi possível salvar no dispositivo. Tente novamente.");
-        return;
-      }
-      if (onUpdate) onUpdate();
-    }
+    regravarSeConcluido(minutos);
   }
 
   function handleTempoChange(e: React.ChangeEvent<HTMLInputElement>) {
@@ -84,19 +66,7 @@ export function BikeIndoorCard({ hojeISO, onUpdate }: BikeIndoorCardProps) {
     setTempo(val);
     setErro(null);
     const numTempo = parseInt(val, 10);
-    if (concluido && !isNaN(numTempo) && numTempo > 0) {
-      const salvou = saveBikeIndoor({
-        data: hojeISO,
-        tempoMinutos: numTempo,
-        concluido: true,
-        registradoEm: new Date().toISOString(),
-      });
-      if (!salvou) {
-        setErro("Não foi possível salvar no dispositivo. Tente novamente.");
-        return;
-      }
-      if (onUpdate) onUpdate();
-    }
+    if (!isNaN(numTempo) && numTempo > 0) regravarSeConcluido(numTempo);
   }
 
   return (

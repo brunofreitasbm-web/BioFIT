@@ -1,7 +1,7 @@
-import { getTodosCorpo } from "./storage";
+import { diasEntre } from "./datas";
 import type { RegistroCorpo } from "./tipos";
 
-export interface MassaMagraSegmentar {
+interface MassaMagraSegmentar {
   bracoDireitoKg: number;
   bracoEsquerdoKg: number;
   troncoKg: number;
@@ -36,10 +36,9 @@ export interface ResumoBioimpedancia {
   total: number;
 }
 
-// Histórico inicial: 6 "Relatório de Avaliações" (InBody, Clínica Porto Terapia, 03/2026–06/2026) que estão em
-// "bioimpedância Bruno/*.pdf". Recuperado do histórico do git (commit anterior à remoção da
-// página de bioimpedância). Medições manuais na mesma data substituem estas.
-export const ALTURA_M = 1.74;
+// Histórico inicial: 6 "Relatório de Avaliações" (InBody, Clínica Porto Terapia, 03/2026–06/2026).
+// Medições manuais na mesma data substituem estas.
+const ALTURA_M = 1.74;
 
 type Seed = [
   data: string, peso: number, gord: number, massaGord: number, massaLivre: number, aguaL: number,
@@ -93,18 +92,6 @@ export const MEDICOES_HISTORICO: MedicaoBioimpedancia[] = SEED.map(
   }),
 );
 
-const KEY = "biofit:bioimpedancia";
-
-function getSalvas(): MedicaoBioimpedancia[] {
-  if (typeof window === "undefined") return [];
-  try {
-    const raw = window.localStorage.getItem(KEY);
-    return raw ? (JSON.parse(raw) as MedicaoBioimpedancia[]) : [];
-  } catch {
-    return [];
-  }
-}
-
 function deRegistroCorpo(r: RegistroCorpo): MedicaoBioimpedancia {
   const seg = r.segmentos;
   const apendicular =
@@ -145,53 +132,25 @@ function deRegistroCorpo(r: RegistroCorpo): MedicaoBioimpedancia {
 
 // Histórico embutido < medições importadas da Avanutri (sync) < registros manuais, por data.
 // A importada vence o histórico embutido porque traz mais campos (músculo esquelético, hora).
-export function getMedicoes(): MedicaoBioimpedancia[] {
+export function juntarMedicoes(corpo: Record<string, RegistroCorpo>, manuais: MedicaoBioimpedancia[]): MedicaoBioimpedancia[] {
   const porData = new Map<string, MedicaoBioimpedancia>();
   for (const m of MEDICOES_HISTORICO) porData.set(m.data, m);
-  for (const r of Object.values(getTodosCorpo())) porData.set(r.data, deRegistroCorpo(r));
-  for (const m of getSalvas()) porData.set(m.data, { ...m, origem: "manual" });
+  for (const r of Object.values(corpo)) porData.set(r.data, deRegistroCorpo(r));
+  for (const m of manuais) porData.set(m.data, { ...m, origem: "manual" });
   return Array.from(porData.values()).sort((a, b) => a.data.localeCompare(b.data));
 }
 
-export function salvarMedicao(m: MedicaoBioimpedancia): boolean {
-  try {
-    const outras = getSalvas().filter((x) => x.data !== m.data);
-    window.localStorage.setItem(KEY, JSON.stringify([...outras, { ...m, origem: "manual" }]));
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-export function removerMedicao(data: string): void {
-  try {
-    window.localStorage.setItem(KEY, JSON.stringify(getSalvas().filter((x) => x.data !== data)));
-  } catch {
-    // storage indisponível
-  }
-}
-
-export function resumoBioimpedancia(): ResumoBioimpedancia | null {
-  const lista = getMedicoes();
+export function resumoBioimpedancia(lista: MedicaoBioimpedancia[]): ResumoBioimpedancia | null {
   if (lista.length === 0) return null;
   const atual = lista[lista.length - 1];
   const anterior = lista.length > 1 ? lista[lista.length - 2] : null;
-  const diasEntre = anterior
-    ? Math.round((new Date(atual.data).getTime() - new Date(anterior.data).getTime()) / 86400000)
-    : null;
-  return { atual, anterior, diasEntre, total: lista.length };
+  return { atual, anterior, diasEntre: anterior ? diasEntre(anterior.data, atual.data) : null, total: lista.length };
 }
 
-export function delta(atual: number | null | undefined, anterior: number | null | undefined): number | null {
-  if (atual == null || anterior == null) return null;
-  return Math.round((atual - anterior) * 10) / 10;
-}
-
-export function contextoBioimpedancia() {
-  const r = resumoBioimpedancia();
+export function contextoBioimpedancia(lista: MedicaoBioimpedancia[]) {
+  const r = resumoBioimpedancia(lista);
   if (!r) return null;
   const { atual, anterior, diasEntre } = r;
-  const lista = getMedicoes();
   return {
     data: atual.data,
     pesoKg: atual.pesoKg,

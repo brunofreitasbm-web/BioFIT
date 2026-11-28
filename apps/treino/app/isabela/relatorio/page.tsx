@@ -1,71 +1,41 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { calcularVolumePorGrupo, evolucaoRecente, semanasNoPeriodo, totalSeriesNoPeriodo, type EvolucaoRecente, type VolumeGrupo } from "@/lib/isabela/relatorio";
-import { getTodasSessoes } from "@/lib/isabela/storage";
+import { semanasNoPeriodo, totalSeriesNoPeriodo, type EvolucaoRecente, type VolumeGrupo } from "@/lib/relatorio";
+import { calcularVolumePorGrupo, evolucaoRecente } from "@/lib/isabela/relatorio";
+import { getLog, getTodasSessoes } from "@/lib/isabela/storage";
 import type { RegistroSessao } from "@/lib/isabela/tipos";
-import { cn } from "@/lib/isabela/cn";
+import { cn } from "@/lib/cn";
 import { RelatorioTabs } from "@/components/isabela/RelatorioTabs";
 import { BackupCard } from "@/components/isabela/BackupCard";
-import { SeriesPorMusculo } from "@/components/isabela/SeriesPorMusculo";
-import { EvolucaoRM } from "@/components/isabela/EvolucaoRM";
+import { SeriesPorMusculo } from "@/components/SeriesPorMusculo";
+import { EvolucaoRM } from "@/components/EvolucaoRM";
+import { SeletorPeriodo, type Periodo } from "@/components/SeletorPeriodo";
+import { Card } from "@/components/ui/Card";
+import { Kpi } from "@/components/ui/Kpi";
+import { formatarDataBR, formatarDuracaoMs, formatarHora } from "@/lib/format";
 import { BarChart3, Dumbbell, Check, History, Timer, TrendingUp } from "lucide-react";
-import { EstadoVazio } from "@/components/isabela/EstadoVazio";
-import { ICON, STROKE } from "@/lib/isabela/icones";
-
-const PERIODOS: { label: string; valor: number | "tudo" }[] = [
-  { label: "7 dias", valor: 7 },
-  { label: "30 dias", valor: 30 },
-  { label: "Tudo", valor: "tudo" },
-];
-
-function formatarHora(isoString: string): string {
-  try {
-    const d = new Date(isoString);
-    return d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
-  } catch {
-    return "";
-  }
-}
-
-function formatarDataBR(dataIso: string): string {
-  try {
-    const [ano, mes, dia] = dataIso.split("-");
-    return `${dia}/${mes}/${ano}`;
-  } catch {
-    return dataIso;
-  }
-}
-
-function formatarDuracaoMs(ms: number): string {
-  const min = Math.max(1, Math.round(ms / (1000 * 60)));
-  if (min >= 60) {
-    const h = Math.floor(min / 60);
-    const m = min % 60;
-    return m > 0 ? `${h}h${m}min` : `${h}h`;
-  }
-  return `${min} min`;
-}
+import { EstadoVazio } from "@/components/EstadoVazio";
+import { ICON, STROKE } from "@/lib/icones";
 
 export default function RelatorioPage() {
-  const [periodo, setPeriodo] = useState<number | "tudo">(7);
+  const [periodo, setPeriodo] = useState<Periodo>(7);
   const [volumes, setVolumes] = useState<VolumeGrupo[] | null>(null);
   const [semanas, setSemanas] = useState(1);
   const [evolucao, setEvolucao] = useState<EvolucaoRecente[]>([]);
   const [historicoCompleto, setHistoricoCompleto] = useState(false);
 
-  // Treinos de Força
   const [sessoesForca, setSessoesForca] = useState<RegistroSessao[]>([]);
   const [totalMinutosForca, setTotalMinutosForca] = useState<number>(0);
   const [sessoesForcaCount, setSessoesForcaCount] = useState<number>(0);
 
   useEffect(() => {
-    setVolumes(calcularVolumePorGrupo(periodo));
-    setSemanas(semanasNoPeriodo(periodo));
-    setEvolucao(evolucaoRecente());
     const agora = new Date();
+    const log = getLog();
+    setVolumes(calcularVolumePorGrupo(periodo, agora, log));
+    setSemanas(semanasNoPeriodo(periodo, agora, log));
+    setEvolucao(evolucaoRecente(6, log));
 
-    // Sessões de treino de força
     const sessoesMap = getTodasSessoes();
     const listaFiltrada: RegistroSessao[] = [];
     let minForcaSum = 0;
@@ -89,7 +59,6 @@ export default function RelatorioPage() {
       });
     });
 
-    // Ordenar do mais recente para o mais antigo
     listaFiltrada.sort((a, b) => {
       if (a.data !== b.data) return b.data.localeCompare(a.data);
       return new Date(b.inicioISO).getTime() - new Date(a.inicioISO).getTime();
@@ -104,36 +73,18 @@ export default function RelatorioPage() {
     <div className="p-4 space-y-6">
       <header className="mb-2 space-y-2">
         <h1 className="text-3xl font-extrabold uppercase leading-none text-ink">Relatório</h1>
-        <RelatorioTabs ativa="/isabela/relatorio" />
+        <RelatorioTabs />
       </header>
 
-      {/* Seletor de Período */}
-      <div className="flex gap-2">
-        {PERIODOS.map((p) => (
-          <button
-            key={p.label}
-            type="button"
-            onClick={() => setPeriodo(p.valor)}
-            aria-pressed={periodo === p.valor}
-            className={cn(
-              "min-h-11 rounded-full border px-3.5 text-xs font-medium transition-colors",
-              periodo === p.valor ? "border-brand bg-brand text-on-solid shadow-sm" : "border-line bg-base-800 text-ink-muted hover:text-ink",
-            )}
-          >
-            {p.label}
-          </button>
-        ))}
-      </div>
+      <SeletorPeriodo valor={periodo} onChange={setPeriodo} />
 
-      {/* Resumo do período */}
       <div className="grid grid-cols-3 gap-2">
         <Kpi Icone={Dumbbell} valor={String(sessoesForcaCount)} rotulo="sessões" />
         <Kpi Icone={BarChart3} valor={volumes ? String(totalSeriesNoPeriodo(volumes)) : "–"} rotulo="séries" />
         <Kpi Icone={Timer} valor={String(totalMinutosForca)} rotulo="min de treino" />
       </div>
-      {/* Séries por grupo muscular, contra a faixa semanal */}
       {volumes && (
-        <section className="rounded-xl border border-line bg-base-800 p-4 shadow-sm space-y-3">
+        <Card as="section" className="space-y-3">
           <h2 className="flex items-center gap-2 text-base font-semibold text-ink">
             <BarChart3 aria-hidden="true" size={ICON.md} className="text-ink-muted" /> Volume por Grupo Muscular
           </h2>
@@ -147,22 +98,20 @@ export default function RelatorioPage() {
           <p className="text-center text-xs text-ink-faint">
             Inclui séries indiretas (meia série para o músculo auxiliar, ex.: supino → tríceps).
           </p>
-        </section>
+        </Card>
       )}
 
-      {/* Evolução do 1RM estimado */}
       {evolucao.length > 0 && (
-        <section className="rounded-xl border border-line bg-base-800 p-4 shadow-sm">
+        <Card as="section">
           <h2 className="mb-1 flex items-center gap-2 text-base font-semibold text-ink">
             <TrendingUp aria-hidden="true" size={ICON.md} className="text-ink-muted" /> 1RM estimado
           </h2>
           <p className="mb-1 text-xs text-ink-muted">Última sessão contra a anterior, em kg.</p>
-          <EvolucaoRM itens={evolucao} />
-        </section>
+          <EvolucaoRM itens={evolucao} basePath="/isabela/relatorio" />
+        </Card>
       )}
 
-      {/* Histórico Diário de Sessões de Treino */}
-      <section className="rounded-xl border border-line bg-base-800 p-4 shadow-sm space-y-3">
+      <Card as="section" className="space-y-3">
         <div className="flex items-center justify-between">
           <h2 className="flex items-center gap-2 text-base font-semibold text-ink">
             <History aria-hidden="true" size={ICON.md} className="text-ink-muted" /> Histórico de Treinos Diários
@@ -225,19 +174,9 @@ export default function RelatorioPage() {
             {historicoCompleto ? "Mostrar menos" : `Ver todos (${sessoesForca.length})`}
           </button>
         )}
-      </section>
+      </Card>
 
       <BackupCard />
-    </div>
-  );
-}
-
-function Kpi({ Icone, valor, rotulo }: { Icone: typeof Dumbbell; valor: string; rotulo: string }) {
-  return (
-    <div className="rounded-xl border border-line bg-base-800 p-3 shadow-sm">
-      <Icone aria-hidden="true" size={ICON.sm} className="mb-1 text-ink-faint" />
-      <p className="font-display text-3xl font-extrabold leading-none tabular-nums text-ink">{valor}</p>
-      <p className="mt-1 text-xs text-ink-muted">{rotulo}</p>
     </div>
   );
 }

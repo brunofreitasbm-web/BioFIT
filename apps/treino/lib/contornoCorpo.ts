@@ -2,13 +2,15 @@
 // 90 × 160 (a proporção 9:16 do quadro da câmera); o caminho é suavizado por Catmull-Rom
 // fechado a partir de poucos pontos, então ajustar o desenho é mexer numa lista de pontos.
 
+import { arred } from "./numeros";
+
 export const LARGURA = 90;
 export const ALTURA = 160;
 export const CENTRO = LARGURA / 2;
 
-export type Pt = readonly [number, number];
+type Pt = readonly [number, number];
 
-const r2 = (n: number) => Math.round(n * 100) / 100;
+const r2 = (n: number) => arred(n, 2);
 
 // Curva fechada que passa por todos os pontos (Catmull-Rom → Bézier cúbica).
 export function caminhoFechado(pontos: readonly Pt[]): string {
@@ -51,7 +53,7 @@ export function pontosFrontal(): Pt[] {
 }
 
 // Perfil virado para a direita: frente do corpo em +x. Sem os braços, que escondem o tronco.
-export const PONTOS_PERFIL: readonly Pt[] = [
+const PONTOS_PERFIL: readonly Pt[] = [
   [45, 8], [49.5, 9.2], [52, 13], [52.6, 17.5], [54.2, 20.5], [52.6, 22], [52, 24.5], // cabeça e nariz
   [49.5, 27.3], [48, 30], [48.8, 33.5], // pescoço
   [53.3, 37], [54.5, 44], [54.5, 52], [53.3, 60], [52.1, 68], [52.3, 75], [53.3, 82], // peito e barriga
@@ -62,7 +64,7 @@ export const PONTOS_PERFIL: readonly Pt[] = [
   [41.4, 28], [40.8, 23.5], [39.6, 18], [40.5, 12.5], // nuca
 ];
 
-export type VistaContorno = "perfil" | "frontal";
+type VistaContorno = "perfil" | "frontal";
 
 export function contorno(vista: VistaContorno): string {
   return caminhoFechado(vista === "frontal" ? pontosFrontal() : PONTOS_PERFIL);

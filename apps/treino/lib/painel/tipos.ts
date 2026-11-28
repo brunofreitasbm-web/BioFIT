@@ -1,5 +1,5 @@
 // Formato único dos dados Garmin para o painel. Sem dependência de servidor: o mesmo tipo
-// é usado pela API (/api/garmin/painel), pelo painel (cliente), pelo Coach e pelo MCP.
+// é usado pela API (/api/painel/dados) e pelo painel (cliente).
 
 export interface DiaRecuperacao {
   data: string; // YYYY-MM-DD
@@ -46,7 +46,8 @@ export interface TreinoGarmin {
   zonasFcS: number[] | null; // [z1..z5] em segundos
 }
 
-export type TipoCurva = "body_battery" | "estresse";
+export const TIPOS_CURVA = ["body_battery", "estresse"] as const;
+export type TipoCurva = (typeof TIPOS_CURVA)[number];
 
 export interface CurvaIntraday {
   data: string;

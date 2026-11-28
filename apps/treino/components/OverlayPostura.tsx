@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { LUPA_PX, posicaoLupa } from "@/lib/lupaCamera";
 import type { Ponto2D } from "@/lib/tipos";
 
 // Pontos e linhas sobre a foto, com arrasto. O arrasto aplica o DESLOCAMENTO do dedo ao ponto
@@ -9,13 +10,13 @@ import type { Ponto2D } from "@/lib/tipos";
 // fora de baixo do dedo. Coordenadas 0–1 da foto; o viewBox segue a proporção dela para nada
 // ficar distorcido.
 
-export interface PontoOverlay {
+interface PontoOverlay {
   nome: string;
   rotulo: string;
   cor: "auto" | "manual";
 }
 
-export interface LinhaOverlay {
+interface LinhaOverlay {
   de: string;
   ate: string;
   estilo?: "cheia" | "tracejada";
@@ -35,20 +36,6 @@ interface Props {
 }
 
 const H = 1000;
-const LUPA_PX = 128; // diâmetro da lupa na tela
-const LUPA_FOLGA_PX = 28; // distância entre o ponto e a lupa
-
-// Posição da lupa (centro, em px do quadro): acima do ponto; se não couber, abaixo; sempre
-// inteira dentro do quadro.
-export function posicaoLupa(ponto: Ponto2D, largura: number, altura: number, diametro = LUPA_PX, folga = LUPA_FOLGA_PX) {
-  const r = diametro / 2;
-  const px = ponto.x * largura;
-  const py = ponto.y * altura;
-  let cy = py - folga - r;
-  if (cy - r < 4) cy = py + folga + r;
-  const cx = Math.min(Math.max(px, r + 4), Math.max(r + 4, largura - r - 4));
-  return { x: cx, y: Math.min(Math.max(cy, r + 4), Math.max(r + 4, altura - r - 4)) };
-}
 
 interface EstadoLupa {
   nome: string;
@@ -142,7 +129,6 @@ export function OverlayPostura({ src, proporcao, pontos, marcadores, linhas, ref
               onPointerCancel={fim}
               style={{ cursor: editavel ? "grab" : "default" }}
             >
-              {/* área de toque generosa, invisível */}
               <circle cx={X(p)} cy={Y(p)} r={r * 2.2} fill="transparent" />
               <circle cx={X(p)} cy={Y(p)} r={r} fill={cor} fillOpacity={0.25} stroke={cor} strokeWidth={3} />
               <circle cx={X(p)} cy={Y(p)} r={r / 4} fill={cor} />

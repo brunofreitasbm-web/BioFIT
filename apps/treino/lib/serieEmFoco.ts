@@ -11,7 +11,7 @@ export function proximaSerie(series: SerieRegistrada[], total: number): number |
   return null;
 }
 
-export interface SugestaoFoco {
+interface SugestaoFoco {
   cargaKg: number;
   repsPreencher: number;
 }
@@ -32,10 +32,20 @@ export function valoresIniciais(
   return { kg: kg === null ? "" : String(kg), reps: reps === null ? "" : String(reps) };
 }
 
-// Soma `passo` ao texto de um campo numérico, sem passar de `min` (vazio conta como 0).
-export function ajustar(valor: string, passo: number, min = 0): string {
+// Soma `passo` ao texto de um campo numérico, sem ficar negativo (vazio conta como 0).
+export function ajustar(valor: string, passo: number): string {
   const atual = Number(valor.replace(",", "."));
   const base = valor.trim() === "" || Number.isNaN(atual) ? 0 : atual;
-  const novo = Math.max(min, Math.round((base + passo) * 100) / 100);
+  const novo = Math.max(0, Math.round((base + passo) * 100) / 100);
   return String(novo);
+}
+
+// Reps sempre obrigatórias; carga obrigatória exceto em exercício de peso corporal
+// (extensão torácica, prancha lateral), onde vazio = sem carga extra.
+export function entradaValida(kg: string, reps: string, cargaOpcional: boolean): boolean {
+  const repsNum = Number(reps);
+  if (!reps.trim() || isNaN(repsNum) || repsNum <= 0) return false;
+  if (!kg.trim()) return cargaOpcional;
+  const kgNum = Number(kg);
+  return !isNaN(kgNum) && (cargaOpcional ? kgNum >= 0 : kgNum > 0);
 }

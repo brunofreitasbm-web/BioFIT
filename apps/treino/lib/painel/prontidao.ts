@@ -1,4 +1,6 @@
-import { arred, ehNum, limitar, media, somarDiasIso, zscore } from "./estatistica";
+import { arred, ehNum, media } from "@/lib/numeros";
+import { limitar, zscore } from "./estatistica";
+import { somaDias } from "@/lib/datas";
 import type { DiaRecuperacao } from "./tipos";
 
 // Prontidão BioFIT (0–100): quanto o corpo está pronto para um treino pesado hoje.
@@ -10,7 +12,7 @@ import type { DiaRecuperacao } from "./tipos";
 // dois está vendo algo que o outro não vê.
 
 // Ajuste aqui conforme o que o senhor observa no próprio corpo. A soma não precisa dar 1.
-export const PESOS_PADRAO = {
+const PESOS_PADRAO = {
   hrv: 0.3, // o sinal mais sensível ao estado autonômico
   fcRepouso: 0.2,
   sono: 0.25,
@@ -18,10 +20,9 @@ export const PESOS_PADRAO = {
   carga: 0.1, // carga dos últimos 3 dias contra o habitual
 } as const;
 
-export type ChaveComponente = keyof typeof PESOS_PADRAO;
-export type Pesos = Record<ChaveComponente, number>;
+type ChaveComponente = keyof typeof PESOS_PADRAO;
 
-export interface ComponenteProntidao {
+interface ComponenteProntidao {
   chave: ChaveComponente;
   rotulo: string;
   nota: number; // 0–100
@@ -29,7 +30,7 @@ export interface ComponenteProntidao {
   detalhe: string;
 }
 
-export type Recomendacao = "pesado" | "moderado" | "leve" | "recuperar";
+type Recomendacao = "pesado" | "moderado" | "leve" | "recuperar";
 
 export interface Prontidao {
   data: string;
@@ -43,8 +44,13 @@ export interface Prontidao {
 
 const JANELA_BASE_DIAS = 60;
 
+// Notas mínimas (0–100) de cada recomendação; abaixo de PRONTIDAO_LEVE_MIN é "recuperar".
+export const PRONTIDAO_PESADO_MIN = 75;
+export const PRONTIDAO_MODERADO_MIN = 55;
+export const PRONTIDAO_LEVE_MIN = 35;
+
 export function recomendacaoDe(score: number): Recomendacao {
-  return score >= 75 ? "pesado" : score >= 55 ? "moderado" : score >= 35 ? "leve" : "recuperar";
+  return score >= PRONTIDAO_PESADO_MIN ? "pesado" : score >= PRONTIDAO_MODERADO_MIN ? "moderado" : score >= PRONTIDAO_LEVE_MIN ? "leve" : "recuperar";
 }
 
 const TEXTOS: Record<Recomendacao, string> = {
@@ -58,16 +64,16 @@ const TEXTOS: Record<Recomendacao, string> = {
 const notaZ = (z: number, sinal: 1 | -1 = 1) => limitar(70 + sinal * z * 20);
 
 function baseAnterior(dias: DiaRecuperacao[], data: string, campo: (d: DiaRecuperacao) => number | null) {
-  const ini = somarDiasIso(data, -JANELA_BASE_DIAS);
+  const ini = somaDias(data, -JANELA_BASE_DIAS);
   return dias.filter((d) => d.data >= ini && d.data < data).map(campo);
 }
 
 function notaSono(d: DiaRecuperacao): { nota: number; detalhe: string } | null {
   if (!ehNum(d.sonoMin)) return ehNum(d.sonoScore) ? { nota: d.sonoScore, detalhe: `score Garmin ${d.sonoScore}` } : null;
-  const duracao = limitar(d.sonoMin / 480, 0, 1); // meta de 8 h
+  const duracao = limitar(d.sonoMin / 480, 0, 1);
   const horas = arred(d.sonoMin / 60);
   if (ehNum(d.sonoProfundoMin) && ehNum(d.sonoRemMin)) {
-    const restaurador = (d.sonoProfundoMin + d.sonoRemMin) / d.sonoMin; // alvo ≈ 40%
+    const restaurador = (d.sonoProfundoMin + d.sonoRemMin) / d.sonoMin;
     const qualidade = limitar(restaurador / 0.4, 0, 1);
     return {
       nota: Math.round(100 * (0.6 * duracao + 0.4 * qualidade)),
@@ -81,10 +87,9 @@ function notaSono(d: DiaRecuperacao): { nota: number; detalhe: string } | null {
 export function calcularProntidao(
   dias: DiaRecuperacao[],
   data: string,
-  opcoes: { carga72?: number | null; pesos?: Pesos } = {},
+  opcoes: { carga72?: number | null } = {},
 ): Prontidao {
   const dia = dias.find((d) => d.data === data);
-  const pesos = opcoes.pesos ?? PESOS_PADRAO;
   const brutos: Omit<ComponenteProntidao, "peso">[] = [];
 
   if (dia) {
@@ -117,18 +122,17 @@ export function calcularProntidao(
 
   if (ehNum(opcoes.carga72)) {
     const r = opcoes.carga72;
-    // até 1,0 do habitual = 100; 1,5 = 50; ≥ 2,0 = 0
     brutos.push({ chave: "carga", rotulo: "Carga 72 h", nota: Math.round(limitar(100 - (r - 1) * 100)), detalhe: `${arred(r, 2)}× o habitual` });
   }
 
   const diasDeBase = baseAnterior(dias, data, (d) => d.hrvMs).filter(ehNum).length;
   const confianca = diasDeBase >= 30 ? "alta" : diasDeBase >= 14 ? "media" : "baixa";
 
-  const somaPesos = brutos.reduce((a, c) => a + pesos[c.chave], 0);
+  const somaPesos = brutos.reduce((a, c) => a + PESOS_PADRAO[c.chave], 0);
   if (brutos.length === 0 || somaPesos <= 0) {
     return { data, score: null, componentes: [], recomendacao: null, texto: "Sem dados suficientes.", diasDeBase, confianca };
   }
-  const componentes = brutos.map((c) => ({ ...c, peso: pesos[c.chave] / somaPesos }));
+  const componentes = brutos.map((c) => ({ ...c, peso: PESOS_PADRAO[c.chave] / somaPesos }));
   const score = Math.round(componentes.reduce((a, c) => a + c.nota * c.peso, 0));
   const recomendacao = recomendacaoDe(score);
   return { data, score, componentes, recomendacao, texto: TEXTOS[recomendacao], diasDeBase, confianca };
@@ -142,7 +146,6 @@ export function serieProntidao(
   return dias.map((d) => calcularProntidao(dias, d.data, { carga72: carga72PorDia?.(d.data) }));
 }
 
-// Média das diferenças (BioFIT − Garmin) nos dias em que os dois existem.
 export function divergenciaComGarmin(dias: DiaRecuperacao[], serie: Prontidao[]): { n: number; mediaDif: number | null } {
   const difs: number[] = [];
   serie.forEach((p, i) => {

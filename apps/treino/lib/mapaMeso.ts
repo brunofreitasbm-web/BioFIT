@@ -1,8 +1,9 @@
-import { RODADA_DELOAD, SESSOES_POR_MESO, SESSOES_POR_RODADA } from "./program";
+import { sessoesConcluidasEm } from "./dados";
+import { DATA_FIM_MESO_1, getStatusPrograma, RODADA_DELOAD, SESSOES_POR_MESO, SESSOES_POR_RODADA, type Historico, type StatusPrograma } from "./program";
 
-export type EstadoCelula = "feita" | "daVez" | "pendente";
+type EstadoCelula = "feita" | "daVez" | "pendente";
 
-export interface CelulaMapa {
+interface CelulaMapa {
   estado: EstadoCelula;
   dia: string | null; // dia do mês (DD) em que a sessão foi feita
 }
@@ -30,4 +31,13 @@ export function celulasDoMeso(concluidasNoMeso: number, dias: string[]): CelulaM
       return { estado, dia: estado === "feita" ? (dias[posicao] ?? null) : null };
     }),
   );
+}
+
+// Status do programa e dia (DD) de cada sessão feita no meso atual, para o MapaMeso.
+export function mapaMesoDe(h: Historico, dataInicioISO: string, hojeISO: string): { status: StatusPrograma; dias: string[] } {
+  const status = getStatusPrograma(dataInicioISO, hojeISO, null, h);
+  const datas = sessoesConcluidasEm(h, dataInicioISO)
+    .filter((s) => s.data > DATA_FIM_MESO_1)
+    .map((s) => s.data);
+  return { status, dias: diasDoMeso(status.meso, datas) };
 }

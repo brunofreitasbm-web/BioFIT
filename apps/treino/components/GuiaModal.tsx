@@ -5,6 +5,12 @@ import { useBackLayers } from "@/hooks/useBackHandler";
 import { Info, Save, X } from "lucide-react";
 import { ICON } from "@/lib/icones";
 import { erroMedioCalibracao, getDataInicio, setDataInicio } from "@/lib/storage";
+import { SESSAO_NOME, SESSOES } from "@/lib/exercicios";
+import { ADERENCIA_META, ADERENCIA_MINIMO, RODADA_DELOAD, RODADAS_TREINO, SESSOES_POR_RODADA } from "@/lib/program";
+import { INCREMENTO_INFERIOR, REDUCAO_DELOAD_PCT } from "@/lib/progressao";
+
+const SEQUENCIA = SESSOES.map((letra) => `${letra} ${SESSAO_NOME[letra]}`).join(" → ");
+const INCREMENTO_INFERIOR_PCT = Math.round(INCREMENTO_INFERIOR * 100);
 
 export function GuiaModal({ dataInicio, onDataInicioChange }: { dataInicio: string; onDataInicioChange: (iso: string) => void }) {
   const [aberto, setAberto] = useState(false);
@@ -37,7 +43,7 @@ export function GuiaModal({ dataInicio, onDataInicioChange }: { dataInicio: stri
 
       {aberto && (
         <div
-          className="fixed inset-0 z-30 flex items-end justify-center bg-black/60"
+          className="fixed inset-0 z-modal flex items-end justify-center bg-black/60"
           onClick={() => setAberto(false)}
           role="dialog"
           aria-modal="true"
@@ -105,15 +111,15 @@ export function GuiaModal({ dataInicio, onDataInicioChange }: { dataInicio: stri
                 entrega ~2x/semana a 5 sessões e degrada sem buracos quando você treina menos.
               </p>
               <p>
-                <strong className="text-ink">Sequência:</strong> A Upper → B Lower → C Push → D Pull → E Legs → volta ao A.
+                <strong className="text-ink">Sequência:</strong> {SEQUENCIA} → volta ao {SESSOES[0]}.
                 Não existe &ldquo;treino de quarta&rdquo;. Faltou um dia? Faça o PRÓXIMO da fila. Nenhum grupo é pulado por
                 causa de agenda.
               </p>
               <p>
-                <strong className="text-ink">Rodada e mesociclo:</strong> 1 rodada = A+B+C+D+E (5 sessões; a 5x/semana, 1
-                rodada = 1 semana). Rodadas 1–4 = treino, rodada 5 = deload. Depois troca TODOS os exercícios (coluna
-                &ldquo;Meso 2&rdquo;). A rotação é por exposições (4 por exercício), não por calendário: se a semana for
-                fraca, o meso alonga, mas cada exercício recebe as mesmas 4 exposições — é o que permite medir progressão.
+                <strong className="text-ink">Rodada e mesociclo:</strong> 1 rodada = {SESSOES.join("+")} ({SESSOES_POR_RODADA} sessões; a {SESSOES_POR_RODADA}x/semana, 1
+                rodada = 1 semana). Rodadas 1–{RODADAS_TREINO} = treino, rodada {RODADA_DELOAD} = deload. Depois troca TODOS os exercícios (coluna
+                &ldquo;Meso 2&rdquo;). A rotação é por exposições ({RODADAS_TREINO} por exercício), não por calendário: se a semana for
+                fraca, o meso alonga, mas cada exercício recebe as mesmas {RODADAS_TREINO} exposições — é o que permite medir progressão.
               </p>
               <p>
                 <strong className="text-ink">Rodada 1 — calibração:</strong> na ÚLTIMA série de cada exercício marcado
@@ -122,19 +128,19 @@ export function GuiaModal({ dataInicio, onDataInicioChange }: { dataInicio: stri
                 seu erro de estimativa. Só em máquina/polia — nunca em halter acima da cabeça ou búlgaro.
               </p>
               <p>
-                <strong className="text-ink">Rodadas 2–4 — esforço:</strong> compostos (exercícios 1–2 de cada sessão):
+                <strong className="text-ink">Rodadas 2–{RODADAS_TREINO} — esforço:</strong> compostos (exercícios 1–2 de cada sessão):
                 parar quando sobrarem 1–2 reps. Isolados: parar quando sobrar 0–1. Se todas as séries saem com as MESMAS
                 reps, você está longe da falha — o normal em esforço real é a última série cair 1–3 reps.
               </p>
               <p>
                 <strong className="text-ink">Progressão (dupla):</strong> trabalhe dentro da faixa de reps. Quando TODAS as
                 séries baterem o topo da faixa com o esforço-alvo, suba a carga na próxima exposição: menor incremento
-                disponível no superior (máquina 2–5 kg; halter +1–2 kg cada), +5% no inferior. Voltou para o fundo da
+                disponível no superior (máquina 2–5 kg; halter +1–2 kg cada), +{INCREMENTO_INFERIOR_PCT}% no inferior. Voltou para o fundo da
                 faixa? Normal. Suba as reps de novo. O e1RM (Epley) compara exposições com reps diferentes: se ele sobe,
                 você progrediu.
               </p>
               <p>
-                <strong className="text-ink">Deload (rodada 5):</strong> metade das séries, mesmas reps, carga −10%, longe
+                <strong className="text-ink">Deload (rodada {RODADA_DELOAD}):</strong> metade das séries, mesmas reps, carga −{REDUCAO_DELOAD_PCT}%, longe
                 da falha. Serve para dissipar fadiga antes de trocar os exercícios.
               </p>
               <p>
@@ -153,8 +159,8 @@ export function GuiaModal({ dataInicio, onDataInicioChange }: { dataInicio: stri
                 exercícios de costas: segurar 1 s na contração.
               </p>
               <p>
-                <strong className="text-ink">Gatilho de aderência:</strong> meta de 10 sessões nas primeiras 2 semanas.
-                Menos de 8 → o programa cai para Upper/Lower 4x, sem renegociação.
+                <strong className="text-ink">Gatilho de aderência:</strong> meta de {ADERENCIA_META} sessões nas primeiras 2 semanas.
+                Menos de {ADERENCIA_MINIMO} → o programa cai para Upper/Lower 4x, sem renegociação.
               </p>
               <p>
                 <strong className="text-ink">Restrições respeitadas:</strong> sem terra, stiff, good morning, RDL ou

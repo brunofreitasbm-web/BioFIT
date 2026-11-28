@@ -1,9 +1,11 @@
-import { getLog, getTodasSessoes } from "./storage";
 import { estimar1RM } from "./rm";
-export { estimar1RM };
-import { getExercicio } from "./exercicios";
-import { toISODate } from "./program";
-import type { GrupoMuscular, RegistroSessao, SerieRegistrada, SessaoTreino } from "./tipos";
+import { getExercicio, type ExercicioCatalogo } from "./exercicios";
+import { MS_DIA, somaDias, toISODate } from "./datas";
+import { SESSOES_TREINO, type GrupoMuscular, type RegistroBikeIndoor, type RegistroSessao, type SerieRegistrada, type SessaoTreino } from "./tipos";
+
+// Resolve nome/grupo de um id do histórico. O app principal usa o catálogo dele; o /isabela
+// passa o dela.
+type Catalogo = (id: string) => ExercicioCatalogo | undefined;
 
 export interface VolumeGrupo {
   grupo: GrupoMuscular;
@@ -27,28 +29,27 @@ const TODOS_GRUPOS: GrupoMuscular[] = [
   "Core",
 ];
 
-function addDays(d: Date, days: number): Date {
-  const r = new Date(d);
-  r.setDate(r.getDate() + days);
-  return r;
+function inicioDoPeriodo(periodoDias: number | "tudo", hoje: Date): string | null {
+  return periodoDias === "tudo" ? null : somaDias(toISODate(hoje), -periodoDias + 1);
 }
 
 // Volume por grupo contando os secundários: cada série soma 1 no grupo primário e o peso do
 // secundário (ex.: 0,5) em cada grupo secundário — supino conta meia série para tríceps.
 export function calcularVolumePorGrupo(
   periodoDias: number | "tudo",
-  hoje: Date = new Date(),
-  log: SerieRegistrada[] = getLog(),
+  hoje: Date,
+  log: SerieRegistrada[],
+  catalogo: Catalogo = getExercicio,
 ): VolumeGrupo[] {
-  const dataLimite = periodoDias === "tudo" ? null : toISODate(addDays(hoje, -periodoDias + 1));
+  const dataLimite = inicioDoPeriodo(periodoDias, hoje);
 
   const diretas = new Map<GrupoMuscular, number>();
   const indiretas = new Map<GrupoMuscular, number>();
 
   for (const serie of log) {
-    if (serie.cargaKg === null && serie.reps === null) continue; // série não preenchida
+    if (serie.cargaKg === null && serie.reps === null) continue;
     if (dataLimite && serie.data < dataLimite) continue;
-    const exercicio = getExercicio(serie.exercicioId);
+    const exercicio = catalogo(serie.exercicioId);
     if (!exercicio) continue;
     diretas.set(exercicio.grupoMuscular, (diretas.get(exercicio.grupoMuscular) ?? 0) + 1);
     for (const [grupo, peso] of Object.entries(exercicio.secundarios ?? {}) as [GrupoMuscular, number][]) {
@@ -73,11 +74,11 @@ export const META_SERIES_SEMANA = { min: 10, max: 20 } as const;
 export const GRUPOS_SEM_META: GrupoMuscular[] = ["Postura", "Core"];
 
 // Semanas cobertas pelo período; em "tudo", desde a primeira série registrada.
-export function semanasNoPeriodo(periodoDias: number | "tudo", hoje: Date = new Date(), log: SerieRegistrada[] = getLog()): number {
+export function semanasNoPeriodo(periodoDias: number | "tudo", hoje: Date, log: SerieRegistrada[]): number {
   if (periodoDias !== "tudo") return Math.max(1, periodoDias / 7);
   const primeira = log.reduce<string | null>((min, s) => (min === null || s.data < min ? s.data : min), null);
   if (!primeira) return 1;
-  const dias = (hoje.getTime() - new Date(primeira + "T00:00:00").getTime()) / 86_400_000 + 1;
+  const dias = (hoje.getTime() - new Date(primeira + "T00:00:00").getTime()) / MS_DIA + 1;
   return Math.max(1, dias / 7);
 }
 
@@ -92,50 +93,61 @@ export function totalSeriesNoPeriodo(volumes: VolumeGrupo[]): number {
   return volumes.reduce((sum, v) => sum + v.seriesDiretas, 0);
 }
 
-export type TipoFrequencia = SessaoTreino | "PPL";
-
-export interface FrequenciaSessao {
-  tipo: TipoFrequencia;
+export interface FrequenciaSessaoDe<T extends string> {
+  tipo: T;
   sessoesConcluidas: number;
   ultimaData: string | null;
 }
 
-// A–E do programa atual + um balde "PPL" para as sessões do programa arquivado, para o
-// período "Tudo" não esconder o histórico anterior.
-const TIPOS_SESSAO: TipoFrequencia[] = ["A", "B", "C", "D", "E", "PPL"];
-
-function tipoFrequencia(sessaoTipo: string): TipoFrequencia {
-  return (TIPOS_SESSAO as string[]).includes(sessaoTipo) ? (sessaoTipo as TipoFrequencia) : "PPL";
-}
-
-// Frequência de treinos por tipo: quantas sessões concluídas no período e a data mais
-// recente de cada uma, para ver "quais treinos" o usuário fez.
-export function calcularFrequenciaPorSessao(
+// Conta as sessões concluídas do período por tipo; a ordem do resultado é a de `tipos`.
+// Sessão de tipo fora de `tipos` entra no balde `legado` (histórico do programa arquivado) ou,
+// sem `legado`, é ignorada.
+export function frequenciaPorTipo<T extends string>(
   periodoDias: number | "tudo",
-  hoje: Date = new Date(),
-  sessoes: Record<string, RegistroSessao[]> = getTodasSessoes(),
-): FrequenciaSessao[] {
-  const dataLimite = periodoDias === "tudo" ? null : toISODate(addDays(hoje, -periodoDias + 1));
-  const contagem = new Map<TipoFrequencia, number>();
-  const ultima = new Map<TipoFrequencia, string>();
-  for (const tipo of TIPOS_SESSAO) contagem.set(tipo, 0);
+  hoje: Date,
+  sessoes: Record<string, { data: string; sessaoTipo: string; fimISO: string | null }[]>,
+  tipos: readonly T[],
+  legado?: T,
+): FrequenciaSessaoDe<T>[] {
+  const dataLimite = inicioDoPeriodo(periodoDias, hoje);
+  const contagem = new Map<T, number>();
+  const ultima = new Map<T, string>();
+  for (const tipo of tipos) contagem.set(tipo, 0);
 
   for (const lista of Object.values(sessoes)) {
     for (const sessao of lista) {
       if (!sessao.fimISO) continue;
       if (dataLimite && sessao.data < dataLimite) continue;
-      const tipo = tipoFrequencia(sessao.sessaoTipo);
+      const tipo = (tipos as readonly string[]).includes(sessao.sessaoTipo) ? (sessao.sessaoTipo as T) : legado;
+      if (tipo === undefined) continue;
       contagem.set(tipo, (contagem.get(tipo) ?? 0) + 1);
       const atual = ultima.get(tipo);
       if (!atual || sessao.data > atual) ultima.set(tipo, sessao.data);
     }
   }
 
-  return TIPOS_SESSAO.map((tipo) => ({
+  return tipos.map((tipo) => ({
     tipo,
     sessoesConcluidas: contagem.get(tipo) ?? 0,
     ultimaData: ultima.get(tipo) ?? null,
-  })).filter((f) => f.tipo !== "PPL" || f.sessoesConcluidas > 0);
+  }));
+}
+
+type TipoFrequencia = SessaoTreino | "PPL";
+export type FrequenciaSessao = FrequenciaSessaoDe<TipoFrequencia>;
+
+// A–E do programa atual + um balde "PPL" para as sessões do programa arquivado, para o
+// período "Tudo" não esconder o histórico anterior.
+const TIPOS_SESSAO: TipoFrequencia[] = [...SESSOES_TREINO, "PPL"];
+
+export function calcularFrequenciaPorSessao(
+  periodoDias: number | "tudo",
+  hoje: Date,
+  sessoes: Record<string, RegistroSessao[]>,
+): FrequenciaSessao[] {
+  return frequenciaPorTipo(periodoDias, hoje, sessoes, TIPOS_SESSAO, "PPL").filter(
+    (f) => f.tipo !== "PPL" || f.sessoesConcluidas > 0,
+  );
 }
 
 export interface FrequenciaGrupo {
@@ -149,10 +161,11 @@ export interface FrequenciaGrupo {
 // "com que regularidade" cada grupo foi treinado.
 export function calcularFrequenciaPorGrupo(
   periodoDias: number | "tudo",
-  hoje: Date = new Date(),
-  log: SerieRegistrada[] = getLog(),
+  hoje: Date,
+  log: SerieRegistrada[],
+  catalogo: Catalogo = getExercicio,
 ): FrequenciaGrupo[] {
-  const dataLimite = periodoDias === "tudo" ? null : toISODate(addDays(hoje, -periodoDias + 1));
+  const dataLimite = inicioDoPeriodo(periodoDias, hoje);
 
   const diasPorGrupo = new Map<GrupoMuscular, Set<string>>();
   for (const grupo of TODOS_GRUPOS) diasPorGrupo.set(grupo, new Set());
@@ -160,7 +173,7 @@ export function calcularFrequenciaPorGrupo(
   for (const serie of log) {
     if (serie.cargaKg === null && serie.reps === null) continue;
     if (dataLimite && serie.data < dataLimite) continue;
-    const exercicio = getExercicio(serie.exercicioId);
+    const exercicio = catalogo(serie.exercicioId);
     if (!exercicio) continue;
     diasPorGrupo.get(exercicio.grupoMuscular)?.add(serie.data);
   }
@@ -176,7 +189,6 @@ export function calcularFrequenciaPorGrupo(
   }).sort((a, b) => b.diasTreinados - a.diasTreinados);
 }
 
-// ===== Evolução por exercício =====
 
 export interface PontoHistorico {
   data: string; // YYYY-MM-DD
@@ -197,7 +209,7 @@ function seriesValidas(exercicioId: string, log: SerieRegistrada[]): SerieComple
 }
 
 // Uma entrada por dia em que o exercício teve séries com carga e reps, em ordem cronológica.
-export function historicoExercicio(exercicioId: string, log: SerieRegistrada[] = getLog()): PontoHistorico[] {
+export function historicoExercicio(exercicioId: string, log: SerieRegistrada[]): PontoHistorico[] {
   const porData = new Map<string, PontoHistorico>();
   for (const s of seriesValidas(exercicioId, log)) {
     const rm = estimar1RM(s.cargaKg, s.reps);
@@ -229,8 +241,7 @@ export interface RecordesPessoais {
   melhor1RM: { kg: number; data: string; cargaKg: number; reps: number } | null;
 }
 
-// Recordes considerando só as datas anteriores a `antesDe` (exclusivo), quando informado.
-export function recordesPessoais(exercicioId: string, antesDe?: string, log: SerieRegistrada[] = getLog()): RecordesPessoais {
+export function recordesPessoais(exercicioId: string, antesDe: string | undefined, log: SerieRegistrada[]): RecordesPessoais {
   let cargaMax: RecordesPessoais["cargaMax"] = null;
   let melhor1RM: RecordesPessoais["melhor1RM"] = null;
   for (const p of historicoExercicio(exercicioId, log)) {
@@ -254,11 +265,11 @@ export interface ResumoExercicio {
 }
 
 // Todos os exercícios com histórico (inclusive os que já foram trocados no programa).
-export function resumoExercicios(log: SerieRegistrada[] = getLog()): ResumoExercicio[] {
+export function resumoExercicios(log: SerieRegistrada[], catalogo: Catalogo = getExercicio): ResumoExercicio[] {
   const ids = new Set(log.map((s) => s.exercicioId));
   const resumo: ResumoExercicio[] = [];
   for (const id of ids) {
-    const exercicio = getExercicio(id);
+    const exercicio = catalogo(id);
     if (!exercicio) continue;
     const hist = historicoExercicio(id, log);
     if (hist.length === 0) continue;
@@ -288,9 +299,9 @@ export interface EvolucaoRecente {
 
 // Último 1RM estimado contra o da sessão imediatamente anterior, dos exercícios mais
 // recentes. Exercícios com uma só sessão ainda não têm com o que comparar.
-export function evolucaoRecente(limite = 6, log: SerieRegistrada[] = getLog()): EvolucaoRecente[] {
+export function evolucaoRecente(limite: number, log: SerieRegistrada[], catalogo: Catalogo = getExercicio): EvolucaoRecente[] {
   const lista: EvolucaoRecente[] = [];
-  for (const r of resumoExercicios(log)) {
+  for (const r of resumoExercicios(log, catalogo)) {
     const hist = historicoExercicio(r.exercicioId, log);
     if (hist.length < 2) continue;
     const anterior = hist[hist.length - 2].melhor1RM;
@@ -305,4 +316,49 @@ export function evolucaoRecente(limite = 6, log: SerieRegistrada[] = getLog()): 
     });
   }
   return lista.slice(0, limite);
+}
+
+// A data (YYYY-MM-DD, meia-noite local) está a no máximo `periodo` dias de `agora`. Conta pelo
+// instante, não pelo dia do calendário: `agora` com hora avançada exclui o último dia da janela.
+function dentroDaJanela(data: string, periodo: number | "tudo", agora: Date): boolean {
+  if (periodo === "tudo") return true;
+  const diffDias = (agora.getTime() - new Date(data + "T00:00:00").getTime()) / MS_DIA;
+  return diffDias <= periodo;
+}
+
+export interface ResumoBike {
+  minutos: number;
+  sessoes: number;
+}
+
+export function resumoBike(periodo: number | "tudo", hoje: Date, bike: Record<string, RegistroBikeIndoor>): ResumoBike {
+  let minutos = 0;
+  let sessoes = 0;
+  for (const item of Object.values(bike)) {
+    if (!item.concluido || !dentroDaJanela(item.data, periodo, hoje)) continue;
+    minutos += item.tempoMinutos;
+    sessoes += 1;
+  }
+  return { minutos, sessoes };
+}
+
+export interface ResumoForca {
+  sessoes: RegistroSessao[]; // iniciadas no período, mais recentes primeiro
+  concluidas: number;
+  minutos: number; // soma das durações das concluídas
+}
+
+export function resumoForca(periodo: number | "tudo", hoje: Date, porDia: Record<string, RegistroSessao[]>): ResumoForca {
+  const sessoes = Object.values(porDia)
+    .flat()
+    .filter((s) => dentroDaJanela(s.data, periodo, hoje));
+  let concluidas = 0;
+  let minutos = 0;
+  for (const s of sessoes) {
+    if (!s.fimISO) continue;
+    concluidas += 1;
+    minutos += Math.max(0, Math.round((new Date(s.fimISO).getTime() - new Date(s.inicioISO).getTime()) / 60000));
+  }
+  sessoes.sort((a, b) => (a.data !== b.data ? b.data.localeCompare(a.data) : new Date(b.inicioISO).getTime() - new Date(a.inicioISO).getTime()));
+  return { sessoes, concluidas, minutos };
 }

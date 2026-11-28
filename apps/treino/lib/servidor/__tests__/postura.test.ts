@@ -4,13 +4,10 @@ import { POST } from "@/app/api/mcp/[[...token]]/route";
 import type { RegistroPostura } from "@/lib/tipos";
 import { HOJE, montarDados } from "./fixture";
 import { instalarSupabaseFalso } from "./supabaseFalso";
-import { _reiniciarGravacaoCondicional } from "../backup";
-import { FERRAMENTAS } from "../ferramentas";
 
 const TOKEN = "t".repeat(32);
 
 beforeEach(() => {
-  _reiniciarGravacaoCondicional();
   vi.stubEnv("MCP_TOKEN", TOKEN);
   vi.stubEnv("SYNC_TOKEN", "s".repeat(32));
   vi.useFakeTimers({ toFake: ["Date"] });
@@ -62,8 +59,9 @@ describe("evolucao_postura", () => {
   });
 
   it("devolve sessões (mediana do dia) e a análise", async () => {
-    instalarSupabaseFalso(comPostura());
+    const banco = instalarSupabaseFalso(comPostura());
     const { json } = await chamar("evolucao_postura", { limite: 2 });
+    expect(banco.gravacoes).toBe(0); // é leitura
     expect(json.totalCapturas).toBe(12);
     expect(json.perfil).toHaveLength(2);
     expect(json.perfil[1]).toMatchObject({ data: "2026-10-03", capturas: 3, medidas: { anguloCifose: 38 } });
@@ -75,10 +73,5 @@ describe("evolucao_postura", () => {
   it("limite inválido é erro", async () => {
     instalarSupabaseFalso(comPostura());
     expect((await chamar("evolucao_postura", { limite: 0 })).erro).toBe(true);
-  });
-
-  it("está registrada como leitura", () => {
-    const f = FERRAMENTAS.find((x) => x.name === "evolucao_postura");
-    expect(f?.tipo).toBe("leitura");
   });
 });

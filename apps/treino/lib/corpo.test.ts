@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
   analisarCorpo,
-  diasEntre,
   periodoDoDia,
   resumoSegmentos,
   tendencia,
   variacaoForcaNaJanela,
   type AnaliseCorpo,
 } from "./corpo";
+import { diasEntre } from "./datas";
 import type { RegistroCorpo, SerieRegistrada } from "./tipos";
 
 const HOJE = "2026-10-05";
@@ -162,6 +162,15 @@ describe("analisarCorpo: vereditos", () => {
 
   it("massa magra subindo com gordura estável: recomposição", () => {
     expect(analisar(serie(0, 2)).veredito).toBe("recomposicao_em_curso");
+  });
+
+  it("a ordem de entrada não importa: medições embaralhadas dão a mesma análise", () => {
+    const ordenadas = serie(-3, 1.5);
+    const embaralhadas = [ordenadas[3], ordenadas[0], ordenadas[5], ordenadas[2], ordenadas[4], ordenadas[1]];
+    const a = analisar(embaralhadas);
+    expect(a).toEqual(analisar(ordenadas));
+    expect(a.periodo).toEqual({ inicio: DATAS[0], fim: DATAS[5] });
+    expect(a.variacao.gorduraPct).toBeCloseTo(-3, 1); // última menos primeira, não a ordem do array
   });
 
   it("só olha as últimas 6 medições dentro de 180 dias", () => {

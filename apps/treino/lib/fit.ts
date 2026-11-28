@@ -6,7 +6,6 @@
 const EPOCH_FIT_S = 631065600;
 
 const INVALIDO_U16 = 0xffff;
-const INVALIDO_U32 = 0xffffffff;
 
 // Tipos base do FIT: código, tamanho em bytes.
 const ENUM = { cod: 0x00, tam: 1 };
@@ -103,7 +102,6 @@ class Escritor {
     this.u8(local);
     for (const c of campos) this.valor(c.tipo, c.valor);
   }
-  // Definição + dados de uma mensagem que aparece uma vez só.
   mensagem(local: number, global: number, campos: Campo[]) {
     this.definicao(local, global, campos);
     this.dados(local, campos);
@@ -116,7 +114,7 @@ class Escritor {
   }
 }
 
-export interface SerieFit {
+interface SerieFit {
   nomeExercicio: string;
   cargaKg: number | null;
   reps: number | null;

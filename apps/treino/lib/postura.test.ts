@@ -21,7 +21,7 @@ describe("cifose (3 pontos na coluna)", () => {
   it("arco com flecha 10% da corda dá índice 10 e 4·atan(0,2)", () => {
     const k = cifose({ x: 0.5, y: 0.2 }, { x: 0.55, y: 0.45 }, { x: 0.5, y: 0.7 });
     expect(k.indice).toBe(10);
-    expect(k.anguloGraus).toBe(Math.round(4 * Math.atan(0.2) * (180 / Math.PI) * 10) / 10);
+    expect(k.anguloGraus).toBe(45.2); // 4 · atan(0,2) em graus
   });
 
   it("a flecha respeita a proporção da foto (x em fração da largura)", () => {
@@ -64,18 +64,38 @@ describe("frontal", () => {
     expect(inclinacaoPar({ x: 0.4, y: 0.3 }, { x: 0.6, y: 0.32 })).toBeCloseTo(5.7, 1);
     expect(inclinacaoPar({ x: 0.4, y: 0.32 }, { x: 0.6, y: 0.3 })).toBeCloseTo(-5.7, 1);
   });
-  it("medidasFrontal cobre as quatro linhas", () => {
-    const m = medidasFrontal({
+  it("medidasFrontal mede cada linha com os pontos do seu par, respeitando esquerda e direita", () => {
+    // Pose assimétrica: cada linha tem uma inclinação diferente, uma delas com o lado direito mais alto.
+    const pose = {
       olhoEsq: { x: 0.45, y: 0.1 },
-      olhoDir: { x: 0.55, y: 0.1 },
-      ombroEsq: { x: 0.4, y: 0.3 },
-      ombroDir: { x: 0.6, y: 0.3 },
+      olhoDir: { x: 0.55, y: 0.11 }, // direito mais baixo: +5,7°
+      ombroEsq: { x: 0.4, y: 0.32 },
+      ombroDir: { x: 0.6, y: 0.3 }, // direito mais alto: -5,7°
       quadrilEsq: { x: 0.42, y: 0.55 },
-      quadrilDir: { x: 0.58, y: 0.55 },
+      quadrilDir: { x: 0.58, y: 0.56 }, // +3,6°
       joelhoEsq: { x: 0.44, y: 0.8 },
-      joelhoDir: { x: 0.56, y: 0.8 },
+      joelhoDir: { x: 0.56, y: 0.84 }, // +18,4°
+    };
+    const m = medidasFrontal(pose);
+    expect(m.olhos).toBeCloseTo(5.7, 1);
+    expect(m.ombros).toBeCloseTo(-5.7, 1);
+    expect(m.quadril).toBeCloseTo(3.6, 1);
+    expect(m.joelhos).toBeCloseTo(18.4, 1);
+    // Trocar esquerda por direita inverte o sinal de todas as medidas.
+    const trocada = medidasFrontal({
+      olhoEsq: pose.olhoDir, olhoDir: pose.olhoEsq, ombroEsq: pose.ombroDir, ombroDir: pose.ombroEsq,
+      quadrilEsq: pose.quadrilDir, quadrilDir: pose.quadrilEsq, joelhoEsq: pose.joelhoDir, joelhoDir: pose.joelhoEsq,
     });
-    expect(m).toEqual({ olhos: 0, ombros: 0, quadril: 0, joelhos: 0 });
+    expect(trocada.olhos).toBeCloseTo(-m.olhos, 1);
+    expect(trocada.joelhos).toBeCloseTo(-m.joelhos, 1);
+  });
+  it("postura simétrica dá zero nas quatro linhas", () => {
+    const par = (y: number) => [{ x: 0.42, y }, { x: 0.58, y }] as const;
+    const [olhoEsq, olhoDir] = par(0.1);
+    const [ombroEsq, ombroDir] = par(0.3);
+    const [quadrilEsq, quadrilDir] = par(0.55);
+    const [joelhoEsq, joelhoDir] = par(0.8);
+    expect(medidasFrontal({ olhoEsq, olhoDir, ombroEsq, ombroDir, quadrilEsq, quadrilDir, joelhoEsq, joelhoDir })).toEqual({ olhos: 0, ombros: 0, quadril: 0, joelhos: 0 });
   });
 });
 
@@ -105,12 +125,26 @@ describe("sessões por dia", () => {
     expect(s[0].medidas.anguloCifose).toBe(40);
     expect(s[0].medidas.cva).toBe(50);
   });
+  it("a mediana não depende da ordem das capturas nem dos dias na entrada", () => {
+    const regs = [...tres("2026-09-01", 40, 50), ...tres("2026-09-08", 36, 52)];
+    const embaralhado = [regs[4], regs[2], regs[5], regs[0], regs[3], regs[1]];
+    const s = sessoesPorDia(embaralhado, "perfil");
+    expect(s.map((x) => x.data)).toEqual(["2026-09-01", "2026-09-08"]);
+    expect(s.map((x) => x.medidas.anguloCifose)).toEqual([40, 36]);
+  });
   it("ignora a outra vista", () => {
     expect(sessoesPorDia([reg("2026-09-01", "frontal", { ombros: 1 })], "perfil")).toHaveLength(0);
   });
 });
 
 describe("analisarPostura", () => {
+  it("a ordem das capturas na entrada não muda o veredito", () => {
+    const regs = [...tres("2026-08-01", 46, 44), ...tres("2026-08-20", 44, 46), ...tres("2026-09-10", 41, 49), ...tres("2026-10-01", 38, 52)];
+    const invertido = analisarPostura([...regs].reverse(), { hoje: HOJE });
+    expect(invertido.veredito).toBe("cifose_melhorando");
+    expect(invertido.tendencias.find((t) => t.medida === "anguloCifose")!.variacao).toBeLessThan(-3);
+  });
+
   it("poucas sessões: dados insuficientes", () => {
     const a = analisarPostura([...tres("2026-09-01", 40, 50), ...tres("2026-09-10", 39, 50)], { hoje: HOJE });
     expect(a.veredito).toBe("dados_insuficientes");

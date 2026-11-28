@@ -184,7 +184,6 @@ def dia_metricas(api, dia: date, faltando: set):
         if isinstance(ag, (int, float)) and isinstance(cr, (int, float)) and cr > 0:
             linha["acwr"] = round(ag / cr, 2)
 
-    # Dia sem nenhum dado útil não vale a linha.
     if all(linha.get(k) is None for k in linha if k != "data"):
         return None, curvas
     return linha, curvas

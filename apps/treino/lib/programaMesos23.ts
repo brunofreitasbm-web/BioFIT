@@ -40,7 +40,6 @@ const e = (
 const BISET = "Biset: alternar sem descanso entre os dois";
 
 const MESO2: Record<SessaoTreino, Lista> = {
-  // 22 séries
   A: [
     e("supino-inclinado-maquina", "Peito", 3, "6-10", "2-3 min"),
     e("puxada-frente-supinada", "Costas", 3, "8-12", "2 min"),
@@ -50,7 +49,6 @@ const MESO2: Record<SessaoTreino, Lista> = {
     e("rosca-bayesian-polia", "Bíceps", 3, "10-15", "60 s", { bisetCom: 7, notas: BISET + " (unilateral)" }),
     e("triceps-barra-reta", "Tríceps", 3, "8-12", "60 s", { bisetCom: 6, notas: BISET + " (polia alta)" }),
   ],
-  // 23
   B: [
     e("leg-press-45", "Quadríceps", 4, "8-12", "2-3 min"),
     e("flexora-sentada", "Posterior", 4, "8-12", "2 min"),
@@ -59,7 +57,6 @@ const MESO2: Record<SessaoTreino, Lista> = {
     e("panturrilha-em-pe", "Panturrilha", 5, "10-15", "60 s"),
     e("abdominal-polia-alta", "Core", 3, "10-15", "60 s"),
   ],
-  // 23
   C: [
     e("supino-maquina-convergente", "Peito", 4, "6-10", "2-3 min"),
     e("desenvolvimento-arnold", "Deltoides", 4, "8-12", "2 min", { notas: "Carga registrada por halter" }),
@@ -68,7 +65,6 @@ const MESO2: Record<SessaoTreino, Lista> = {
     e("elevacao-lateral-banco-inclinado", "Deltoides", 4, "12-20", "60 s", { nome: "Elevação lateral no banco inclinado (de lado)", notas: "Carga registrada por halter" }),
     e("triceps-overhead-polia-corda", "Tríceps", 4, "10-15", "60-90 s"),
   ],
-  // 23
   D: [
     e("puxada-neutra-fechada", "Costas", 3, "8-12", "2 min", { notas: "Triângulo" }),
     e("remada-cavalinho-apoio-peito", "Costas", 3, "8-12", "2 min"),
@@ -78,7 +74,6 @@ const MESO2: Record<SessaoTreino, Lista> = {
     e("extensao-toracica-prono", "Postura", 3, "8-12", "60 s", { pesoCorporal: true }),
     e("rosca-martelo-halteres", "Bíceps", 4, "10-12", "60-90 s", { nome: "Rosca martelo com halteres", notas: "Carga registrada por halter" }),
   ],
-  // 23
   E: [
     e("hack-squat", "Quadríceps", 4, "6-10", "2-3 min"),
     e("flexora-deitada", "Posterior", 4, "10-15", "2 min"),
@@ -90,7 +85,6 @@ const MESO2: Record<SessaoTreino, Lista> = {
 };
 
 const MESO3: Record<SessaoTreino, Lista> = {
-  // 23
   A: [
     e("supino-inclinado-maquina", "Peito", 3, "5-8", "2-3 min", { partida: "55", notas: "Referência do Meso 1: 55×9" }),
     e("puxada-frente-pronada", "Costas", 3, "6-10", "2-3 min", { partida: "75", notas: "Referência do Meso 1: 75×8" }),
@@ -100,7 +94,6 @@ const MESO3: Record<SessaoTreino, Lista> = {
     e("rosca-scott", "Bíceps", 4, "8-12", "60 s", { bisetCom: 7, notas: BISET + " (máquina)" }),
     e("triceps-corda", "Tríceps", 3, "10-15", "60 s", { bisetCom: 6, notas: BISET + " (pushdown)" }),
   ],
-  // 23
   B: [
     e("hack-squat", "Quadríceps", 4, "5-8", "2-3 min"),
     e("flexora-sentada", "Posterior", 4, "8-12", "2 min"),
@@ -109,7 +102,6 @@ const MESO3: Record<SessaoTreino, Lista> = {
     e("panturrilha-em-pe", "Panturrilha", 5, "8-12", "60 s"),
     e("abdominal-polia-alta", "Core", 3, "8-12", "60 s"),
   ],
-  // 23
   C: [
     e("supino-maquina-convergente", "Peito", 4, "5-8", "2-3 min"),
     e("desenvolvimento-sentado-halteres", "Deltoides", 4, "6-10", "2-3 min", { notas: "Carga registrada por halter" }),
@@ -118,7 +110,6 @@ const MESO3: Record<SessaoTreino, Lista> = {
     e("triceps-overhead-polia-corda", "Tríceps", 4, "10-15", "60-90 s"),
     e("peck-deck", "Peito", 4, "10-15", "90 s"),
   ],
-  // 23
   D: [
     e("graviton-neutra", "Costas", 3, "5-8", "2-3 min", { notas: "Registrar a ASSISTÊNCIA: progredir = diminuir o número" }),
     e("remada-maquina-neutra", "Costas", 3, "8-12", "2 min"),
@@ -128,7 +119,6 @@ const MESO3: Record<SessaoTreino, Lista> = {
     e("extensao-toracica-prono", "Postura", 3, "8-12", "60 s", { pesoCorporal: true }),
     e("rosca-inclinada-halteres", "Bíceps", 4, "10-12", "60-90 s", { notas: "Carga registrada por halter" }),
   ],
-  // 23
   E: [
     e("agachamento-smith", "Quadríceps", 3, "6-10", "2-3 min"),
     e("flexora-deitada", "Posterior", 5, "10-15", "2 min"),

@@ -3,15 +3,10 @@
 import { useEffect, useState } from "react";
 import { Scale, Plus, X, TrendingDown, TrendingUp, Minus } from "lucide-react";
 import { cn } from "@/lib/cn";
-import {
-  delta,
-  getMedicoes,
-  removerMedicao,
-  resumoBioimpedancia,
-  salvarMedicao,
-  type MedicaoBioimpedancia,
-  type ResumoBioimpedancia,
-} from "@/lib/bioimpedancia";
+import { toISODate } from "@/lib/datas";
+import { resumoBioimpedancia, type MedicaoBioimpedancia, type ResumoBioimpedancia } from "@/lib/bioimpedancia";
+import { delta } from "@/lib/numeros";
+import { getMedicoes, removerMedicao, salvarMedicao } from "@/lib/storage";
 
 type Campo = Exclude<keyof MedicaoBioimpedancia, "data" | "observacoes">;
 
@@ -26,13 +21,6 @@ const CAMPOS: { chave: Campo; label: string; unidade: string; melhorQuando?: "me
   { chave: "idadeMetabolica", label: "Idade metabólica", unidade: "anos", melhorQuando: "menor" },
 ];
 
-function hojeISO() {
-  const d = new Date();
-  const m = String(d.getMonth() + 1).padStart(2, "0");
-  const dia = String(d.getDate()).padStart(2, "0");
-  return `${d.getFullYear()}-${m}-${dia}`;
-}
-
 function num(v: string): number | null {
   const n = parseFloat(v.replace(",", "."));
   return Number.isFinite(n) ? n : null;
@@ -41,17 +29,17 @@ function num(v: string): number | null {
 export function BioimpedanciaCard({ onAtualizar }: { onAtualizar?: () => void }) {
   const [resumo, setResumo] = useState<ResumoBioimpedancia | null>(null);
   const [aberto, setAberto] = useState(false);
-  const [data, setData] = useState(hojeISO());
+  const [data, setData] = useState(() => toISODate(new Date()));
   const [valores, setValores] = useState<Record<string, string>>({});
   const [erro, setErro] = useState<string | null>(null);
 
   function recarregar() {
-    setResumo(resumoBioimpedancia());
+    setResumo(resumoBioimpedancia(getMedicoes()));
     onAtualizar?.();
   }
 
   useEffect(() => {
-    setResumo(resumoBioimpedancia());
+    setResumo(resumoBioimpedancia(getMedicoes()));
   }, []);
 
   function salvar() {
@@ -196,5 +184,3 @@ export function BioimpedanciaCard({ onAtualizar }: { onAtualizar?: () => void })
     </section>
   );
 }
-
-export { getMedicoes };

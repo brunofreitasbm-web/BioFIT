@@ -5,6 +5,7 @@ import { Camera, EyeOff, ArrowLeftRight, Image as ImageIcon, PersonStanding, Swi
 import { cn } from "@/lib/cn";
 import { ALTURA, CENTRO, LARGURA, NIVEIS, contorno } from "@/lib/contornoCorpo";
 import { ICON } from "@/lib/icones";
+import { recorteComZoom, recorteCover } from "@/lib/lupaCamera";
 
 // Captura da foto para a avaliação postural. A pessoa está sozinha: apoia o celular, aperta o
 // disparo com contagem de 10 s e se posiciona dentro do contorno. A prévia da câmera frontal é
@@ -21,24 +22,6 @@ export interface FotoCapturada {
 }
 
 const CONTAGEM_S = 10;
-const PROPORCAO_QUADRO = LARGURA / ALTURA; // 9:16
-
-// Região do vídeo que `object-cover` mostra num quadro 9:16.
-export function recorteCover(vw: number, vh: number): { sx: number; sy: number; sw: number; sh: number } {
-  if (vw / vh > PROPORCAO_QUADRO) {
-    const sw = vh * PROPORCAO_QUADRO;
-    return { sx: (vw - sw) / 2, sy: 0, sw, sh: vh };
-  }
-  const sh = vw / PROPORCAO_QUADRO;
-  return { sx: 0, sy: (vh - sh) / 2, sw: vw, sh };
-}
-
-// Zoom digital: reduz o recorte em torno do centro, igual ao que o `scale` mostra na tela.
-export function recorteComZoom(r: { sx: number; sy: number; sw: number; sh: number }, zoom: number) {
-  const sw = r.sw / zoom;
-  const sh = r.sh / zoom;
-  return { sx: r.sx + (r.sw - sw) / 2, sy: r.sy + (r.sh - sh) / 2, sw, sh };
-}
 
 // Faixa de zoom: a do hardware, quando a câmera expõe (aceita < 1× em lentes ultra-wide);
 // senão só digital, de 1× a 4× (não dá para afastar sem lente).
@@ -50,7 +33,7 @@ interface FaixaZoom {
 }
 const FAIXA_DIGITAL: FaixaZoom = { min: 1, max: 4, step: 0.1, nativo: false };
 
-export function GuiaCorpo({ vista, virado, rotulos = true }: { vista: "perfil" | "frontal"; virado: boolean; rotulos?: boolean }) {
+function GuiaCorpo({ vista, virado }: { vista: "perfil" | "frontal"; virado: boolean }) {
   const d = contorno(vista);
   const espelho = vista === "perfil" && virado ? `translate(${LARGURA} 0) scale(-1 1)` : undefined;
   return (
@@ -70,25 +53,19 @@ export function GuiaCorpo({ vista, virado, rotulos = true }: { vista: "perfil" |
       {NIVEIS[vista].map((n) => (
         <g key={n.rotulo}>
           <line x1={2} y1={n.y} x2={LARGURA - 2} y2={n.y} stroke="white" strokeOpacity={0.3} strokeWidth={0.25} strokeDasharray="0.8 1.6" />
-          {rotulos && (
-            <text x={2.5} y={n.y - 0.9} fontSize={2.7} fontWeight={700} fill="white" stroke="rgb(0 0 0 / 0.7)" strokeWidth={0.5} paintOrder="stroke">
-              {n.rotulo}
-            </text>
-          )}
+          <text x={2.5} y={n.y - 0.9} fontSize={2.7} fontWeight={700} fill="white" stroke="rgb(0 0 0 / 0.7)" strokeWidth={0.5} paintOrder="stroke">
+            {n.rotulo}
+          </text>
         </g>
       ))}
       {/* Chão e topo: o corpo inteiro precisa caber entre as duas marcas. */}
       <line x1={14} y1={155.5} x2={LARGURA - 14} y2={155.5} stroke="#b6ff3b" strokeOpacity={0.8} strokeWidth={0.5} />
-      {rotulos && (
-        <>
-          <text x={CENTRO} y={158.8} textAnchor="middle" fontSize={2.6} fontWeight={700} fill="#b6ff3b" stroke="rgb(0 0 0 / 0.7)" strokeWidth={0.5} paintOrder="stroke">
-            pés aqui
-          </text>
-          <text x={CENTRO} y={5.6} textAnchor="middle" fontSize={2.6} fontWeight={700} fill="#b6ff3b" stroke="rgb(0 0 0 / 0.7)" strokeWidth={0.5} paintOrder="stroke">
-            cabeça aqui
-          </text>
-        </>
-      )}
+      <text x={CENTRO} y={158.8} textAnchor="middle" fontSize={2.6} fontWeight={700} fill="#b6ff3b" stroke="rgb(0 0 0 / 0.7)" strokeWidth={0.5} paintOrder="stroke">
+        pés aqui
+      </text>
+      <text x={CENTRO} y={5.6} textAnchor="middle" fontSize={2.6} fontWeight={700} fill="#b6ff3b" stroke="rgb(0 0 0 / 0.7)" strokeWidth={0.5} paintOrder="stroke">
+        cabeça aqui
+      </text>
     </svg>
   );
 }

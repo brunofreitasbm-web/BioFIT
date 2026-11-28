@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { GET } from "@/app/api/garmin/sync/route";
+import { executarSync } from "../garminSync";
 import { converterAtividades, converterDia, estrutura, obterToken } from "../garminPersonal";
 
 afterEach(() => {
@@ -121,6 +121,7 @@ describe("obterToken", () => {
 });
 
 describe("GET /api/garmin/sync", () => {
+  const GET = (r: Request) => executarSync(r, async () => {});
   const CRON = "c".repeat(32);
   const req = (auth?: string) => new Request("http://x/api/garmin/sync", { headers: auth ? { authorization: auth } : {} });
 
@@ -128,8 +129,6 @@ describe("GET /api/garmin/sync", () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date(`${DIA}T10:00:00Z`)); // 07:00 em Belém
     vi.stubEnv("CRON_SECRET", CRON);
-    vi.stubEnv("GARMIN_SYNC_PAUSA_MS", "0");
-    vi.stubEnv("GARMIN_RETRY_MS", "0");
     vi.stubEnv("GARMIN_PERSONAL_API_KEY", "CHAVE-SECRETA");
     vi.stubEnv("SUPABASE_URL", "https://fake.supabase.co");
     vi.stubEnv("SUPABASE_ANON_KEY", "anon");
@@ -238,9 +237,12 @@ describe("GET /api/garmin/sync", () => {
     expect(r.status).toBe(200);
     expect(j).toMatchObject({ ok: true, parcial: true, semSonoEVfcAPartirDe: "2026-10-22" });
     expect(j.falhas.join()).toContain("429");
-    // 2 sonos ok + 3 tentativas do 3º (1 + 2 retries) e nenhuma chamada de sono depois
-    const sonos = f.mock.calls.map((c) => String(c[0])).filter((u) => u.includes("dailySleep"));
-    expect(sonos.length).toBe(5);
+    // Depois do dia em que a Garmin passou a bloquear, nenhum sono/VFC dos dias seguintes é pedido.
+    const urls = f.mock.calls.map((c) => String(c[0]));
+    for (const d of ["2026-10-22", "2026-10-23", "2026-10-24"]) {
+      expect(urls.some((u) => u.includes(`dailySleep?date=${d}`)), d).toBe(false);
+      expect(urls.some((u) => u.includes("/hrv-service/") && u.includes(d)), d).toBe(false);
+    }
     // grava só os dias que têm dado: os 2 com sono + o dia do resumo (nunca atribui dado a dia sem ele)
     const put = f.mock.calls.find((c) => String(c[0]).includes("biofit_garmin_put"))!;
     const gravados = JSON.parse(put[1]!.body!).p_diario.map((d: { data: string }) => d.data);
@@ -249,13 +251,12 @@ describe("GET /api/garmin/sync", () => {
 
   it("um 429 isolado é tentado de novo e não vira falha", async () => {
     let n = 0;
-    const base = garminFalso();
+    garminFalso();
     const original = globalThis.fetch as unknown as (u: string, i?: { body?: string }) => Promise<Response>;
     vi.stubGlobal("fetch", vi.fn(async (u: string, i?: { body?: string }) => (String(u).includes("dailySleep") && ++n === 1 ? new Response("x", { status: 429 }) : original(u, i))));
     const j = await (await GET(req(`Bearer ${CRON}`))).json();
     expect(j).toMatchObject({ ok: true, parcial: false });
     expect(j.falhas).toEqual([]);
-    expect(base).toBeDefined();
   });
 
   it("dias inválidos viram 400 sem chamar a Garmin", async () => {

@@ -3,14 +3,8 @@ import type { Config } from "tailwindcss";
 const v = (nome: string) => `rgb(var(--c-${nome}) / <alpha-value>)`;
 
 const config: Config = {
-  // `dark:` vale nos temas laranja e vidro (sempre escuros) e, sem tema, quando o sistema está em escuro.
-  darkMode: [
-    "variant",
-    [
-      "&:where([data-tema=laranja], [data-tema=laranja] *, [data-tema=vidro], [data-tema=vidro] *)",
-      "@media (prefers-color-scheme: dark) { &:where(html:not([data-tema]), html:not([data-tema]) *) }",
-    ],
-  ],
+  // `dark:` vale só no tema laranja (/isabela), o único escuro.
+  darkMode: ["variant", "&:where([data-tema=laranja], [data-tema=laranja] *)"],
   content: ["./app/**/*.{ts,tsx}", "./components/**/*.{ts,tsx}"],
   theme: {
     extend: {
@@ -54,8 +48,18 @@ const config: Config = {
         sans: ["var(--font-sans)", "system-ui", "sans-serif"],
         display: ["var(--font-display)", "var(--font-sans)", "system-ui", "sans-serif"],
       },
-      letterSpacing: {
-        tightest: "-0.01em",
+      // Escala única de camadas; os valores seguem a ordem de empilhamento real.
+      zIndex: {
+        sticky: "10",
+        foco: "15",
+        "foco-acao": "16",
+        nav: "20",
+        timer: "20",
+        menu: "20",
+        modal: "30",
+        lightbox: "40",
+        coach: "50",
+        painel: "60",
       },
       borderRadius: {
         xl: "14px",

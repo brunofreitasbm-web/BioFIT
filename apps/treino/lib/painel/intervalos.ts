@@ -1,4 +1,5 @@
-import { arred, diasEntreIso, ehNum, media } from "./estatistica";
+import { diasEntre } from "@/lib/datas";
+import { arred, ehNum, media } from "@/lib/numeros";
 import type { DiaForca, DiaRecuperacao } from "./tipos";
 
 // O que aconteceu entre duas medições de bioimpedância: variação do corpo ao lado do treino e da
@@ -20,15 +21,15 @@ export interface Intervalo {
   garmin: { diasComDados: number; sonoHoras: number | null; fcRepouso: number | null; hrvMs: number | null } | null;
 }
 
+// Não usa lib/numeros `delta`: aqui NaN/Infinity também viram null.
 const delta = (a: number | null, b: number | null) => (ehNum(a) && ehNum(b) ? arred(a - b) : null);
-const r1 = (n: number | null) => (n === null ? null : arred(n));
 
 export function cruzarIntervalos(medicoes: MedicaoCorpo[], forca: DiaForca[], dias: DiaRecuperacao[], max = 8): Intervalo[] {
   const out: Intervalo[] = [];
   for (let i = Math.max(1, medicoes.length - max); i < medicoes.length; i++) {
     const a = medicoes[i - 1];
     const b = medicoes[i];
-    const n = diasEntreIso(a.data, b.data);
+    const n = diasEntre(a.data, b.data);
     if (n <= 0) continue;
     const semanas = n / 7;
     const treinos = forca.filter((f) => f.data > a.data && f.data <= b.data && f.series > 0);
@@ -45,9 +46,9 @@ export function cruzarIntervalos(medicoes: MedicaoCorpo[], forca: DiaForca[], di
       garmin: noGarmin.length
         ? {
             diasComDados: noGarmin.length,
-            sonoHoras: r1(media(noGarmin.map((d) => (d.sonoMin === null ? null : d.sonoMin / 60)))),
-            fcRepouso: r1(media(noGarmin.map((d) => d.fcRepouso))),
-            hrvMs: r1(media(noGarmin.map((d) => d.hrvMs))),
+            sonoHoras: arred(media(noGarmin.map((d) => (d.sonoMin === null ? null : d.sonoMin / 60)))),
+            fcRepouso: arred(media(noGarmin.map((d) => d.fcRepouso))),
+            hrvMs: arred(media(noGarmin.map((d) => d.hrvMs))),
           }
         : null,
     });

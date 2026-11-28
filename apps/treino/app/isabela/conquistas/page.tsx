@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight, Dumbbell, Flame, Lock, Shield, Zap } from "lucide-react";
-import { cn } from "@/lib/isabela/cn";
-import { ICON } from "@/lib/isabela/icones";
-import { addDiasISO, toISODate } from "@/lib/isabela/program";
+import { cn } from "@/lib/cn";
+import { ICON } from "@/lib/icones";
+import { somaDias, toISODate } from "@/lib/datas";
 import { lerDadosLocais } from "@/lib/isabela/storage";
 import {
   atividadePorDia,
@@ -199,7 +199,7 @@ function Calendario({ g, hoje }: { g: Gamificacao; hoje: Date }) {
       </div>
       <div className="mt-1 grid grid-cols-7 gap-1">
         {Array.from({ length: semanas * 7 }, (_, i) => {
-          const data = addDiasISO(inicioGrade, i);
+          const data = somaDias(inicioGrade, i);
           const doMes = data.slice(0, 7) === primeiro.slice(0, 7);
           return <Celula key={data} data={data} doMes={doMes} hojeISO={hojeISO} a={atividade.get(data)} protegido={g.semanas.semanasProtegidas.includes(inicioDaSemana(data)) && data < hojeISO} />;
         })}

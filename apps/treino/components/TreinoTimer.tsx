@@ -3,11 +3,9 @@
 import { useEffect, useState } from "react";
 import { Play, RotateCcw, Square, CheckCircle2 } from "lucide-react";
 import { ICON } from "@/lib/icones";
-import { getSessaoAtiva, iniciarSessao, reabrirSessao, terminarSessao } from "@/lib/storage";
-import { SESSAO_NOME } from "@/lib/exercicios";
-import type { RegistroSessao, SessaoTreino } from "@/lib/tipos";
+import { cn } from "@/lib/cn";
+import type { RegistroSessaoDe } from "@/lib/tipos";
 import { liberarTela, manterTelaLigada } from "@/lib/wakelock";
-import { pararDescanso } from "@/lib/timerDescanso";
 
 function formatarDuracao(ms: number): string {
   const totalSegundos = Math.max(0, Math.floor(ms / 1000));
@@ -18,14 +16,38 @@ function formatarDuracao(ms: number): string {
   return `${m}:${String(s).padStart(2, "0")}`;
 }
 
-export function TreinoTimer({ hojeISO, sessaoTipo }: { hojeISO: string; sessaoTipo: SessaoTreino }) {
-  const nome = `${sessaoTipo} · ${SESSAO_NOME[sessaoTipo]}`;
-  const [registro, setRegistro] = useState<RegistroSessao | null>(null);
+// O que o timer precisa de cada área (treino principal ou /isabela): o storage de sessões, o
+// timer de descanso a zerar ao terminar e o nome de cada sessão.
+export interface OperacoesTreino<S extends string> {
+  getSessaoAtiva: (data: string, sessaoTipo: S) => RegistroSessaoDe<string> | null;
+  iniciarSessao: (data: string, sessaoTipo: S) => unknown;
+  reabrirSessao: (data: string, sessaoTipo: S) => unknown;
+  terminarSessao: (data: string, sessaoTipo: S) => unknown;
+  pararDescanso: () => void;
+  nomeSessao: Record<S, string>;
+}
+
+export function TreinoTimer<S extends string>({
+  hojeISO,
+  sessaoTipo,
+  operacoes: { getSessaoAtiva, iniciarSessao, reabrirSessao, terminarSessao, pararDescanso, nomeSessao },
+  classeAndamento = "vidro",
+  onMudou,
+}: {
+  hojeISO: string;
+  sessaoTipo: S;
+  operacoes: OperacoesTreino<S>;
+  classeAndamento?: string;
+  onMudou?: (terminou: boolean) => void;
+}) {
+  const nome = `${sessaoTipo} · ${nomeSessao[sessaoTipo]}`;
+  const [registro, setRegistro] = useState<RegistroSessaoDe<string> | null>(null);
   const [agora, setAgora] = useState<number>(0);
 
   useEffect(() => {
     setRegistro(getSessaoAtiva(hojeISO, sessaoTipo));
     setAgora(Date.now());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hojeISO, sessaoTipo]);
 
   useEffect(() => {
@@ -43,6 +65,7 @@ export function TreinoTimer({ hojeISO, sessaoTipo }: { hojeISO: string; sessaoTi
     iniciarSessao(hojeISO, sessaoTipo);
     setRegistro(getSessaoAtiva(hojeISO, sessaoTipo));
     setAgora(Date.now());
+    onMudou?.(false);
   }
 
   function terminar() {
@@ -50,12 +73,14 @@ export function TreinoTimer({ hojeISO, sessaoTipo }: { hojeISO: string; sessaoTi
     terminarSessao(hojeISO, sessaoTipo);
     pararDescanso();
     setRegistro(getSessaoAtiva(hojeISO, sessaoTipo));
+    onMudou?.(true);
   }
 
   function reabrir() {
     reabrirSessao(hojeISO, sessaoTipo);
     setRegistro(getSessaoAtiva(hojeISO, sessaoTipo));
     setAgora(Date.now());
+    onMudou?.(false);
   }
 
   if (!registro) {
@@ -75,7 +100,7 @@ export function TreinoTimer({ hojeISO, sessaoTipo }: { hojeISO: string; sessaoTi
     const decorrido = agora - new Date(registro.inicioISO).getTime();
     return (
       <div className="mb-4 flex items-center gap-2">
-        <div className="flex flex-1 items-center justify-between rounded-xl border vidro px-4 py-3">
+        <div className={cn("flex flex-1 items-center justify-between rounded-xl border px-4 py-3", classeAndamento)}>
           <span className="flex items-center gap-1.5 text-sm text-ink-muted">
             <span className="h-1.5 w-1.5 shrink-0 animate-pulse rounded-full bg-danger" aria-hidden="true" />
             Treino {nome} em andamento

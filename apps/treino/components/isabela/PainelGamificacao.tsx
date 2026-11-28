@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Check, ChevronRight, Flame, Shield, Zap } from "lucide-react";
-import { cn } from "@/lib/isabela/cn";
-import { ICON, STROKE } from "@/lib/isabela/icones";
+import { cn } from "@/lib/cn";
+import { ICON, STROKE } from "@/lib/icones";
 import type { Gamificacao } from "@/lib/isabela/gamificacao";
 
 const TOM = {

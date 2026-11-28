@@ -6,7 +6,7 @@ import type { Ponto2D, VistaPostura } from "./tipos";
 // falha e tudo é marcado à mão) e descreve o que o overlay desenha. Os pontos "auto" vêm do
 // detector e podem ser corrigidos; os "manual" (C7, ápice, T12) só existem pelo toque.
 
-export interface Marcador {
+interface Marcador {
   nome: string;
   rotulo: string;
   cor: "auto" | "manual";
@@ -87,7 +87,7 @@ const GABARITO: Record<VistaPostura, Record<string, Ponto2D>> = {
   },
 };
 
-export interface PontosIniciais {
+interface PontosIniciais {
   pontos: Record<string, Ponto2D>;
   confiancaDeteccao: number | null;
 }

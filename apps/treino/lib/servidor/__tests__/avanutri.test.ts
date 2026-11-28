@@ -55,7 +55,10 @@ describe("buscarRelatorio", () => {
   });
 
   it("a mensagem de erro não carrega o corpo da resposta", async () => {
-    await expect(buscarRelatorio(CODIGO, resposta(`erro ${SEGREDO}`, 500))).rejects.not.toThrow(new RegExp(SEGREDO));
+    const erro = await buscarRelatorio(CODIGO, resposta(`erro ${SEGREDO}`, 500)).catch((e: Error) => e);
+    expect(erro).toBeInstanceOf(Error);
+    expect((erro as Error).message).toMatch(/500/);
+    expect((erro as Error).message).not.toContain(SEGREDO);
   });
 });
 

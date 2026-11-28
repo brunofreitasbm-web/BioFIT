@@ -4,6 +4,7 @@
 //   - navegação (HTML): rede primeiro, cópia em cache como reserva (deploy novo aparece logo
 //     que há rede; sem rede, abre a última versão vista)
 //   - /_next/static, ícones, fontes: cache primeiro (arquivos com hash, imutáveis)
+// PAGINAS é conferida por lib/paginasOffline.test.ts; ao mudá-la, aumente VERSAO.
 // Trocar VERSAO descarta os caches antigos no próximo activate.
 const VERSAO = "biofit-v5";
 const PAGINAS = ["/", "/relatorio", "/relatorio/frequencia", "/relatorio/exercicios", "/relatorio/corpo", "/relatorio/postura", "/relatorio/postura/nova", "/isabela", "/isabela/relatorio", "/isabela/relatorio/frequencia", "/isabela/relatorio/exercicios", "/isabela/conquistas"];
@@ -46,7 +47,7 @@ function estatico(url) {
   return url.pathname.startsWith("/_next/static/") || /\.(png|svg|woff2?|webmanifest|task)$/.test(url.pathname);
 }
 
-// WASM do MediaPipe (detector de pose): vem do CDN com versão fixa na URL, então é imutável.
+// WASM do MediaPipe (detector de pose; URLs em lib/detectorPose.ts): vem do CDN com versão fixa na URL, então é imutável.
 // Guardado na primeira vez para a avaliação postural funcionar sem rede depois.
 function wasmMediaPipe(url) {
   return url.origin === "https://cdn.jsdelivr.net" && url.pathname.startsWith("/npm/@mediapipe/tasks-vision@");

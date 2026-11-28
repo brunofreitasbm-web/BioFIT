@@ -2,7 +2,7 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { getExercicio, getSessaoCompleta, SESSOES, SLOTS } from "./exercicios";
-import { parseFaixaReps } from "./progressao";
+import { parseFaixaReps } from "@/lib/progressao";
 import { getStatusPrograma, proximaDaFila, sessaoSugerida, seriesDoDia } from "./program";
 
 describe("plano", () => {
@@ -56,34 +56,53 @@ describe("plano", () => {
 });
 
 describe("troca de exercício", () => {
-  it("sem troca vale o padrão", () => {
-    const a = getSessaoCompleta("A");
-    expect(a[0].id).toBe("leg-press-45");
-    expect(a[0].trocado).toBe(false);
-    expect(a[0].slotKey).toBe("A1");
+  const chave = (s: (typeof SLOTS)[number]) => `${s.sessao}${s.ordem}`;
+  const posicao = (s: (typeof SLOTS)[number]) =>
+    getSessaoCompleta(s.sessao, {}).findIndex((e) => e.slotKey === chave(s));
+  // Primeira posição que oferece mais de uma opção.
+  const slot = SLOTS.find((s) => s.opcoes.length >= 2)!;
+
+  it("sem troca vale a primeira opção de cada posição, em ordem", () => {
+    for (const t of SESSOES) {
+      const ex = getSessaoCompleta(t);
+      const esperados = SLOTS.filter((s) => s.sessao === t).sort((a, b) => a.ordem - b.ordem);
+      expect(ex.map((e) => e.slotKey)).toEqual(esperados.map(chave));
+      expect(ex.map((e) => e.id)).toEqual(esperados.map((s) => s.opcoes[0].id));
+      expect(ex.every((e) => e.trocado === false)).toBe(true);
+    }
   });
 
-  it("a troca vale só para a posição e mantém a prescrição", () => {
-    const a = getSessaoCompleta("A", { A1: "hack-squat" });
-    expect(a[0].id).toBe("hack-squat");
-    expect(a[0].trocado).toBe(true);
-    expect(a[0].series).toBe(3);
-    expect(a[1].id).toBe("passada-estatica-smith");
+  it("a troca vale só para a posição e mantém a prescrição de séries", () => {
+    const padrao = getSessaoCompleta(slot.sessao);
+    const trocada = getSessaoCompleta(slot.sessao, { [chave(slot)]: slot.opcoes[1].id });
+    const i = posicao(slot);
+    expect(trocada[i]).toMatchObject({ id: slot.opcoes[1].id, trocado: true, series: padrao[i].series });
+    expect(trocada.filter((_, j) => j !== i).map((e) => e.id)).toEqual(padrao.filter((_, j) => j !== i).map((e) => e.id));
+    expect(trocada.filter((e) => e.trocado)).toHaveLength(1);
   });
 
   it("troca para um exercício que não é opção da posição é ignorada", () => {
-    expect(getSessaoCompleta("A", { A1: "supino-reto-halteres" })[0].id).toBe("leg-press-45");
+    const alheio = SLOTS.flatMap((s) => s.opcoes).find((o) => !slot.opcoes.some((x) => x.id === o.id))!;
+    const ex = getSessaoCompleta(slot.sessao, { [chave(slot)]: alheio.id })[posicao(slot)];
+    expect(ex.id).toBe(slot.opcoes[0].id);
+    expect(ex.trocado).toBe(false);
   });
 
-  it("a opção pode mudar a unidade (prancha em segundos)", () => {
-    const core = getSessaoCompleta("A", { A6: "prancha-frontal" })[5];
-    expect(core.reps).toBe("30-45 s");
-    expect(getSessaoCompleta("A")[5].reps).toBe("8-10 por lado");
+  it("cada opção pode trazer a própria unidade de repetições (prancha em segundos)", () => {
+    let comOverride = 0;
+    for (const s of SLOTS) for (const o of s.opcoes) {
+      const ex = getSessaoCompleta(s.sessao, { [chave(s)]: o.id })[posicao(s)];
+      expect(ex.reps, o.id).toBe(o.reps ?? s.reps);
+      if (o.reps && o.reps !== s.reps) comOverride++;
+    }
+    expect(comOverride).toBeGreaterThan(0); // o plano tem ao menos uma opção com unidade própria
   });
 
-  it("o histórico resolve nome e grupo de qualquer opção", () => {
-    expect(getExercicio("hack-squat")?.grupoMuscular).toBe("Quadríceps");
-    expect(getExercicio("abdutora-maquina")?.grupoMuscular).toBe("Glúteo");
+  it("o histórico resolve nome e grupo de qualquer opção, inclusive as que não são padrão", () => {
+    for (const s of SLOTS) for (const o of s.opcoes) {
+      expect(getExercicio(o.id), o.id).toMatchObject({ nome: o.nome, grupoMuscular: s.grupoMuscular });
+    }
+    expect(getExercicio("id-que-nao-existe")).toBeUndefined();
   });
 });
 

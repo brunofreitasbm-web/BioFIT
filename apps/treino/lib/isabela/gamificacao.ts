@@ -1,4 +1,5 @@
-import { addDiasISO, TREINOS_POR_SEMANA } from "./program";
+import { somaDias } from "@/lib/datas";
+import { TREINOS_POR_SEMANA } from "./program";
 import { sessoesConcluidasEm, type DadosTreino } from "./dados";
 import type { SerieRegistrada } from "./tipos";
 
@@ -23,7 +24,6 @@ export const SEMANAS_PARA_ESCUDO = 4;
 export const ESCUDOS_MAX = 1;
 export const DIAS_PARADA_PARA_RECOMECO = 7;
 
-// Multiplicador de XP pelas semanas seguidas na meta (antes da semana em curso).
 export const MULTIPLICADORES: { aPartirDe: number; fator: number }[] = [
   { aPartirDe: 8, fator: 2 },
   { aPartirDe: 4, fator: 1.5 },
@@ -36,7 +36,6 @@ export function multiplicadorDasSemanas(semanasSeguidas: number): number {
 
 type Historico = Pick<DadosTreino, "log" | "sessoes">;
 
-// ===== Dias =====
 
 export interface AtividadeDoDia {
   series: number;
@@ -68,11 +67,10 @@ function diasEntre(deISO: string, ateISO: string): number {
   return Math.round((new Date(ateISO + "T00:00:00").getTime() - new Date(deISO + "T00:00:00").getTime()) / 86400000);
 }
 
-// ===== Semana (segunda a domingo) =====
 
 export function inicioDaSemana(iso: string): string {
   const dow = new Date(iso + "T00:00:00").getDay(); // 0 = domingo
-  return addDiasISO(iso, -((dow + 6) % 7));
+  return somaDias(iso, -((dow + 6) % 7));
 }
 
 export interface DiaDaSemana {
@@ -100,7 +98,7 @@ export function statusSemana(atividade: Map<string, AtividadeDoDia>, hojeISO: st
   const dias: DiaDaSemana[] = [];
   let feitos = 0;
   for (let i = 0; i < 7; i++) {
-    const data = addDiasISO(inicio, i);
+    const data = somaDias(inicio, i);
     let estado: DiaDaSemana["estado"];
     if (treinou(atividade.get(data))) {
       estado = "treinou";
@@ -125,7 +123,6 @@ export function statusSemana(atividade: Map<string, AtividadeDoDia>, hojeISO: st
   };
 }
 
-// ===== Semanas seguidas na meta, com semana livre =====
 
 export interface EstadoSemanas {
   atual: number; // semanas seguidas na meta (conta a semana em curso se já bateu)
@@ -168,7 +165,7 @@ export function calcularSemanas(atividade: Map<string, AtividadeDoDia>, hojeISO:
   const primeira = inicioDaSemana(dias[0]);
   const corrente = inicioDaSemana(hojeISO);
   let seguidas = 0;
-  for (let inicio = primeira; inicio <= corrente; inicio = addDiasISO(inicio, 7)) {
+  for (let inicio = primeira; inicio <= corrente; inicio = somaDias(inicio, 7)) {
     estado.seguidasAntes.set(inicio, seguidas);
     if ((porSemana.get(inicio) ?? 0) >= meta) {
       seguidas++;
@@ -187,7 +184,6 @@ export function calcularSemanas(atividade: Map<string, AtividadeDoDia>, hojeISO:
   return estado;
 }
 
-// ===== XP e nível =====
 
 export interface Nivel {
   nivel: number;
@@ -245,7 +241,6 @@ export function calcularXp(atividade: Map<string, AtividadeDoDia>, semanas: Esta
   return { total, hoje, multiplicadorHoje: multiplicadorDasSemanas(semanas.seguidasAntes.get(inicioDaSemana(hojeISO)) ?? semanas.atual) };
 }
 
-// ===== Cargas novas =====
 
 // Quantas vezes ela levantou mais que em qualquer treino anterior do mesmo exercício
 // (a primeira vez de um exercício não conta: ainda não há o que superar).
@@ -269,7 +264,6 @@ export function contarCargasNovas(log: SerieRegistrada[]): number {
   return novas;
 }
 
-// ===== Conquistas =====
 
 export interface Conquista {
   id: string;
@@ -321,7 +315,6 @@ export function avaliarConquistas(m: MetricasConquista): Conquista[] {
   });
 }
 
-// ===== Tudo junto =====
 
 export interface Gamificacao {
   semana: StatusSemana;
@@ -365,7 +358,6 @@ export function calcularGamificacao(h: Historico, hojeISO: string): Gamificacao 
   };
 }
 
-// ===== Mensagens =====
 
 export interface MensagemMotivacional {
   tom: "celebrar" | "empurrar" | "acolher";

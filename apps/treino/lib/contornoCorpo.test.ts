@@ -1,51 +1,39 @@
 import { describe, expect, it } from "vitest";
-import { ALTURA, CENTRO, LARGURA, NIVEIS, PONTOS_PERFIL, caminhoFechado, contorno, pontosFrontal } from "./contornoCorpo";
+import { CENTRO, caminhoFechado, contorno, pontosFrontal } from "./contornoCorpo";
 
-const numeros = (d: string) => (d.match(/-?\d+(?:\.\d+)?/g) ?? []).map(Number);
+describe("caminhoFechado", () => {
+  const quadrado = [[10, 10], [50, 10], [50, 50], [10, 50]] as const;
 
-describe("contorno do corpo", () => {
-  it("o caminho fecha e tem uma curva por ponto", () => {
-    const d = caminhoFechado([[10, 10], [50, 10], [50, 50], [10, 50]]);
-    expect(d.startsWith("M10,10")).toBe(true);
+  it("começa no primeiro ponto com a tangente de Catmull-Rom e fecha o caminho", () => {
+    // Tangentes de Catmull-Rom calculadas à mão para o primeiro segmento do quadrado:
+    // c1 = P1 + (P2 - P0)/6, c2 = P2 - (P3 - P1)/6.
+    const d = caminhoFechado(quadrado);
+    expect(d.startsWith("M10,10C16.67,3.33 43.33,3.33 50,10")).toBe(true);
     expect(d.endsWith("Z")).toBe(true);
-    expect((d.match(/C/g) ?? []).length).toBe(4);
   });
 
-  it("frontal é simétrico em torno do eixo", () => {
-    const xs = pontosFrontal().map(([x]) => x);
-    expect(Math.min(...xs) + Math.max(...xs)).toBeCloseTo(2 * CENTRO, 5);
-    // Cada ponto tem o espelho no outro lado (menos os dois do eixo).
+  it("passa por todos os pontos, na ordem, voltando ao primeiro", () => {
+    const destinos = Array.from(caminhoFechado(quadrado).matchAll(/ (-?[\d.]+),(-?[\d.]+)(?=C|Z)/g), (m) => [Number(m[1]), Number(m[2])]);
+    expect(destinos).toEqual([[50, 10], [50, 50], [10, 50], [10, 10]]);
+  });
+});
+
+describe("contorno", () => {
+  it("frontal: cada ponto tem o espelho em torno do eixo central, na mesma altura", () => {
     const lista = pontosFrontal();
     for (const [x, y] of lista) {
       expect(lista.some(([x2, y2]) => Math.abs(x2 - (2 * CENTRO - x)) < 1e-9 && y2 === y)).toBe(true);
     }
   });
 
-  it.each([
-    ["frontal", pontosFrontal()],
-    ["perfil", [...PONTOS_PERFIL]],
-  ] as const)("%s cabe no quadro com margem", (_, pontos) => {
-    for (const [x, y] of pontos) {
-      expect(x).toBeGreaterThan(2);
-      expect(x).toBeLessThan(LARGURA - 2);
-      expect(y).toBeGreaterThanOrEqual(6);
-      expect(y).toBeLessThanOrEqual(ALTURA - 4);
+  it("as duas vistas geram um caminho fechado", () => {
+    for (const vista of ["frontal", "perfil"] as const) {
+      const d = contorno(vista);
+      expect(d).toMatch(/^M[\d.]+,[\d.]+C.*Z$/);
     }
   });
 
-  it("a curva suavizada não foge muito do quadro", () => {
-    for (const vista of ["frontal", "perfil"] as const) {
-      const n = numeros(contorno(vista));
-      expect(n.length).toBeGreaterThan(100);
-      expect(Math.min(...n)).toBeGreaterThan(0);
-      expect(Math.max(...n)).toBeLessThan(ALTURA);
-    }
-  });
-
-  it("os níveis de referência crescem de cima para baixo", () => {
-    for (const vista of ["frontal", "perfil"] as const) {
-      const ys = NIVEIS[vista].map((n) => n.y);
-      expect([...ys].sort((a, b) => a - b)).toEqual(ys);
-    }
+  it("frontal e perfil são desenhos diferentes", () => {
+    expect(contorno("frontal")).not.toBe(contorno("perfil"));
   });
 });

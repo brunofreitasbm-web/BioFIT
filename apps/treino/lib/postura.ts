@@ -1,4 +1,6 @@
-import { diasEntre, tendencia, type Confianca, type Tendencia } from "./corpo";
+import { tendencia, type Confianca, type Tendencia } from "./corpo";
+import { diaAbsoluto, diasEntre, somaDias } from "./datas";
+import { arred } from "./numeros";
 import type { Ponto2D, RegistroPostura, VistaPostura } from "./tipos";
 
 // Avaliação postural por foto. Funções puras: recebem os pontos marcados na imagem (do
@@ -15,20 +17,20 @@ import type { Ponto2D, RegistroPostura, VistaPostura } from "./tipos";
 // a razão largura/altura da foto para não distorcer quando ela não é quadrada.
 
 // Faixas de ruído entre sessões (ponto de partida, não medido nos seus dados).
-export const RUIDO_ANGULO_GRAUS = 3;
-export const RUIDO_INDICE_CIFOSE = 1.5;
-export const JANELA_DIAS = 180;
-export const MIN_SESSOES = 3;
-export const MIN_SPAN_DIAS = 21;
+const RUIDO_ANGULO_GRAUS = 3;
+const RUIDO_INDICE_CIFOSE = 1.5;
+const JANELA_DIAS = 180;
+const MIN_SESSOES = 3;
+const MIN_SPAN_DIAS = 21;
 export const LEMBRETE_DIAS = 30;
 // Referência de literatura para o índice de cifose (flexicurve): acima disso costuma ser
 // chamado de hipercifose. Só orientação, nunca diagnóstico.
-export const REFERENCIA_INDICE_CIFOSE = 13;
+const REFERENCIA_INDICE_CIFOSE = 13;
 // Ângulo craniovertebral abaixo disso é lido como cabeça anteriorizada.
-export const REFERENCIA_CVA = 50;
+const REFERENCIA_CVA = 50;
 
-export type MedidaPerfil = "anguloCifose" | "indiceCifose" | "cva" | "inclinacaoTronco";
-export type MedidaFrontal = "ombros" | "quadril" | "joelhos" | "olhos";
+type MedidaPerfil = "anguloCifose" | "indiceCifose" | "cva" | "inclinacaoTronco";
+type MedidaFrontal = "ombros" | "quadril" | "joelhos" | "olhos";
 export type Medida = MedidaPerfil | MedidaFrontal;
 
 export const MEDIDAS_POR_VISTA: Record<VistaPostura, Medida[]> = {
@@ -36,7 +38,7 @@ export const MEDIDAS_POR_VISTA: Record<VistaPostura, Medida[]> = {
   frontal: ["ombros", "quadril", "joelhos", "olhos"],
 };
 
-export interface InfoMedida {
+interface InfoMedida {
   rotulo: string;
   curto: string;
   unidade: string;
@@ -57,12 +59,9 @@ export const INFO_MEDIDA: Record<Medida, InfoMedida> = {
 };
 
 const GRAUS = 180 / Math.PI;
-const r1 = (n: number) => Math.round(n * 10) / 10;
 
-// Converte para um espaço onde 1 unidade em x vale o mesmo que 1 em y (pixels da foto).
 const escalar = (p: Ponto2D, proporcao: number): Ponto2D => ({ x: p.x * proporcao, y: p.y });
 
-// ===== Perfil =====
 
 export interface Cifose {
   anguloGraus: number; // ângulo entre as tangentes nas pontas, assumindo arco circular (flexicurve)
@@ -79,7 +78,7 @@ export function cifose(c7: Ponto2D, apice: Ponto2D, t12: Ponto2D, proporcao = 1)
   const corda = Math.hypot(c.x - a.x, c.y - a.y);
   if (corda === 0) return { anguloGraus: 0, indice: 0 };
   const flecha = Math.abs((c.x - a.x) * (a.y - b.y) - (a.x - b.x) * (c.y - a.y)) / corda;
-  return { anguloGraus: r1(4 * Math.atan((2 * flecha) / corda) * GRAUS), indice: r1((flecha / corda) * 100) };
+  return { anguloGraus: arred(4 * Math.atan((2 * flecha) / corda) * GRAUS), indice: arred((flecha / corda) * 100) };
 }
 
 // Ângulo entre a linha C7 → trago da orelha e a horizontal. Menor = cabeça mais à frente.
@@ -88,10 +87,9 @@ export function anguloCraniovertebral(orelha: Ponto2D, c7: Ponto2D, proporcao = 
   const c = escalar(c7, proporcao);
   const dx = Math.abs(o.x - c.x);
   const dy = c.y - o.y; // orelha acima do C7 → positivo
-  return r1(Math.atan2(dy, dx) * GRAUS);
+  return arred(Math.atan2(dy, dx) * GRAUS);
 }
 
-// Para que lado a pessoa está virada na foto de perfil: o nariz fica à frente da orelha.
 export function ladoDaFrente(nariz: Ponto2D, orelha: Ponto2D): "esquerda" | "direita" {
   return nariz.x < orelha.x ? "esquerda" : "direita";
 }
@@ -103,10 +101,9 @@ export function inclinacaoTronco(ombro: Ponto2D, quadril: Ponto2D, frente: "esqu
   const paraFrente = (o.x - q.x) * (frente === "esquerda" ? -1 : 1);
   const subida = q.y - o.y;
   if (subida <= 0 && paraFrente === 0) return 0;
-  return r1(Math.atan2(paraFrente, Math.max(subida, 1e-9)) * GRAUS);
+  return arred(Math.atan2(paraFrente, Math.max(subida, 1e-9)) * GRAUS);
 }
 
-// ===== Frontal =====
 
 // Inclinação da linha entre o lado esquerdo e o direito do corpo (lados da pessoa, não da
 // foto). Positivo = lado direito mais baixo na imagem.
@@ -115,12 +112,11 @@ export function inclinacaoPar(esq: Ponto2D, dir: Ponto2D, proporcao = 1): number
   const d = escalar(dir, proporcao);
   const dx = Math.abs(d.x - e.x);
   if (dx === 0) return 0;
-  return r1(Math.atan2(d.y - e.y, dx) * GRAUS);
+  return arred(Math.atan2(d.y - e.y, dx) * GRAUS);
 }
 
-// ===== Medidas a partir dos pontos =====
 
-export interface PontosPerfil {
+interface PontosPerfil {
   nariz: Ponto2D;
   orelha: Ponto2D;
   ombro: Ponto2D;
@@ -130,7 +126,7 @@ export interface PontosPerfil {
   t12: Ponto2D;
 }
 
-export interface PontosFrontal {
+interface PontosFrontal {
   olhoEsq: Ponto2D;
   olhoDir: Ponto2D;
   ombroEsq: Ponto2D;
@@ -161,7 +157,6 @@ export function medidasFrontal(p: PontosFrontal, proporcao = 1): Record<MedidaFr
   };
 }
 
-// ===== Série e análise =====
 
 export const ordenarPostura = (postura: Record<string, RegistroPostura>): RegistroPostura[] =>
   Object.values(postura).sort((a, b) => a.quando.localeCompare(b.quando));
@@ -172,7 +167,7 @@ function mediana(valores: number[]): number {
   return v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2;
 }
 
-export interface SessaoPostura {
+interface SessaoPostura {
   data: string;
   vista: VistaPostura;
   capturas: number;
@@ -193,18 +188,15 @@ export function sessoesPorDia(regs: RegistroPostura[], vista: VistaPostura): Ses
       const medidas: Partial<Record<Medida, number>> = {};
       for (const m of MEDIDAS_POR_VISTA[vista]) {
         const vals = lista.flatMap((r) => (r.medidas[m] == null ? [] : [r.medidas[m] as number]));
-        if (vals.length) medidas[m] = r1(mediana(vals));
+        if (vals.length) medidas[m] = arred(mediana(vals));
       }
       return { data, vista, capturas: lista.length, medidas };
     });
 }
 
-const MS_DIA = 86_400_000;
-const diaAbsoluto = (iso: string) => Math.floor(new Date(`${iso}T12:00:00Z`).getTime() / MS_DIA);
+type Direcao = "melhorou" | "piorou" | "dentro_do_ruido" | "dados_insuficientes";
 
-export type Direcao = "melhorou" | "piorou" | "dentro_do_ruido" | "dados_insuficientes";
-
-export interface TendenciaMedida {
+interface TendenciaMedida {
   medida: Medida;
   atual: number | null;
   variacao: number | null; // mudança ajustada ao longo da janela
@@ -227,7 +219,7 @@ function tendenciaDe(sessoes: SessaoPostura[], medida: Medida): TendenciaMedida 
     const subiu = t.variacao > 0;
     direcao = info.melhor === "subir" ? (subiu ? "melhorou" : "piorou") : subiu ? "piorou" : "melhorou";
   }
-  return { medida, atual, variacao: r1(t.variacao), porMes: r1(t.porMes), direcao };
+  return { medida, atual, variacao: arred(t.variacao), porMes: arred(t.porMes), direcao };
 }
 
 export type VereditoPostura = "dados_insuficientes" | "dentro_do_ruido" | "cifose_melhorando" | "cifose_piorando" | "misto";
@@ -245,7 +237,7 @@ export interface AnalisePostura {
 
 export function analisarPostura(todas: RegistroPostura[], opcoes: { hoje: string }): AnalisePostura {
   const { hoje } = opcoes;
-  const limite = new Date(diaAbsoluto(hoje) * MS_DIA - JANELA_DIAS * MS_DIA).toISOString().slice(0, 10);
+  const limite = somaDias(hoje, -JANELA_DIAS);
   const naJanela = todas.filter((r) => r.data >= limite && r.data <= hoje);
   const perfil = sessoesPorDia(naJanela, "perfil");
   const frontal = sessoesPorDia(naJanela, "frontal");

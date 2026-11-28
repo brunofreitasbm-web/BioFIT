@@ -1,12 +1,12 @@
 import { NextResponse } from "next/server";
 import { tokenValido } from "@/lib/servidor/backup";
-import { gravarGarmin, supabaseConfigurado } from "@/lib/servidor/garmin";
+import { TAMANHO_MAX_BYTES } from "@/lib/servidor/config";
+import { supabaseConfigurado } from "@/lib/supabase/config";
+import { gravarGarmin } from "@/lib/servidor/garmin";
 import { converterPayload } from "@/lib/servidor/garminHealth";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-
-const MAX_BYTES = 4 * 1024 * 1024;
 
 // Endpoint de push da Garmin Health API (configurado no portal de desenvolvedores, em
 // "Endpoint Configuration", modo PUSH). A Garmin não assina as entregas, então a credencial é o
@@ -22,7 +22,7 @@ export async function POST(req: Request, { params }: { params: { token: string }
   }
 
   const texto = await req.text();
-  if (texto.length > MAX_BYTES) return NextResponse.json({ erro: "payload_grande" }, { status: 413 });
+  if (texto.length > TAMANHO_MAX_BYTES) return NextResponse.json({ erro: "payload_grande" }, { status: 413 });
   let corpo: unknown;
   try {
     corpo = JSON.parse(texto);

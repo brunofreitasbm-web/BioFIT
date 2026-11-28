@@ -4,23 +4,25 @@ import type { SerieRegistrada } from "./tipos";
 // carga; quando TODAS as séries batem o topo da faixa, sobe a carga na próxima exposição —
 // menor incremento disponível no superior, +5% no inferior — e volta para o piso da faixa.
 export const INCREMENTO_SUPERIOR_KG = 2.5;
-const INCREMENTO_INFERIOR = 0.05;
-const REDUCAO_FALHA = 0.05; // falhou o piso 2 exposições seguidas → -5%
-const REDUCAO_DELOAD = 0.1; // deload: carga -10%
+export const INCREMENTO_INFERIOR = 0.05;
+export const INCREMENTO_MIN_KG = 0.5;
+export const REDUCAO_FALHA = 0.05; // falhou o piso 2 exposições seguidas → -5%
+export const REDUCAO_DELOAD = 0.1;
+export const REDUCAO_DELOAD_PCT = Math.round(REDUCAO_DELOAD * 100);
 
-export interface FaixaReps {
+interface FaixaReps {
   min: number;
   max: number;
 }
 
-export interface SugestaoCarga {
+interface SugestaoCarga {
   cargaKg: number;
   repsAlvo: string; // texto exibido ("6+", "8-12")
   repsPreencher: number; // valor numérico que o toque na sugestão coloca no campo de reps
   motivo: string;
 }
 
-export interface OpcoesProgressao {
+interface OpcoesProgressao {
   inferior: boolean; // membros inferiores: +5% em vez do incremento fixo
   assistencia: boolean; // Graviton: o número é a ASSISTÊNCIA, progredir = descer
 }
@@ -35,7 +37,6 @@ export function parseFaixaReps(reps: string): FaixaReps | null {
   return null;
 }
 
-// Arredonda para o passo de 0,5 kg usado nos inputs de carga.
 function arredondar(kg: number): number {
   return Math.round(kg * 2) / 2;
 }
@@ -60,7 +61,7 @@ export function sugerirProximaCarga(
   ultima: SerieRegistrada[],
   anterior: SerieRegistrada[],
   opcoes: OpcoesProgressao,
-  isDeload: boolean,
+  isDeload = false,
 ): SugestaoCarga | null {
   const faixa = parseFaixaReps(repsSlot);
   if (!faixa) return null;
@@ -76,7 +77,7 @@ export function sugerirProximaCarga(
       cargaKg: arredondar(carga * (1 - sinal * REDUCAO_DELOAD)),
       repsAlvo: faixaTexto(faixa),
       repsPreencher: faixa.min,
-      motivo: "deload: −10% e metade das séries, longe da falha",
+      motivo: `deload: −${REDUCAO_DELOAD_PCT}% e metade das séries, longe da falha`,
     };
   }
 
@@ -93,7 +94,7 @@ export function sugerirProximaCarga(
   }
 
   if (bateuTopo) {
-    const incremento = opcoes.inferior ? Math.max(0.5, arredondar(carga * INCREMENTO_INFERIOR)) : INCREMENTO_SUPERIOR_KG;
+    const incremento = opcoes.inferior ? Math.max(INCREMENTO_MIN_KG, arredondar(carga * INCREMENTO_INFERIOR)) : INCREMENTO_SUPERIOR_KG;
     return {
       cargaKg: Math.max(0, arredondar(carga + sinal * incremento)),
       repsAlvo: `${faixa.min}+`,

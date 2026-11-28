@@ -1,4 +1,6 @@
-import { arred, desvio, ehNum, intervaloIso, media, somarDiasIso } from "./estatistica";
+import { arred, ehNum, media } from "@/lib/numeros";
+import { desvio, intervaloIso } from "./estatistica";
+import { somaDias } from "@/lib/datas";
 import type { DiaForca, TreinoGarmin } from "./tipos";
 
 // Carga interna unificada: o que o coração sentiu (Garmin) + o que a barra pesou (BioFIT).
@@ -11,8 +13,8 @@ import type { DiaForca, TreinoGarmin } from "./tipos";
 // Unidade arbitrária, mas estável: serve para comparar dias do mesmo atleta, não para comparar
 // com outras pessoas.
 
-export const PESO_ZONA = [1, 2, 3, 4, 5] as const;
-export const UA_POR_SERIE = 3;
+const PESO_ZONA = [1, 2, 3, 4, 5] as const;
+const UA_POR_SERIE = 3;
 
 export function trimpTreino(t: TreinoGarmin): number {
   if (t.zonasFcS && t.zonasFcS.length === 5) {
@@ -31,7 +33,6 @@ export interface CargaDia {
   total: number;
 }
 
-// Série contínua (dias sem treino valem 0) de `inicio` a `fim`.
 export function serieCarga(inicio: string, fim: string, treinos: TreinoGarmin[], forca: DiaForca[]): CargaDia[] {
   const trimpPorDia = new Map<string, number>();
   for (const t of treinos) trimpPorDia.set(t.data, (trimpPorDia.get(t.data) ?? 0) + trimpTreino(t));
@@ -44,10 +45,16 @@ export function serieCarga(inicio: string, fim: string, treinos: TreinoGarmin[],
   });
 }
 
-export type ZonaAcwr = "baixa" | "ideal" | "alta" | "muito-alta";
+type ZonaAcwr = "baixa" | "ideal" | "alta" | "muito-alta";
+
+// Limites das zonas do ACWR (carga aguda / crônica): abaixo de MIN = baixa, até IDEAL_MAX = ideal,
+// até ALTA_MAX = alta, acima = muito alta.
+export const ACWR_IDEAL_MIN = 0.8;
+export const ACWR_IDEAL_MAX = 1.3;
+export const ACWR_ALTA_MAX = 1.5;
 
 export function zonaAcwr(r: number): ZonaAcwr {
-  return r < 0.8 ? "baixa" : r <= 1.3 ? "ideal" : r <= 1.5 ? "alta" : "muito-alta";
+  return r < ACWR_IDEAL_MIN ? "baixa" : r <= ACWR_IDEAL_MAX ? "ideal" : r <= ACWR_ALTA_MAX ? "alta" : "muito-alta";
 }
 
 export interface ResumoCarga {
@@ -62,7 +69,7 @@ export interface ResumoCarga {
 }
 
 function janela(serie: CargaDia[], ate: string, dias: number): number[] {
-  const ini = somarDiasIso(ate, -(dias - 1));
+  const ini = somaDias(ate, -(dias - 1));
   return serie.filter((c) => c.data >= ini && c.data <= ate).map((c) => c.total);
 }
 
@@ -92,7 +99,7 @@ export function resumoCarga(serie: CargaDia[], data: string): ResumoCarga | null
 // 1,0 = igual ao habitual; 2,0 = o dobro. null sem histórico.
 export function carga72Relativa(serie: CargaDia[], data: string): number | null {
   const ultimos3 = janela(serie, data, 3);
-  const base = janela(serie, somarDiasIso(data, -3), 28);
+  const base = janela(serie, somaDias(data, -3), 28);
   const mediaBase = media(base);
   if (ultimos3.length < 3 || mediaBase === null || mediaBase <= 0) return null;
   return arred(ultimos3.reduce((a, b) => a + b, 0) / (3 * mediaBase), 2);

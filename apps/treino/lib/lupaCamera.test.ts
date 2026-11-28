@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { posicaoLupa } from "@/components/OverlayPostura";
-import { recorteComZoom, recorteCover } from "@/components/CameraPostura";
+import { posicaoLupa, recorteComZoom, recorteCover } from "./lupaCamera";
 
 describe("posição da lupa", () => {
   const L = 360;
@@ -14,7 +13,7 @@ describe("posição da lupa", () => {
 
   it("vai para baixo do ponto quando não cabe em cima", () => {
     const c = posicaoLupa({ x: 0.5, y: 0.05 }, L, A, 128, 28);
-    expect(c.y).toBeGreaterThan(0.05 * A);
+    expect(c.y).toBe(0.05 * A + 28 + 64); // 32 + folga + raio
   });
 
   it("nunca sai do quadro, em nenhum canto", () => {

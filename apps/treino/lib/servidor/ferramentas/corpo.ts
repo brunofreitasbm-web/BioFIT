@@ -1,75 +1,44 @@
 import { KEY_CORPO, KEY_REMOVIDOS } from "@/lib/dados";
-import { analisarCorpo, diasEntre, LEMBRETE_DIAS, ordenarCorpo, periodoDoDia, resumoSegmentos } from "@/lib/corpo";
+import { analisarCorpo, ordenarCorpo, resumoSegmentos } from "@/lib/corpo";
 import { chaveCorpo, registrarRemocao } from "@/lib/merge";
 import type { RegistroCorpo } from "@/lib/tipos";
 import { buscarRelatorio, extrairIdRelatorio, normalizarRelatorio } from "../avanutri";
-import { dataArg, numArg, removidosDe, type Contexto, type FerramentaEscrita, type FerramentaLeitura } from "./comum";
+import { blocoCorpo, resumoLeitura } from "./blocos";
+import { dataArg, numArg, removidosDe, type FerramentaEscrita, type FerramentaLeitura } from "./comum";
 
 const semRegistradoEm = (r: RegistroCorpo) => JSON.stringify({ ...r, registradoEm: "" });
 
-export function resumoLeitura(r: RegistroCorpo) {
-  return {
-    data: r.data,
-    hora: r.quando.slice(11, 16),
-    periodo: periodoDoDia(r.quando),
-    pesoKg: r.pesoKg,
-    gorduraPct: r.gorduraPct,
-    massaGordaKg: r.massaGordaKg,
-    massaLivreKg: r.massaLivreKg,
-    musculoEsqueleticoKg: r.musculoEsqueleticoKg,
-    aguaTotalL: r.aguaTotalL,
-    gorduraVisceral: r.gorduraVisceral,
-    imc: r.imc,
-    tmbKcal: r.tmbKcal,
-  };
-}
-
-// Bloco curto para o relatório semanal.
-export function blocoCorpo(ctx: Contexto) {
-  const regs = ordenarCorpo(ctx.dados.corpo);
-  if (regs.length === 0) return null;
-  const ultima = regs[regs.length - 1];
-  const dias = diasEntre(ultima.data, ctx.hoje);
-  return {
-    ultima: resumoLeitura(ultima),
-    diasDesdeUltima: dias,
-    lembrete: dias > LEMBRETE_DIAS ? `Última bioimpedância há ${dias} dias.` : null,
-  };
-}
-
-export const CORPO_LEITURA: FerramentaLeitura[] = [
-  {
-    tipo: "leitura",
-    name: "evolucao_corpo",
-    description:
-      "Evolução da composição corporal (bioimpedância Avanutri): série de medições com hora do dia, tendência por mês (por data, não por posição), massa magra por segmento e uma leitura cruzada com a força do treino. A bioimpedância é ruidosa: o veredito pode ser 'dentro_do_ruido', 'inconclusivo' (confiança baixa com intervalo longo: 'leituraProvisoria' guarda o que a conta diria, mas não é conclusão) ou 'dados_insuficientes', e a confiança cai quando as medições foram feitas em horários muito diferentes. Respeite esses avisos ao explicar.",
-    inputSchema: {
-      type: "object",
-      properties: { limite: { type: "integer", minimum: 1, maximum: 60, description: "Quantas medições mais recentes na série. Padrão 12." } },
-      additionalProperties: false,
-    },
-    executar(args, ctx) {
-      const regs = ordenarCorpo(ctx.dados.corpo);
-      if (regs.length === 0) {
-        return {
-          leituras: 0,
-          mensagem: "Nenhuma bioimpedância importada. Use importar_bioimpedancia com o link do e-mail “Relatório bioimpedância”.",
-        };
-      }
-      const limite = numArg(args, "limite", 12, 1, 60);
-      const analise = analisarCorpo(regs, { hoje: ctx.hoje, log: ctx.dados.log });
-      const naJanela = analise.periodo ? regs.filter((r) => r.data >= analise.periodo!.inicio && r.data <= analise.periodo!.fim) : [];
-      return {
-        hoje: ctx.hoje,
-        totalMedicoes: regs.length,
-        serie: regs.slice(-limite).map(resumoLeitura),
-        analise,
-        segmentos: resumoSegmentos(naJanela),
-        lembrete: blocoCorpo(ctx)?.lembrete ?? null,
-      };
-    },
+export const evolucaoCorpo: FerramentaLeitura = {
+  tipo: "leitura",
+  name: "evolucao_corpo",
+  description:
+    "Evolução da composição corporal (bioimpedância Avanutri): série de medições com hora do dia, tendência por mês (por data, não por posição), massa magra por segmento e uma leitura cruzada com a força do treino. A bioimpedância é ruidosa: o veredito pode ser 'dentro_do_ruido', 'inconclusivo' (confiança baixa com intervalo longo: 'leituraProvisoria' guarda o que a conta diria, mas não é conclusão) ou 'dados_insuficientes', e a confiança cai quando as medições foram feitas em horários muito diferentes. Respeite esses avisos ao explicar.",
+  inputSchema: {
+    type: "object",
+    properties: { limite: { type: "integer", minimum: 1, maximum: 60, description: "Quantas medições mais recentes na série. Padrão 12." } },
+    additionalProperties: false,
   },
-];
+  executar(args, ctx) {
+    const regs = ordenarCorpo(ctx.dados.corpo);
+    if (regs.length === 0) {
+      return {
+        leituras: 0,
+        mensagem: "Nenhuma bioimpedância importada. Use importar_bioimpedancia com o link do e-mail “Relatório bioimpedância”.",
+      };
+    }
+    const limite = numArg(args, "limite", 12, 1, 60);
+    const analise = analisarCorpo(regs, { hoje: ctx.hoje, log: ctx.dados.log });
+    const naJanela = analise.periodo ? regs.filter((r) => r.data >= analise.periodo!.inicio && r.data <= analise.periodo!.fim) : [];
+    return {
+      hoje: ctx.hoje,
+      totalMedicoes: regs.length,
+      serie: regs.slice(-limite).map(resumoLeitura),
+      analise,
+      segmentos: resumoSegmentos(naJanela),
+      lembrete: blocoCorpo(ctx)?.lembrete ?? null,
+    };
+  },
+};
 
 export const CORPO_ESCRITA: FerramentaEscrita[] = [
   {

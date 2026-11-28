@@ -4,6 +4,9 @@
 // nas cargas sugeridas pela dupla progressão ou no histórico.
 // Os limiares são padrões razoáveis, não validados contra os seus dados: ajuste aqui.
 
+import { somaDias } from "./datas";
+import { arred, media } from "./numeros";
+
 export interface DiaGarmin {
   data: string;
   sonoHoras: number | null;
@@ -16,7 +19,7 @@ export interface DiaGarmin {
   vfcStatus?: string | null;
 }
 
-export type NivelProntidao = "normal" | "atencao" | "baixa" | "sem_dados";
+type NivelProntidao = "normal" | "atencao" | "baixa" | "sem_dados";
 
 export interface Prontidao {
   nivel: NivelProntidao;
@@ -38,7 +41,7 @@ const VFC_MIN_RECENTE = 5; // leituras nos últimos 7 dias, incluindo hoje
 const VFC_MIN_NOITES_ABAIXO = 4; // de 7: uma noite isolada não decide
 const VFC_SWC_MIN = 0.03; // piso do "menor mudança relevante" em ln (~3%): base muito estável não dispara à toa
 
-export type NivelVfc = "sem_base" | "normal" | "abaixo" | "muito_abaixo";
+type NivelVfc = "sem_base" | "normal" | "abaixo" | "muito_abaixo";
 
 export interface DiaVfc {
   data: string;
@@ -55,12 +58,6 @@ export interface AvaliacaoVfc {
   faixaMs: [number, number] | null;
 }
 
-function somaDias(iso: string, n: number): string {
-  const d = new Date(`${iso}T12:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + n);
-  return d.toISOString().slice(0, 10);
-}
-
 function dp(v: number[], m: number): number {
   return Math.sqrt(v.reduce((a, b) => a + (b - m) ** 2, 0) / (v.length - 1));
 }
@@ -69,7 +66,7 @@ function dp(v: number[], m: number): number {
 // média e o desvio das ~4 semanas anteriores. Uma noite isolada oscila ±10–15% sem significar nada,
 // por isso a média de 7 dias é quem decide. Sem base suficiente não opina (só a classificação LOW/POOR
 // da própria Garmin vale; UNBALANCED não, porque pode ser VFC alta).
-export function avaliarVfc(dias: DiaVfc[], hoje: string, statusGarmin?: string | null): AvaliacaoVfc {
+export function avaliarVfc(dias: DiaVfc[], hoje: string): AvaliacaoVfc {
   const ln = (ini: string, fim: string): { data: string; v: number }[] =>
     dias
       .filter((d) => d.data >= ini && d.data <= fim && typeof d.hrvMs === "number" && d.hrvMs > 0)
@@ -77,7 +74,7 @@ export function avaliarVfc(dias: DiaVfc[], hoje: string, statusGarmin?: string |
   const base = ln(somaDias(hoje, -35), somaDias(hoje, -7)).map((x) => x.v);
   const recente = ln(somaDias(hoje, -6), hoje);
   const doHoje = recente.find((x) => x.data === hoje) ?? null;
-  const status = (statusGarmin ?? dias.find((d) => d.data === hoje)?.vfcStatus ?? "").toUpperCase();
+  const status = (dias.find((d) => d.data === hoje)?.vfcStatus ?? "").toUpperCase();
   const vazio = { diasBase: base.length, mediaRecenteMs: null, baseMs: null, faixaMs: null };
 
   if (base.length < VFC_MIN_BASE || recente.length < VFC_MIN_RECENTE || !doHoje) {
@@ -88,11 +85,11 @@ export function avaliarVfc(dias: DiaVfc[], hoje: string, statusGarmin?: string |
     return { nivel: "sem_base", motivo: `VFC sem efeito: ${faltam}`, ...vazio };
   }
 
-  const mB = base.reduce((a, b) => a + b, 0) / base.length;
+  const mB = media(base)!;
   const sB = dp(base, mB);
   const swc = Math.max(0.5 * sB, VFC_SWC_MIN);
-  const mR = recente.reduce((a, b) => a + b.v, 0) / recente.length;
-  const ms = (x: number) => Math.round(Math.exp(x) * 10) / 10;
+  const mR = media(recente.map((x) => x.v))!;
+  const ms = (x: number) => arred(Math.exp(x));
   const dados = { diasBase: base.length, mediaRecenteMs: ms(mR), baseMs: ms(mB), faixaMs: [ms(mB - swc), ms(mB + swc)] as [number, number] };
   const txt = `VFC média de 7 dias ${dados.mediaRecenteMs} ms (sua base ${dados.baseMs} ms)`;
 
@@ -145,7 +142,7 @@ export function avaliarProntidao(dias: DiaGarmin[], hoje: string, deload: boolea
   const rec = Math.max(bb, vf);
 
   // Duas noites curtas seguidas pesam mais que uma.
-  const ontem = dias.find((d) => d.data === diaAnterior(hoje));
+  const ontem = dias.find((d) => d.data === somaDias(hoje, -1));
   if (sono > 0 && ontem?.sonoHoras != null && ontem.sonoHoras < SONO_FRACO_H) {
     sono += 1;
     motivos.push(`Ontem também dormiu pouco (${String(ontem.sonoHoras).replace(".", ",")} h)`);
@@ -177,19 +174,12 @@ export function avaliarProntidao(dias: DiaGarmin[], hoje: string, deload: boolea
   };
 }
 
-function diaAnterior(iso: string): string {
-  const d = new Date(`${iso}T12:00:00Z`);
-  d.setUTCDate(d.getUTCDate() - 1);
-  return d.toISOString().slice(0, 10);
-}
-
 // "1-2" → "2-3"; textos fora do padrão ficam como estão.
 export function deslocarRir(alvo: string, extra: number): string {
   const m = /^(\d+)-(\d+)$/.exec(alvo);
   return m ? `${Number(m[1]) + extra}-${Number(m[2]) + extra}` : alvo;
 }
 
-// ===== Status por métrica (ícones do cartão) =====
 
 export type NivelMetrica = "bom" | "atencao" | "alerta" | "sem_dado";
 
@@ -207,10 +197,6 @@ export function nivelBodyBattery(bb: number | null): NivelMetrica {
   return "bom";
 }
 
-function media(v: number[]): number {
-  return v.reduce((a, b) => a + b, 0) / v.length;
-}
-
 // FC de repouso só faz sentido contra a própria média: 7 dias anteriores a `hoje`, com pelo menos
 // 4 leituras. Informativo: não altera o nível de prontidão nem o treino. (A VFC tem avaliação
 // própria, `avaliarVfc`, que entra na prontidão.)
@@ -224,7 +210,7 @@ export function nivelTendencia(dias: DiaGarmin[], hoje: string, campo: "fcRepous
     .map((d) => d[campo])
     .filter((v): v is number => typeof v === "number");
   if (base.length < 4) return "sem_dado";
-  const m = media(base);
+  const m = media(base)!;
   return atual >= m + 8 ? "alerta" : atual >= m + 5 ? "atencao" : "bom";
 }
 

@@ -79,7 +79,7 @@ describe("formatarContextoParaPrompt com dados integrados", () => {
       pesoKg: 92,
       gorduraPct: 24.5,
       historico: [
-        { data: "2026-06-03", hora: "17:09:49", pesoKg: 90.3, gorduraPct: 22.9, massaGorduraKg: 20.7, massaMagraKg: 64.4, gorduraVisceral: 9, suspeita: "salto de gordura incompatível com 17 dias" },
+        { data: "2026-06-03", hora: "17:09:49", pesoKg: 90.3, gorduraPct: 22.9, massaGorduraKg: 20.7, massaMagraKg: 64.4, gorduraVisceral: 9 },
         { data: "2026-10-20", hora: "08:06:24", pesoKg: 92, gorduraPct: 24.5, massaGorduraKg: 22.5, massaMagraKg: 64.2, gorduraVisceral: 10 },
       ],
       analise: {
@@ -105,17 +105,22 @@ describe("formatarContextoParaPrompt com dados integrados", () => {
     cruzamentos: cruzarIntervalos([med("2026-05-01"), med("2026-05-15")], [], garmin),
   };
 
-  it("inclui veredito, avisos, artefato, treino, Garmin e cruzamento, cada um em uma linha própria", () => {
-    const texto = formatarContextoParaPrompt(ctx);
-    expect(texto).toContain('veredito "ganho_sem_retorno", confiança media');
-    expect(texto).toContain("Avisos: Intervalo de 90 dias");
-    expect(texto).toContain("⚠ possível artefato: salto de gordura");
-    expect(texto).toContain("4 treinos/semana");
-    expect(texto).toContain("Peito 12");
-    expect(texto).toContain("Garmin, 2 dias com dados");
-    expect(texto).toContain("2026-05-01 → 2026-05-15 (14 dias)");
+  it("cada bloco entra em uma linha própria, com os dados do bloco na mesma linha", () => {
+    const linhas = formatarContextoParaPrompt(ctx).split("\n");
+    const linha = (inicio: string) => {
+      const achadas = linhas.filter((l) => l.trimStart().startsWith(inicio));
+      expect(achadas, inicio).toHaveLength(1);
+      return achadas[0];
+    };
+    expect(linha("• Leitura de tendência")).toContain('veredito "ganho_sem_retorno", confiança media');
+    expect(linha("Avisos:")).toContain("Intervalo de 90 dias sem medição");
+    expect(linha("• Treino")).toMatch(/4 treinos\/semana.*Peito 12/);
+    expect(linha("Evolução por exercício")).toContain("Supino 80→82kg");
+    expect(linha("• Garmin")).toContain("2 dias com dados");
+    expect(linha("• Cruzamento")).toContain("Cruzamento por intervalo");
+    expect(linha("2026-05-01 →")).toContain("(14 dias)"); // cada intervalo na própria linha, recuada
     // nenhuma quebra de linha solta dentro de um item
-    expect(texto.split("\n").every((l) => l.trim() === "" || l.startsWith("•") || l.startsWith("  "))).toBe(true);
+    expect(linhas.every((l) => l.trim() === "" || l.startsWith("•") || l.startsWith("  "))).toBe(true);
   });
 
   it("sem os blocos novos o texto continua válido (contexto antigo)", () => {

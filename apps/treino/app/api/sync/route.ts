@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { KEY_ORIGEM } from "@/lib/dados";
+import { KEY_LOG, KEY_ORIGEM, KEY_SESSOES } from "@/lib/dados";
 import { gravarMesclado, lerBackup, tokenDoHeader, tokenValido, validarCorpoSync } from "@/lib/servidor/backup";
 
 export const runtime = "nodejs";
@@ -32,7 +32,7 @@ export async function POST(req: Request) {
   try {
     // Aparelho novo/limpo não pode impor o que tem ao histórico já guardado (data de início,
     // escolhas...): sem série nem sessão no payload, só aceita se o servidor também estiver vazio.
-    const vazio = !validado.dados["treino:log"] && !validado.dados["treino:sessoesPorDia"];
+    const vazio = !validado.dados[KEY_LOG] && !validado.dados[KEY_SESSOES];
     if (vazio && (await lerBackup())) {
       return NextResponse.json({ erro: "Backup local vazio; histórico do servidor preservado." }, { status: 409 });
     }

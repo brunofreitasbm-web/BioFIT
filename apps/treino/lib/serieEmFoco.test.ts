@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ajustar, proximaSerie, valoresIniciais } from "./serieEmFoco";
+import { ajustar, entradaValida, proximaSerie, valoresIniciais } from "./serieEmFoco";
 import type { SerieRegistrada } from "./tipos";
 
 const serie = (serieNumero: number, cargaKg: number | null, reps: number | null): SerieRegistrada => ({
@@ -49,5 +49,22 @@ describe("ajustar", () => {
     expect(ajustar("1", -2.5)).toBe("0");
     expect(ajustar("", 1)).toBe("1");
     expect(ajustar("40,5", 2)).toBe("42.5");
+  });
+});
+
+describe("entradaValida", () => {
+  it("exige reps positivas", () => {
+    expect(entradaValida("60", "", false)).toBe(false);
+    expect(entradaValida("60", "0", false)).toBe(false);
+    expect(entradaValida("60", "abc", false)).toBe(false);
+    expect(entradaValida("60", "10", false)).toBe(true);
+  });
+
+  it("exige carga positiva, exceto em peso corporal (vazio ou zero vale)", () => {
+    expect(entradaValida("", "10", false)).toBe(false);
+    expect(entradaValida("0", "10", false)).toBe(false);
+    expect(entradaValida("", "10", true)).toBe(true);
+    expect(entradaValida("0", "10", true)).toBe(true);
+    expect(entradaValida("-5", "10", true)).toBe(false);
   });
 });

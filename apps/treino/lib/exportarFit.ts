@@ -1,6 +1,5 @@
 import { getExercicio } from "./exercicios";
 import { gerarFit, type SessaoFit } from "./fit";
-import { getLog, getTodasSessoes } from "./storage";
 import type { RegistroSessao, SerieRegistrada } from "./tipos";
 
 export interface SessaoExportavel {
@@ -15,8 +14,8 @@ function seriesDaSessao(log: SerieRegistrada[], s: RegistroSessao): SerieRegistr
 
 // Só sessões já terminadas e com ao menos uma série: sessão aberta ainda pode mudar.
 export function sessoesExportaveis(
-  sessoes: Record<string, RegistroSessao[]> = getTodasSessoes(),
-  log: SerieRegistrada[] = getLog(),
+  sessoes: Record<string, RegistroSessao[]>,
+  log: SerieRegistrada[],
 ): SessaoExportavel[] {
   const lista: SessaoExportavel[] = [];
   for (const dia of Object.values(sessoes)) {
@@ -29,7 +28,7 @@ export function sessoesExportaveis(
   return lista.sort((a, b) => b.sessao.inicioISO.localeCompare(a.sessao.inicioISO));
 }
 
-export function montarSessaoFit(s: RegistroSessao, log: SerieRegistrada[]): SessaoFit {
+function montarSessaoFit(s: RegistroSessao, log: SerieRegistrada[]): SessaoFit {
   const series = seriesDaSessao(log, s)
     .sort((a, b) => a.registradoEm.localeCompare(b.registradoEm))
     .map((x) => ({
@@ -41,6 +40,6 @@ export function montarSessaoFit(s: RegistroSessao, log: SerieRegistrada[]): Sess
   return { inicio: new Date(s.inicioISO), fim: new Date(s.fimISO ?? s.inicioISO), series };
 }
 
-export function fitDaSessao(s: RegistroSessao, log: SerieRegistrada[] = getLog()): Uint8Array {
+export function fitDaSessao(s: RegistroSessao, log: SerieRegistrada[]): Uint8Array {
   return gerarFit(montarSessaoFit(s, log));
 }

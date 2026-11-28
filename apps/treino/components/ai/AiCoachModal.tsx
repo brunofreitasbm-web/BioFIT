@@ -1,6 +1,5 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
 import {
   Sparkles,
   X,
@@ -11,22 +10,12 @@ import {
   MicOff,
   Check,
   AlertCircle,
-  HelpCircle,
   RefreshCw,
   Dumbbell,
-  ShieldAlert,
 } from "lucide-react";
 import { cn } from "@/lib/cn";
-import {
-  getLocalDeepSeekKey,
-  getSavedChatHistory,
-  saveChatHistory,
-  clearSavedChatHistory,
-  setLocalDeepSeekKey,
-  type SavedMessage,
-} from "@/lib/ai/aiStorage";
+import { useCoachChat } from "@/hooks/useCoachChat";
 import type { ContextoTreinoIA } from "@/lib/ai/prompts";
-
 interface AiCoachModalProps {
   aberto: boolean;
   onFechar: () => void;
@@ -42,193 +31,24 @@ const SUGESTOES_RAPIDAS = [
 ];
 
 export function AiCoachModal({ aberto, onFechar, contextoInicial }: AiCoachModalProps) {
-  const [mensagens, setMensagens] = useState<SavedMessage[]>([]);
-  const [inputTexto, setInputTexto] = useState("");
-  const [carregando, setCarregando] = useState(false);
-  const [erro, setErro] = useState<string | null>(null);
-
-  // Configuração da chave de API
-  const [mostrarConfigChave, setMostrarConfigChave] = useState(false);
-  const [chaveInput, setChaveInput] = useState("");
-  const [chaveSalvaComSucesso, setChaveSalvaComSucesso] = useState(false);
-
-  // Reconhecimento de voz (Web Speech API)
-  const [gravandoAudio, setGravandoAudio] = useState(false);
-  const recognitionRef = useRef<any>(null);
-
-  const mensagensFimRef = useRef<HTMLDivElement | null>(null);
-
-  // Carrega histórico e chave ao abrir
-  useEffect(() => {
-    if (aberto) {
-      setMensagens(getSavedChatHistory());
-      setChaveInput(getLocalDeepSeekKey());
-      setErro(null);
-    }
-  }, [aberto]);
-
-  // Rola para a mensagem mais recente
-  useEffect(() => {
-    if (aberto) {
-      mensagensFimRef.current?.scrollIntoView({ behavior: "smooth" });
-    }
-  }, [mensagens, aberto, carregando]);
-
-  // Configuração do Web Speech API
-  useEffect(() => {
-    if (typeof window !== "undefined") {
-      const SpeechRecognition =
-        (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
-      if (SpeechRecognition) {
-        const recognition = new SpeechRecognition();
-        recognition.continuous = false;
-        recognition.interimResults = false;
-        recognition.lang = "pt-BR";
-
-        recognition.onresult = (event: any) => {
-          const transcript = event.results[0][0].transcript;
-          setInputTexto((prev) => (prev ? `${prev} ${transcript}` : transcript));
-          setGravandoAudio(false);
-        };
-
-        recognition.onerror = () => {
-          setGravandoAudio(false);
-        };
-
-        recognition.onend = () => {
-          setGravandoAudio(false);
-        };
-
-        recognitionRef.current = recognition;
-      }
-    }
-  }, []);
-
-  function toggleGravacao() {
-    if (!recognitionRef.current) {
-      alert("Reconhecimento de voz não suportado pelo seu navegador atual.");
-      return;
-    }
-
-    if (gravandoAudio) {
-      recognitionRef.current.stop();
-      setGravandoAudio(false);
-    } else {
-      try {
-        recognitionRef.current.start();
-        setGravandoAudio(true);
-      } catch {
-        setGravandoAudio(false);
-      }
-    }
-  }
-
-  function handleSalvarChave() {
-    setLocalDeepSeekKey(chaveInput);
-    setChaveSalvaComSucesso(true);
-    setTimeout(() => {
-      setChaveSalvaComSucesso(false);
-      setMostrarConfigChave(false);
-    }, 1200);
-  }
-
-  function handleLimparHistorico() {
-    if (window.confirm("Deseja apagar todo o histórico de conversa com o Coach?")) {
-      clearSavedChatHistory();
-      setMensagens([]);
-    }
-  }
-
-  async function enviarMensagem(textoParaEnviar?: string) {
-    const texto = (textoParaEnviar ?? inputTexto).trim();
-    if (!texto || carregando) return;
-
-    setErro(null);
-    setInputTexto("");
-
-    const novaMsgUser: SavedMessage = {
-      id: `user-${Date.now()}`,
-      role: "user",
-      content: texto,
-      timestamp: new Date().toISOString(),
-    };
-
-    const novasMensagens = [...mensagens, novaMsgUser];
-    setMensagens(novasMensagens);
-    setCarregando(true);
-
-    const msgIdAssistente = `assistant-${Date.now()}`;
-    const placeholderAssistente: SavedMessage = {
-      id: msgIdAssistente,
-      role: "assistant",
-      content: "",
-      timestamp: new Date().toISOString(),
-    };
-
-    setMensagens([...novasMensagens, placeholderAssistente]);
-
-    try {
-      const apiKeyLocal = getLocalDeepSeekKey();
-
-      const res = await fetch("/api/ai/chat", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          messages: novasMensagens.map((m) => ({
-            role: m.role,
-            content: m.content,
-          })),
-          context: contextoInicial,
-          apiKey: apiKeyLocal || undefined,
-        }),
-      });
-
-      if (!res.ok) {
-        let errData = "";
-        try {
-          const errJson = await res.json();
-          errData = errJson.error || errJson.message || "Erro desconhecido";
-        } catch {
-          errData = await res.text();
-        }
-        throw new Error(errData || `Erro HTTP ${res.status}`);
-      }
-
-      if (!res.body) {
-        throw new Error("Resposta sem fluxo de dados.");
-      }
-
-      const reader = res.body.getReader();
-      const decoder = new TextDecoder("utf-8");
-      let textoCompleto = "";
-
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-
-        const chunk = decoder.decode(value, { stream: true });
-        textoCompleto += chunk;
-
-        setMensagens((prev) =>
-          prev.map((m) => (m.id === msgIdAssistente ? { ...m, content: textoCompleto } : m)),
-        );
-      }
-
-      const mensagensFinais = [
-        ...novasMensagens,
-        { ...placeholderAssistente, content: textoCompleto },
-      ];
-      saveChatHistory(mensagensFinais);
-    } catch (err: any) {
-      console.error("Falha ao comunicar com DeepSeek:", err);
-      const msgErro = err?.message || "Não foi possível conectar à IA.";
-      setErro(msgErro);
-      // Remove o placeholder vazio em caso de falha imediata
-      setMensagens((prev) => prev.filter((m) => m.id !== msgIdAssistente));
-    } finally {
-      setCarregando(false);
-    }
-  }
+  const {
+    mensagens,
+    inputTexto,
+    setInputTexto,
+    carregando,
+    erro,
+    mostrarConfigChave,
+    setMostrarConfigChave,
+    chaveInput,
+    setChaveInput,
+    chaveSalva,
+    salvarChave,
+    gravando,
+    alternarGravacao,
+    limparHistorico,
+    enviar,
+    fimRef,
+  } = useCoachChat({ contexto: contextoInicial, ativo: aberto });
 
   if (!aberto) return null;
 
@@ -236,10 +56,9 @@ export function AiCoachModal({ aberto, onFechar, contextoInicial }: AiCoachModal
     <div
       role="dialog"
       aria-modal="true"
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-base-950/80 p-0 sm:p-4 backdrop-blur-sm anim-revelar"
+      className="fixed inset-0 z-coach flex items-end sm:items-center justify-center bg-base-950/80 p-0 sm:p-4 backdrop-blur-sm anim-revelar"
     >
       <div className="flex h-[92dvh] sm:h-[85vh] w-full max-w-lg flex-col rounded-t-2xl sm:rounded-2xl border border-line vidro-forte shadow-2xl overflow-hidden">
-        {/* Cabeçalho */}
         <header className="flex items-center justify-between border-b border-line bg-base-800 px-4 py-3">
           <div className="flex items-center gap-2.5">
             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-tr from-brand to-brand-hover text-on-solid shadow-sm">
@@ -274,7 +93,7 @@ export function AiCoachModal({ aberto, onFechar, contextoInicial }: AiCoachModal
             {mensagens.length > 0 && (
               <button
                 type="button"
-                onClick={handleLimparHistorico}
+                onClick={limparHistorico}
                 title="Limpar histórico"
                 className="rounded-lg p-2 text-ink-muted transition-colors hover:bg-base-700 hover:text-danger"
               >
@@ -292,7 +111,6 @@ export function AiCoachModal({ aberto, onFechar, contextoInicial }: AiCoachModal
           </div>
         </header>
 
-        {/* Banner de Contexto Ativo */}
         {contextoInicial?.exercicioAtual && (
           <div className="flex items-center gap-2 border-b border-line bg-base-900/80 px-4 py-2 text-xs">
             <Dumbbell size={14} className="text-brand shrink-0" />
@@ -303,7 +121,6 @@ export function AiCoachModal({ aberto, onFechar, contextoInicial }: AiCoachModal
           </div>
         )}
 
-        {/* Painel expansível de configuração da chave */}
         {mostrarConfigChave && (
           <div className="border-b border-line bg-base-800/90 p-4 anim-revelar">
             <div className="mb-2 flex items-center justify-between">
@@ -322,10 +139,10 @@ export function AiCoachModal({ aberto, onFechar, contextoInicial }: AiCoachModal
               />
               <button
                 type="button"
-                onClick={handleSalvarChave}
+                onClick={salvarChave}
                 className="flex items-center gap-1 rounded-lg bg-brand px-3 py-2 text-xs font-semibold text-on-solid transition-transform active:scale-95 hover:bg-brand-hover"
               >
-                {chaveSalvaComSucesso ? <Check size={14} /> : "Salvar"}
+                {chaveSalva ? <Check size={14} /> : "Salvar"}
               </button>
             </div>
             <p className="mt-2 text-xs text-ink-muted">
@@ -334,7 +151,6 @@ export function AiCoachModal({ aberto, onFechar, contextoInicial }: AiCoachModal
           </div>
         )}
 
-        {/* Mensagem de Erro se houver */}
         {erro && (
           <div className="flex items-start gap-2 border-b border-danger/40 bg-danger-soft px-4 py-2.5 text-xs text-danger">
             <AlertCircle size={16} className="shrink-0 mt-0.5" />
@@ -353,7 +169,6 @@ export function AiCoachModal({ aberto, onFechar, contextoInicial }: AiCoachModal
           </div>
         )}
 
-        {/* Área de Mensagens */}
         <div className="flex-1 space-y-3 overflow-y-auto p-4">
           {mensagens.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-6 text-center">
@@ -376,7 +191,7 @@ export function AiCoachModal({ aberto, onFechar, contextoInicial }: AiCoachModal
                     <button
                       key={idx}
                       type="button"
-                      onClick={() => enviarMensagem(s.prompt)}
+                      onClick={() => enviar(s.prompt)}
                       className="rounded-xl border vidro p-2.5 text-xs text-ink text-left transition-colors hover:border-brand/60 hover:bg-base-700 active:scale-[0.99]"
                     >
                       {s.label}
@@ -413,10 +228,9 @@ export function AiCoachModal({ aberto, onFechar, contextoInicial }: AiCoachModal
               </div>
             ))
           )}
-          <div ref={mensagensFimRef} />
+          <div ref={fimRef} />
         </div>
 
-        {/* Chips de Sugestão se já existirem mensagens */}
         {mensagens.length > 0 && (
           <div className="flex gap-1.5 overflow-x-auto border-t border-line bg-base-900/70 px-3 py-2 no-scrollbar">
             {SUGESTOES_RAPIDAS.slice(0, 3).map((s, idx) => (
@@ -424,7 +238,7 @@ export function AiCoachModal({ aberto, onFechar, contextoInicial }: AiCoachModal
                 key={idx}
                 type="button"
                 disabled={carregando}
-                onClick={() => enviarMensagem(s.prompt)}
+                onClick={() => enviar(s.prompt)}
                 className="shrink-0 rounded-full border border-line bg-base-800 px-2.5 py-1 text-xs text-ink-muted transition-colors hover:border-brand/40 hover:text-ink active:scale-95 disabled:opacity-50"
               >
                 {s.label}
@@ -433,34 +247,33 @@ export function AiCoachModal({ aberto, onFechar, contextoInicial }: AiCoachModal
           </div>
         )}
 
-        {/* Campo de Entrada de Mensagem */}
         <footer className="border-t border-line bg-base-800 p-3">
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              enviarMensagem();
+              enviar();
             }}
             className="flex items-center gap-2"
           >
             <button
               type="button"
-              onClick={toggleGravacao}
-              title={gravandoAudio ? "Parar gravação" : "Falar mensagem por voz"}
+              onClick={alternarGravacao}
+              title={gravando ? "Parar gravação" : "Falar mensagem por voz"}
               className={cn(
                 "flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-line transition",
-                gravandoAudio
+                gravando
                   ? "bg-danger text-on-solid border-danger animate-pulse"
                   : "bg-base-700 text-ink-muted hover:text-ink hover:border-brand/50",
               )}
             >
-              {gravandoAudio ? <MicOff size={18} /> : <Mic size={18} />}
+              {gravando ? <MicOff size={18} /> : <Mic size={18} />}
             </button>
 
             <input
               type="text"
               value={inputTexto}
               onChange={(e) => setInputTexto(e.target.value)}
-              placeholder={gravandoAudio ? "Escutando..." : "Pergunte ao Coach BioFIT..."}
+              placeholder={gravando ? "Escutando..." : "Pergunte ao Coach BioFIT..."}
               disabled={carregando}
               className="flex-1 rounded-xl border border-line bg-base-700 px-3.5 py-2.5 text-xs sm:text-sm text-ink placeholder:text-ink-faint focus:border-brand"
             />

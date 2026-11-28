@@ -11,55 +11,76 @@ export interface DescansoAtivo {
   rotulo: string; // "A1 · Supino reto"
 }
 
-const KEY = "treino:timerDescanso";
-export const EVENTO_DESCANSO = "treino:timerDescanso";
+// Cada área do app (treino, isabela) guarda o seu descanso numa chave própria: `<prefixo>:timerDescanso`.
+export function criarTimerDescanso(prefixo: string) {
+  const chave = `${prefixo}:timerDescanso`;
 
-function emitir(): void {
-  window.dispatchEvent(new Event(EVENTO_DESCANSO));
-}
-
-export function getDescansoAtivo(): DescansoAtivo | null {
-  if (typeof window === "undefined") return null;
-  try {
-    const raw = localStorage.getItem(KEY);
-    if (!raw) return null;
-    const d = JSON.parse(raw) as DescansoAtivo;
-    return typeof d?.fimEm === "number" && typeof d?.totalSeg === "number" ? d : null;
-  } catch {
-    return null;
+  function emitir(): void {
+    window.dispatchEvent(new Event(chave));
   }
-}
 
-function salvar(d: DescansoAtivo | null): void {
-  try {
-    if (d) localStorage.setItem(KEY, JSON.stringify(d));
-    else localStorage.removeItem(KEY);
-  } catch {
-    // Sem storage o timer ainda funciona nesta aba; só não sobrevive ao reload.
+  function getDescansoAtivo(): DescansoAtivo | null {
+    if (typeof window === "undefined") return null;
+    try {
+      const raw = localStorage.getItem(chave);
+      if (!raw) return null;
+      const d = JSON.parse(raw) as DescansoAtivo;
+      return typeof d?.fimEm === "number" && typeof d?.totalSeg === "number" ? d : null;
+    } catch {
+      return null;
+    }
   }
-  emitir();
+
+  function salvar(d: DescansoAtivo | null): void {
+    try {
+      if (d) localStorage.setItem(chave, JSON.stringify(d));
+      else localStorage.removeItem(chave);
+    } catch {
+      // Sem storage o timer ainda funciona nesta aba; só não sobrevive ao reload.
+    }
+    emitir();
+  }
+
+  function iniciarDescanso(segundos: number, rotulo: string, agora: number = Date.now()): void {
+    destravarAudio();
+    salvar({ fimEm: agora + segundos * 1000, totalSeg: segundos, rotulo });
+  }
+
+  // ±15 s. Nunca deixa o fim antes de agora (pular é outra ação).
+  function ajustarDescanso(deltaSeg: number, agora: number = Date.now()): void {
+    const d = getDescansoAtivo();
+    if (!d) return;
+    const fimEm = Math.max(agora, d.fimEm + deltaSeg * 1000);
+    salvar({ ...d, fimEm, totalSeg: Math.max(1, d.totalSeg + deltaSeg) });
+  }
+
+  function pararDescanso(): void {
+    salvar(null);
+  }
+
+  return { evento: chave, getDescansoAtivo, iniciarDescanso, ajustarDescanso, pararDescanso };
 }
 
-export function iniciarDescanso(segundos: number, rotulo: string, agora: number = Date.now()): void {
-  destravarAudio();
-  salvar({ fimEm: agora + segundos * 1000, totalSeg: segundos, rotulo });
-}
+export type TimerDescansoApi = ReturnType<typeof criarTimerDescanso>;
 
-// ±15 s. Nunca deixa o fim antes de agora (pular é outra ação).
-export function ajustarDescanso(deltaSeg: number, agora: number = Date.now()): void {
-  const d = getDescansoAtivo();
-  if (!d) return;
-  const fimEm = Math.max(agora, d.fimEm + deltaSeg * 1000);
-  salvar({ ...d, fimEm, totalSeg: Math.max(1, d.totalSeg + deltaSeg) });
-}
+export const timerTreino = criarTimerDescanso("treino");
+export const { getDescansoAtivo, iniciarDescanso, ajustarDescanso, pararDescanso } = timerTreino;
 
-export function pararDescanso(): void {
-  salvar(null);
-}
-
-// Segundos inteiros que faltam, arredondando pra cima (mostra 0:01 até o último instante).
 export function restanteSeg(fimEm: number, agora: number): number {
   return Math.max(0, Math.ceil((fimEm - agora) / 1000));
+}
+
+// Converte o texto de descanso ("2-3 min", "90 s", "60-90 s") em segundos, usando o maior valor
+// da faixa (o timer de descanso deve dar o tempo cheio, não o mínimo).
+export function parseDescansoSegundos(descanso: string): number | null {
+  const matches = [...descanso.matchAll(/(\d+)\s*(min|s)/g)];
+  if (matches.length === 0) return null;
+  let maiorSegundos = 0;
+  for (const [, numeroStr, unidade] of matches) {
+    const segundos = unidade === "min" ? Number(numeroStr) * 60 : Number(numeroStr);
+    if (segundos > maiorSegundos) maiorSegundos = segundos;
+  }
+  return maiorSegundos || null;
 }
 
 export function formatarMMSS(segundos: number): string {
@@ -68,7 +89,6 @@ export function formatarMMSS(segundos: number): string {
   return `${m}:${String(s).padStart(2, "0")}`;
 }
 
-// ===== Aviso de fim: bipe + vibração =====
 // O navegador só libera áudio depois de um gesto do usuário; por isso o AudioContext é criado
 // (ou retomado) dentro de `iniciarDescanso`, que roda no toque de confirmar a série.
 let audio: AudioContext | null = null;
@@ -92,7 +112,6 @@ export function avisarFimDescanso(): void {
   }
   if (!audio) return;
   try {
-    // Três bipes curtos de 880 Hz.
     const t0 = audio.currentTime;
     for (let i = 0; i < 3; i++) {
       const osc = audio.createOscillator();

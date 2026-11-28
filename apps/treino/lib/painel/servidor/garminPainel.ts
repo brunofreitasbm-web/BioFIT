@@ -1,50 +1,33 @@
-import { rpc } from "@/lib/servidor/backup";
-import type { CurvaIntraday, DiaRecuperacao, PainelGarmin, TipoCurva, TreinoGarmin } from "@/lib/painel/tipos";
+import { hojeBelem, somaDias } from "@/lib/datas";
+import { num } from "@/lib/numeros";
+import { TIPOS_CURVA, type CurvaIntraday, type DiaRecuperacao, type PainelGarmin, type TipoCurva, type TreinoGarmin } from "@/lib/painel/tipos";
+import type { LinhaDiarioLida, LinhaIntraday, LinhaTreinoLida } from "@/lib/supabase/garminTipos";
+import { rpc } from "@/lib/supabase/rpc";
 
 // Leitura completa do Garmin para o painel, pela RPC `biofit_garmin_janela` (todas as colunas,
 // mais as curvas intradia). Somente leitura.
 
-export interface LinhaDiario {
-  [campo: string]: unknown;
-  data?: string;
-}
-
-export type LinhaTreino = Record<string, unknown>;
-
-export interface LinhaIntraday {
-  data?: unknown;
-  tipo?: unknown;
-  pontos?: unknown;
-}
-
 export interface DadosGarminBrutos {
-  diario: LinhaDiario[];
-  treinos: LinhaTreino[];
+  diario: LinhaDiarioLida[];
+  treinos: LinhaTreinoLida[];
   intraday: LinhaIntraday[];
 }
 
-const num = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) ? v : null);
-
-export function diasAtras(n: number, base = new Date()): string {
-  const d = new Date(base.getTime() - n * 86_400_000);
-  return d.toISOString().slice(0, 10);
-}
-
-export async function lerGarminPainel(dias = 120): Promise<DadosGarminBrutos | null> {
-  const r = (await rpc("biofit_garmin_janela", { p_inicio: diasAtras(dias), p_fim: diasAtras(0) })) as {
-    diario?: LinhaDiario[];
-    treinos?: LinhaTreino[];
+export async function lerGarminPainel(dias: number): Promise<DadosGarminBrutos | null> {
+  const hoje = hojeBelem();
+  const r = (await rpc("biofit_garmin_janela", { p_inicio: somaDias(hoje, -dias), p_fim: hoje })) as {
+    diario?: LinhaDiarioLida[];
+    treinos?: LinhaTreinoLida[];
     intraday?: LinhaIntraday[];
   } | null;
   if (!r) return null;
   return { diario: r.diario ?? [], treinos: r.treinos ?? [], intraday: r.intraday ?? [] };
 }
 
-// ===== Painel completo (todas as colunas) =====
 
 const txt = (v: unknown): string | null => (typeof v === "string" && v ? v : null);
 
-function dataLocal(t: LinhaTreino): string {
+function dataLocal(t: LinhaTreinoLida): string {
   return typeof t.biofit_sessao_data === "string" ? t.biofit_sessao_data : String(t.inicio_utc ?? "").slice(0, 10);
 }
 
@@ -105,7 +88,7 @@ export function montarPainelGarmin(brutos: DadosGarminBrutos): PainelGarmin {
     .sort((a, b) => b.inicioUtc.localeCompare(a.inicioUtc));
 
   const intraday: CurvaIntraday[] = brutos.intraday
-    .filter((i) => typeof i.data === "string" && (i.tipo === "body_battery" || i.tipo === "estresse") && Array.isArray(i.pontos))
+    .filter((i) => typeof i.data === "string" && (TIPOS_CURVA as readonly unknown[]).includes(i.tipo) && Array.isArray(i.pontos))
     .map((i) => ({
       data: String(i.data),
       tipo: i.tipo as TipoCurva,

@@ -2,8 +2,8 @@
 
 import { Check, X } from "lucide-react";
 import { useBackLayers } from "@/hooks/useBackHandler";
-import { ICON, STROKE } from "@/lib/isabela/icones";
-import { cn } from "@/lib/isabela/cn";
+import { ICON, STROKE } from "@/lib/icones";
+import { cn } from "@/lib/cn";
 import type { ExercicioEfetivo } from "@/lib/isabela/tipos";
 
 // Lista as trocas de uma posição. Todas têm o mesmo movimento e o mesmo grupo muscular, então

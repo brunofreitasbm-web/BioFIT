@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { carga72Relativa, resumoCarga, serieCarga, trimpTreino, zonaAcwr } from "./carga";
 import { alertaPrecoce, defasagemDoseResposta, horarioTreinoVsSono, janelaIdeal, sonoVsDesempenho } from "./cruzamentos";
-import { correlacao, intervaloIso, somarDiasIso, zscore } from "./estatistica";
-import { calcularProntidao, PESOS_PADRAO, recomendacaoDe } from "./prontidao";
+import { correlacao, intervaloIso, zscore } from "./estatistica";
+import { somaDias } from "@/lib/datas";
+import { calcularProntidao, recomendacaoDe } from "./prontidao";
 import type { DiaForca, DiaRecuperacao, TreinoGarmin } from "./tipos";
 
 function dia(data: string, o: Partial<DiaRecuperacao> = {}): DiaRecuperacao {
@@ -58,7 +59,7 @@ function treino(data: string, o: Partial<TreinoGarmin> = {}): TreinoGarmin {
 
 // 40 dias com VFC oscilando de forma determinística.
 const INICIO = "2026-09-01";
-const datas = intervaloIso(INICIO, somarDiasIso(INICIO, 39));
+const datas = intervaloIso(INICIO, somaDias(INICIO, 39));
 const base = datas.map((d, i) => dia(d, { hrvMs: 40 + (i % 5), fcRepouso: 50 + (i % 3) }));
 
 describe("estatística", () => {
@@ -72,7 +73,11 @@ describe("estatística", () => {
 
   it("z-score com amostra pequena é null", () => {
     expect(zscore(10, [1, 2, 3])).toBeNull();
-    expect(zscore(10, [1, 2, 3, 4, 5, 6, 7, 8])).toBeGreaterThan(2);
+    // média 4,5, desvio amostral √6 → (10 − 4,5)/√6
+    expect(zscore(10, [1, 2, 3, 4, 5, 6, 7, 8])).toBeCloseTo(5.5 / Math.sqrt(6), 6);
+    expect(zscore(4.5, [1, 2, 3, 4, 5, 6, 7, 8])).toBeCloseTo(0, 6);
+    expect(zscore(10, [5, 5, 5, 5, 5, 5, 5, 5])).toBeNull(); // sem variação não há z
+    expect(zscore(null, [1, 2, 3, 4, 5, 6, 7, 8])).toBeNull();
   });
 });
 
@@ -122,20 +127,62 @@ describe("prontidão", () => {
     expect(p.recomendacao).toBe("recuperar");
   });
 
-  it("sem dados devolve score null e renormaliza pesos quando falta componente", () => {
-    expect(calcularProntidao([], "2026-10-11").score).toBeNull();
+  it("sem dados devolve score null, mensagem e confiança baixa; com dia vazio idem", () => {
+    const vazio = calcularProntidao([], "2026-10-11");
+    expect(vazio).toMatchObject({ score: null, recomendacao: null, componentes: [], texto: "Sem dados suficientes.", confianca: "baixa", diasDeBase: 0 });
+    expect(calcularProntidao([dia("2026-10-11")], "2026-10-11")).toMatchObject({ score: null, texto: "Sem dados suficientes." });
+  });
+
+  it("renormaliza os pesos quando falta componente", () => {
     const so = calcularProntidao([dia("2026-10-11", { bodyBatteryAcordar: 80 })], "2026-10-11");
     expect(so.componentes).toHaveLength(1);
     expect(so.componentes[0].peso).toBe(1);
     expect(so.score).toBe(80);
+    const dois = calcularProntidao([dia("2026-10-11", { bodyBatteryAcordar: 80 })], "2026-10-11", { carga72: 1 });
+    expect(dois.componentes.reduce((a, c) => a + c.peso, 0)).toBeCloseTo(1);
+    expect(dois.score).toBe(Math.round(80 * dois.componentes[0].peso + 100 * dois.componentes[1].peso)); // carga habitual = 100
   });
 
-  it("limiares da recomendação e pesos exportados", () => {
-    expect(recomendacaoDe(75)).toBe("pesado");
-    expect(recomendacaoDe(55)).toBe("moderado");
-    expect(recomendacaoDe(35)).toBe("leve");
-    expect(recomendacaoDe(34)).toBe("recuperar");
-    expect(Object.keys(PESOS_PADRAO)).toHaveLength(5);
+  it("a confiança cresce com o histórico de VFC da base", () => {
+    const hrv = (n: number) => Array.from({ length: n }, (_, i) => dia(somaDias("2026-10-11", -n + i), { hrvMs: 40 + (i % 5) }));
+    const comHoje = (n: number) => [...hrv(n), dia("2026-10-11", { hrvMs: 42 })];
+    expect(calcularProntidao(comHoje(5), "2026-10-11").confianca).toBe("baixa");
+    expect(calcularProntidao(comHoje(20), "2026-10-11").confianca).toBe("media");
+    expect(calcularProntidao(comHoje(35), "2026-10-11").confianca).toBe("alta");
+  });
+
+  describe("nota do sono e seus fallbacks", () => {
+    const nota = (o: Partial<DiaRecuperacao>) => calcularProntidao([dia("2026-10-11", o)], "2026-10-11").componentes.find((c) => c.chave === "sono");
+
+    it("sem duração, usa o score da Garmin; sem nenhum dos dois, não entra", () => {
+      expect(nota({ sonoScore: 72 })).toMatchObject({ nota: 72, detalhe: "score Garmin 72" });
+      expect(nota({})).toBeUndefined();
+    });
+
+    it("só duração: proporcional a 8 h e limitada em 100", () => {
+      expect(nota({ sonoMin: 240 })?.nota).toBe(50);
+      expect(nota({ sonoMin: 480 })?.nota).toBe(100);
+      expect(nota({ sonoMin: 600 })?.nota).toBe(100);
+    });
+
+    it("com profundo+REM, a qualidade entra na nota", () => {
+      const completo = nota({ sonoMin: 480, sonoProfundoMin: 100, sonoRemMin: 100 })!.nota; // 42% restaurador
+      const fraco = nota({ sonoMin: 480, sonoProfundoMin: 30, sonoRemMin: 30 })!.nota; // 12,5%
+      expect(completo).toBe(100);
+      expect(fraco).toBeLessThan(completo);
+      expect(fraco).toBeGreaterThan(nota({ sonoMin: 240, sonoProfundoMin: 30, sonoRemMin: 30 })!.nota); // mais duração, mesma qualidade
+    });
+
+    it("com duração, o score da Garmin é ignorado", () => {
+      expect(nota({ sonoMin: 480, sonoScore: 10 })?.nota).toBe(100);
+    });
+  });
+
+  it("a recomendação nunca melhora quando o score cai, e passa pelas quatro faixas", () => {
+    const ordem = ["recuperar", "leve", "moderado", "pesado"];
+    const ranks = Array.from({ length: 101 }, (_, score) => ordem.indexOf(recomendacaoDe(score)));
+    for (let i = 1; i < ranks.length; i++) expect(ranks[i]).toBeGreaterThanOrEqual(ranks[i - 1]);
+    expect(new Set(ranks)).toEqual(new Set([0, 1, 2, 3]));
   });
 });
 
@@ -150,10 +197,13 @@ describe("cruzamentos", () => {
     expect(ins.resumo).toContain("depois");
   });
 
-  it("devolve 'sem dados' quando faltam pares", () => {
-    expect(defasagemDoseResposta([], []).n).toBe(0);
-    expect(sonoVsDesempenho([], []).n).toBe(0);
-    expect(janelaIdeal([]).n).toBe(0);
+  it("devolve 'sem dados' com confiança baixa quando faltam pares", () => {
+    for (const ins of [defasagemDoseResposta([], []), sonoVsDesempenho([], []), janelaIdeal([]), horarioTreinoVsSono([], []), alertaPrecoce([])]) {
+      expect(ins.n).toBe(0);
+      expect(ins.confianca).toBe("baixa");
+      expect(ins.resumo).toContain("sem dados");
+      expect(ins.r).toBeUndefined();
+    }
   });
 
   it("sono × desempenho: mais sono restaurador, mais séries", () => {

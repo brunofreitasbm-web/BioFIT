@@ -3,8 +3,8 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Dumbbell, LineChart, Trophy } from "lucide-react";
-import { cn } from "@/lib/isabela/cn";
-import { ICON, STROKE } from "@/lib/isabela/icones";
+import { cn } from "@/lib/cn";
+import { ICON, STROKE } from "@/lib/icones";
 
 const TABS = [
   { href: "/isabela", label: "Hoje", Icon: Dumbbell },
@@ -19,6 +19,7 @@ export function NavTabs() {
     <nav
       role="navigation"
       aria-label="Navegação Principal"
+      data-nav-principal
       className="fixed inset-x-0 bottom-0 z-20 mx-auto max-w-xl border-t border-line bg-base-900/95 shadow-nav backdrop-blur"
       style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
     >

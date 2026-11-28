@@ -1,4 +1,6 @@
-import type { LinhaDiario, LinhaTreino } from "./garminHealth";
+import { num } from "@/lib/numeros";
+import type { LinhaDiario, LinhaTreino } from "@/lib/supabase/garminTipos";
+import { bodyBatteryDoDia, dataBelemDeMs, dormir, eObj, FUSO_BELEM_MS, inteiro, type LeituraBodyBattery, type Obj } from "./util";
 
 // Cliente da Garmin Connect Personal API (chave pessoal, só leitura). Fluxo oficial: troca a
 // chave por um bearer token (texto puro, ~24 h, sem refresh) e chama os serviços do Connect.
@@ -8,7 +10,6 @@ import type { LinhaDiario, LinhaTreino } from "./garminHealth";
 
 const BASE_PADRAO = "https://personal.connectapi.garmin.com";
 const CAMINHO_TOKEN = "/personalapitoken-service/personal-api/personal-api-key/token";
-const FUSO_BELEM_MS = -3 * 3600 * 1000;
 
 export class ErroGarmin extends Error {
   constructor(
@@ -50,24 +51,22 @@ export async function obterToken(chave: string): Promise<string> {
   return corpo;
 }
 
-const dormir = (ms: number) => (ms > 0 ? new Promise<void>((r) => setTimeout(r, ms)) : Promise.resolve());
-
 // 429 = limite de requisições da chave. Espera (Retry-After, senão 2 s, 4 s) e tenta de novo até
 // 3 vezes; persistindo, falha com status 429 para quem chama parar de insistir.
 function esperaRetry(res: Response, tentativa: number): number {
   const ra = Number(res.headers.get("retry-after"));
   if (Number.isFinite(ra) && ra > 0) return Math.min(ra * 1000, 8000);
-  return Number(process.env.GARMIN_RETRY_MS ?? 2000) * tentativa;
+  return 2000 * tentativa;
 }
 
-export async function buscar(caminho: string, token: string): Promise<unknown> {
+export async function buscar(caminho: string, token: string, esperar: (ms: number) => Promise<void> = dormir): Promise<unknown> {
   for (let tentativa = 1; ; tentativa++) {
     const res = await fetch(`${base()}${caminho}`, {
       headers: { Accept: "application/json", Authorization: `Bearer ${token}` },
       cache: "no-store",
     });
     if (res.status === 429 && tentativa < 3) {
-      await dormir(esperaRetry(res, tentativa));
+      await esperar(esperaRetry(res, tentativa));
       continue;
     }
     if (!res.ok) throw new ErroGarmin(res.status, `HTTP ${res.status} em ${caminho.split("?")[0]}`);
@@ -87,19 +86,13 @@ export const caminhos = {
   bodyBatteryIntervalo: (ini: string, fim: string) => `/wellness-service/wellness/bodyBattery/reports/daily?startDate=${ini}&endDate=${fim}`,
   // Opcional: o resumo diário v2 não traz passos. Se a chave não tiver acesso, vira "falha" no log.
   passos: (d: string) => `/usersummary-service/stats/steps/daily/${d}/${d}`,
-  atividades: (ini: string, fim: string, limite = 30) => `/activitylist-service/activities/search/activities?start=0&limit=${limite}&startDate=${ini}&endDate=${fim}`,
+  atividades: (ini: string, fim: string, limite: number) => `/activitylist-service/activities/search/activities?start=0&limit=${limite}&startDate=${ini}&endDate=${fim}`,
 };
 
-// ===== Conversão =====
-
-type Obj = Record<string, unknown>;
-const eObj = (v: unknown): v is Obj => typeof v === "object" && v !== null && !Array.isArray(v);
-const num = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) ? v : null);
-const inteiro = (v: unknown): number | null => (num(v) === null ? null : Math.round(v as number));
 
 // Primeiro valor numérico de uma chave em qualquer nível. O resumo diário da Personal API não tem
 // formato documentado; procurar pelo nome tolera aninhamento diferente do sync antigo.
-export function achar(o: unknown, ...nomes: string[]): number | null {
+function achar(o: unknown, ...nomes: string[]): number | null {
   const visitar = (v: unknown, nivel: number): number | null => {
     if (nivel > 6) return null;
     if (Array.isArray(v)) {
@@ -162,21 +155,17 @@ export interface RespostasDia {
 function bodyBattery(resp: unknown, dia: string, estrito: boolean): { max: number | null; acordar: number | null } {
   const item = doDia(resp, dia, estrito) ?? (!estrito && Array.isArray(resp) && eObj(resp[0]) ? resp[0] : null);
   const pares = g(item, "bodyBatteryValuesArray");
-  let max: number | null = null;
-  let acordar: number | null = null;
+  const leituras: LeituraBodyBattery[] = [];
   if (Array.isArray(pares)) {
     for (const p of pares) {
       if (!Array.isArray(p)) continue;
       const ts = num(p[0]);
-      const v = num(p[1]);
-      if (ts === null || v === null || v < 0) continue;
-      const local = new Date(ts + FUSO_BELEM_MS);
-      if (local.toISOString().slice(0, 10) !== dia) continue;
-      max = max === null ? v : Math.max(max, v);
-      if (local.getUTCHours() < 12) acordar = acordar === null ? v : Math.max(acordar, v);
+      const valor = num(p[1]);
+      if (ts === null || valor === null) continue;
+      leituras.push({ localMs: ts + FUSO_BELEM_MS, horaSemInstante: 0, valor });
     }
   }
-  return { max, acordar };
+  return bodyBatteryDoDia(leituras, dia);
 }
 
 export function converterDia(dia: string, r: RespostasDia): LinhaDiario | null {
@@ -225,7 +214,7 @@ export function converterAtividades(resp: unknown): LinhaTreino[] {
       fc_media: inteiro(a.averageHR),
       fc_max: inteiro(a.maxHR),
       calorias: inteiro(a.calories),
-      biofit_sessao_data: new Date(inicio.getTime() + FUSO_BELEM_MS).toISOString().slice(0, 10),
+      biofit_sessao_data: dataBelemDeMs(inicio.getTime()),
     });
   }
   return saida;

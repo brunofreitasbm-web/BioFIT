@@ -3,7 +3,7 @@ import { gerarInsights } from "./cruzamentos";
 import { calcularProntidao, serieProntidao, type Prontidao } from "./prontidao";
 import type { DiaForca, Insight, PainelGarmin } from "./tipos";
 
-// Tudo o que o painel (e o MCP, e o Coach) precisa, calculado de uma vez a partir dos dados
+// Tudo o que o painel precisa, calculado de uma vez a partir dos dados
 // Garmin e das séries de força registradas no BioFIT. Função pura: sem rede, sem storage.
 
 export interface DadosPainel {
@@ -17,7 +17,6 @@ export interface DadosPainel {
   insights: Insight[];
 }
 
-// Séries do log do BioFIT → séries preenchidas por dia.
 export function forcaPorDia(log: { data: string; cargaKg: number | null; reps: number | null }[]): DiaForca[] {
   const por = new Map<string, number>();
   for (const s of log) {

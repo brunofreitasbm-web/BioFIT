@@ -1,6 +1,6 @@
-import { fmt } from "./escala";
+import { numeroBR } from "@/lib/format";
 
-export interface FaixaTreino {
+interface FaixaTreino {
   inicio: number; // ms epoch
   fim: number;
   rotulo: string;
@@ -29,7 +29,7 @@ export function CurvaIntraday({ pontos, rotulo, treinos = [] }: { pontos: [numbe
       viewBox={`0 0 ${W} ${H}`}
       className="h-auto w-full"
       role="img"
-      aria-label={`${rotulo} ao longo do dia, de ${hora(t0)} a ${hora(t1)}. Último valor ${fmt(ultimo, 0)}.`}
+      aria-label={`${rotulo} ao longo do dia, de ${hora(t0)} a ${hora(t1)}. Último valor ${numeroBR(ultimo, 0)}.`}
     >
       {[0, 50, 100].map((v) => (
         <g key={v}>

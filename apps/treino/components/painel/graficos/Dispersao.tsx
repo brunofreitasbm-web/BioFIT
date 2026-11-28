@@ -1,5 +1,6 @@
 import { correlacao } from "@/lib/painel/estatistica";
-import { extremos, fmt } from "./escala";
+import { extremos } from "./escala";
+import { numeroBR } from "@/lib/format";
 
 const W = 360;
 const H = 220;
@@ -22,10 +23,10 @@ export function Dispersao({ pontos, rotuloX, rotuloY }: { pontos: { x: number; y
         <g key={f}>
           <line x1={PAD.left} x2={W - PAD.right} y1={Y(y0 + (y1 - y0) * f)} y2={Y(y0 + (y1 - y0) * f)} className="stroke-line" strokeWidth={1} />
           <text x={PAD.left - 4} y={Y(y0 + (y1 - y0) * f) + 3} textAnchor="end" fontSize={10} className="fill-ink-faint">
-            {fmt(y0 + (y1 - y0) * f, 0)}
+            {numeroBR(y0 + (y1 - y0) * f, 0)}
           </text>
           <text x={X(x0 + (x1 - x0) * f)} y={H - 20} textAnchor="middle" fontSize={10} className="fill-ink-faint">
-            {fmt(x0 + (x1 - x0) * f, 0)}
+            {numeroBR(x0 + (x1 - x0) * f, 0)}
           </text>
         </g>
       ))}
@@ -42,7 +43,7 @@ export function Dispersao({ pontos, rotuloX, rotuloY }: { pontos: { x: number; y
       )}
       {pontos.map((p, i) => (
         <circle key={i} cx={X(p.x)} cy={Y(p.y)} r={3.2} className="fill-accent/80">
-          <title>{`${rotuloX}: ${fmt(p.x, 0)} · ${rotuloY}: ${fmt(p.y, 0)}`}</title>
+          <title>{`${rotuloX}: ${numeroBR(p.x, 0)} · ${rotuloY}: ${numeroBR(p.y, 0)}`}</title>
         </circle>
       ))}
       <text x={PAD.left + w / 2} y={H - 4} textAnchor="middle" fontSize={10} className="fill-ink-muted">

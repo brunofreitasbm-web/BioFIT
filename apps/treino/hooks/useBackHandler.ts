@@ -138,7 +138,7 @@ function ensureListener() {
   listening = true;
 }
 
-export function useBackHandler(depth: number, onBack: () => void) {
+function useBackHandler(depth: number, onBack: () => void) {
   const ownerRef = useRef<Owner | null>(null);
   if (!ownerRef.current) ownerRef.current = { depth: 0, onBack };
   const owner = ownerRef.current;

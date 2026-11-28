@@ -1,3 +1,5 @@
+import { lerChave, tentarGravar } from "./armazenamentoLocal";
+import { KEY_LOG, KEY_SESSOES } from "./dados";
 import { aplicarDadosSincronizados, exportarTudo, registrarAoGravar } from "./storage";
 
 // Envia o histórico (mesmo JSON do backup) para /api/sync. O servidor mescla com o que já tem
@@ -10,31 +12,18 @@ const KEY_ULTIMO = "biofit:syncUltimo";
 const ATRASO_MS = 3000;
 export const EVENTO_DADOS_ATUALIZADOS = "biofit:dadosAtualizados";
 
-export type ResultadoSync = { ok: true; quando: string } | { ok: false; motivo: string };
+type ResultadoSync = { ok: true; quando: string } | { ok: false; motivo: string };
 
 export function getTokenSync(): string {
-  try {
-    return window.localStorage.getItem(KEY_TOKEN) ?? "";
-  } catch {
-    return "";
-  }
+  return lerChave(KEY_TOKEN) ?? "";
 }
 
 export function setTokenSync(token: string): void {
-  try {
-    if (token) window.localStorage.setItem(KEY_TOKEN, token);
-    else window.localStorage.removeItem(KEY_TOKEN);
-  } catch {
-    // sem storage: o sync simplesmente fica desligado
-  }
+  tentarGravar(KEY_TOKEN, token || null); // sem storage, o sync simplesmente fica desligado
 }
 
 export function getUltimoSync(): string | null {
-  try {
-    return window.localStorage.getItem(KEY_ULTIMO);
-  } catch {
-    return null;
-  }
+  return lerChave(KEY_ULTIMO);
 }
 
 export async function sincronizarAgora(): Promise<ResultadoSync> {
@@ -42,7 +31,7 @@ export async function sincronizarAgora(): Promise<ResultadoSync> {
   if (!token) return { ok: false, motivo: "Token não configurado." };
   // Nunca envia um aparelho sem histórico: sobrescreveria o do servidor.
   const backup = exportarTudo();
-  if (!backup.dados["treino:log"] && !backup.dados["treino:sessoesPorDia"]) {
+  if (!backup.dados[KEY_LOG] && !backup.dados[KEY_SESSOES]) {
     return { ok: false, motivo: "Sem histórico neste aparelho." };
   }
   try {
@@ -60,11 +49,7 @@ export async function sincronizarAgora(): Promise<ResultadoSync> {
       window.dispatchEvent(new Event(EVENTO_DADOS_ATUALIZADOS));
     }
     const quando = new Date().toISOString();
-    try {
-      window.localStorage.setItem(KEY_ULTIMO, quando);
-    } catch {
-      // ignore
-    }
+    tentarGravar(KEY_ULTIMO, quando); // o envio já deu certo; "último sync" volta a ficar vazio se o storage recusar
     return { ok: true, quando };
   } catch {
     return { ok: false, motivo: "Sem conexão." };
@@ -81,11 +66,7 @@ export async function restaurarDoServidor(): Promise<ResultadoSync> {
     if (!res.ok || !corpo.dados) return { ok: false, motivo: corpo.erro ?? `Erro ${res.status}` };
     if (aplicarDadosSincronizados(corpo.dados)) window.dispatchEvent(new Event(EVENTO_DADOS_ATUALIZADOS));
     const quando = new Date().toISOString();
-    try {
-      window.localStorage.setItem(KEY_ULTIMO, quando);
-    } catch {
-      // ignore
-    }
+    tentarGravar(KEY_ULTIMO, quando); // o envio já deu certo; "último sync" volta a ficar vazio se o storage recusar
     return { ok: true, quando };
   } catch {
     return { ok: false, motivo: "Sem conexão." };

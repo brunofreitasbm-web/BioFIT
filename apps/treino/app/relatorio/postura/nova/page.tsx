@@ -10,9 +10,10 @@ import { carregarDetector } from "@/lib/detectorPose";
 import { ICON } from "@/lib/icones";
 import { INFO_MEDIDA, MEDIDAS_POR_VISTA, type Medida } from "@/lib/postura";
 import { LINHAS, MARCADORES, REFERENCIAS, medidasDe, pontosIniciais } from "@/lib/posturaMarcacao";
-import { toISODate } from "@/lib/program";
+import { toISODate } from "@/lib/datas";
 import { getTodasPosturas, salvarPostura } from "@/lib/storage";
 import type { Ponto2D, RegistroPostura, VistaPostura } from "@/lib/tipos";
+import { Card } from "@/components/ui/Card";
 
 // Nova avaliação postural: protocolo → foto → marcação → salvar. A foto vive só em memória
 // (object URL revogado ao sair); o que persiste são os pontos e os ângulos.
@@ -122,7 +123,7 @@ export default function NovaPosturaPage() {
 
       {etapa === "protocolo" && (
         <>
-          <section className="space-y-3 rounded-xl border vidro p-4 shadow-sm">
+          <Card as="section" className="space-y-3">
             <div className="flex gap-1.5 rounded-full border border-line bg-base-700 p-1 text-sm font-medium">
               {(["perfil", "frontal"] as VistaPostura[]).map((v) => (
                 <button
@@ -148,7 +149,7 @@ export default function NovaPosturaPage() {
             <p className="text-xs text-ink-faint">
               Medida de foto, não diagnóstico. O que vale é a comparação entre sessões feitas do mesmo jeito.
             </p>
-          </section>
+          </Card>
           <button
             type="button"
             onClick={() => setEtapa("camera")}
@@ -191,7 +192,7 @@ export default function NovaPosturaPage() {
               </button>
             ))}
           </div>
-          <section className="space-y-2 rounded-xl border vidro p-4 shadow-sm">
+          <Card as="section" className="space-y-2">
             {deteccao === "carregando" && <p className="text-sm text-ink-muted">Detectando a pose… (na primeira vez baixa o modelo, ~20 MB)</p>}
             {deteccao === "sem_pessoa" && <p className="text-sm text-danger">Não achei ninguém na foto. Os pontos estão num gabarito: arraste cada um para o lugar, ou refaça a foto.</p>}
             {deteccao === "falhou" && <p className="text-sm text-danger">Detector indisponível (sem rede na primeira vez?). Marque todos os pontos à mão arrastando.</p>}
@@ -213,16 +214,16 @@ export default function NovaPosturaPage() {
             <p className="text-xs text-ink-faint">
               Arraste a partir de qualquer lugar do ponto: o deslocamento do dedo move o ponto e uma lupa mostra o trecho ampliado, com a mira no centro.
             </p>
-          </section>
+          </Card>
           <section className="grid grid-cols-2 gap-2">
             {MEDIDAS_POR_VISTA[vista].map((m: Medida) => (
-              <div key={m} className="rounded-xl border vidro p-3 shadow-sm">
+              <Card compacto key={m}>
                 <p className="text-xs uppercase tracking-wide text-ink-faint">{INFO_MEDIDA[m].curto}</p>
                 <p className="font-display text-2xl font-bold tabular-nums text-ink">
                   {fmt(medidas[m])}
                   <span className="text-sm font-medium text-ink-muted">{INFO_MEDIDA[m].unidade}</span>
                 </p>
-              </div>
+              </Card>
             ))}
           </section>
           <div className="flex gap-2">
@@ -247,7 +248,7 @@ export default function NovaPosturaPage() {
 
       {etapa === "salvo" && (
         <>
-          <section className="space-y-2 rounded-xl border vidro p-4 shadow-sm">
+          <Card as="section" className="space-y-2">
             <h2 className="flex items-center gap-2 text-base font-semibold text-accent">
               <Check size={ICON.md} aria-hidden="true" /> Captura salva ({salvasHoje}/{CAPTURAS_POR_SESSAO} hoje)
             </h2>
@@ -263,7 +264,7 @@ export default function NovaPosturaPage() {
               ))}
             </ul>
             <p className="text-xs text-ink-faint">A foto foi descartada; só os pontos e os ângulos ficam guardados.</p>
-          </section>
+          </Card>
           <div className="flex gap-2">
             <button
               type="button"

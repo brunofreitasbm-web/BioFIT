@@ -1,5 +1,3 @@
-import type { SessaoLegada } from "./arquivo/pplV4";
-
 export type GrupoMuscular =
   | "Peito"
   | "Costas"
@@ -15,7 +13,10 @@ export type GrupoMuscular =
 
 // Sequência fixa A → B → C → D → E → A. Não existe "treino de quarta": faltou um dia, faz o
 // próximo da fila.
-export type SessaoTreino = "A" | "B" | "C" | "D" | "E";
+export const SESSOES_TREINO = ["A", "B", "C", "D", "E"] as const;
+export type SessaoTreino = (typeof SESSOES_TREINO)[number];
+// Tipos de sessão do PPL arquivado (lib/arquivo/pplV4.ts); só aparecem em registros antigos.
+type SessaoLegada = "PUSH" | "PULL" | "LEGS";
 export type EscolhaDoDia = SessaoTreino | "DESCANSO";
 
 // Uma variação de exercício para uma posição da sessão. Cada posição tem uma variação para o
@@ -51,28 +52,30 @@ export interface SlotPrograma {
   meso2: VariacaoExercicio;
 }
 
-// Slot já resolvido para o mesociclo corrente — é o formato que a UI consome.
 export interface ExercicioEfetivo extends Omit<SlotPrograma, "meso1" | "meso2">, VariacaoExercicio {}
 
-export interface SerieRegistrada {
+// `S` é o conjunto de sessões do programa: o app principal usa A–E, o /isabela usa A–D.
+export interface SerieRegistradaDe<S extends string = SessaoTreino> {
   exercicioId: string;
   data: string; // YYYY-MM-DD
   serieNumero: number;
   cargaKg: number | null;
   reps: number | null;
   rir?: number | null; // só na última série
-  sessao?: SessaoTreino; // a partir do meso 1; registros do PPL não têm
+  sessao?: S; // a partir do meso 1; registros do PPL não têm
   observacoes?: string;
   registradoEm: string; // ISO timestamp
 }
+export type SerieRegistrada = SerieRegistradaDe;
 
-export interface RegistroSessao {
+export interface RegistroSessaoDe<T extends string = SessaoTreino | SessaoLegada> {
   data: string; // YYYY-MM-DD
-  sessaoTipo: SessaoTreino | SessaoLegada;
+  sessaoTipo: T;
   inicioISO: string;
   fimISO: string | null;
   atualizadoEm?: string; // ISO — última mudança (iniciar/terminar/reabrir), desempata o sync
 }
+export type RegistroSessao = RegistroSessaoDe;
 
 export interface RegistroBikeIndoor {
   data: string; // YYYY-MM-DD
@@ -81,7 +84,6 @@ export interface RegistroBikeIndoor {
   registradoEm: string; // ISO timestamp
 }
 
-// Massa magra e gorda de um segmento do corpo (bioimpedância segmentada).
 export interface SegmentoCorpo {
   massaMagraKg: number | null;
   massaGordaKg: number | null;
@@ -114,7 +116,6 @@ export interface RegistroCorpo {
   registradoEm: string; // ISO — quando foi importada; desempata o sync
 }
 
-// ===== Postura (avaliação por foto) =====
 
 export interface Ponto2D {
   x: number; // 0–1, fração da largura da foto

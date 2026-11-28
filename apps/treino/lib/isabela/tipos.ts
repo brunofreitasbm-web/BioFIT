@@ -1,15 +1,6 @@
-export type GrupoMuscular =
-  | "Peito"
-  | "Costas"
-  | "Deltoides"
-  | "Bíceps"
-  | "Tríceps"
-  | "Quadríceps"
-  | "Posterior"
-  | "Glúteo"
-  | "Panturrilha"
-  | "Postura"
-  | "Core";
+import type { GrupoMuscular, RegistroSessaoDe, SerieRegistradaDe } from "@/lib/tipos";
+
+export type { GrupoMuscular };
 
 // Sequência fixa A → B → C → D → A. Não existe "treino de quarta": faltou um dia, faz o
 // próximo da fila.
@@ -44,7 +35,6 @@ export interface SlotPrograma {
   opcoes: VariacaoExercicio[];
 }
 
-// Slot já resolvido (com a escolha de troca aplicada) — é o formato que a UI consome.
 export interface ExercicioEfetivo extends Omit<SlotPrograma, "opcoes" | "reps">, Omit<VariacaoExercicio, "reps"> {
   reps: string;
   slotKey: string; // "A1"
@@ -52,22 +42,5 @@ export interface ExercicioEfetivo extends Omit<SlotPrograma, "opcoes" | "reps">,
   trocado: boolean; // true quando não é o exercício padrão
 }
 
-export interface SerieRegistrada {
-  exercicioId: string;
-  data: string; // YYYY-MM-DD
-  serieNumero: number;
-  cargaKg: number | null;
-  reps: number | null;
-  rir?: number | null;
-  sessao?: SessaoTreino;
-  observacoes?: string;
-  registradoEm: string; // ISO timestamp
-}
-
-export interface RegistroSessao {
-  data: string; // YYYY-MM-DD
-  sessaoTipo: SessaoTreino;
-  inicioISO: string;
-  fimISO: string | null;
-  atualizadoEm?: string; // ISO — última mudança (iniciar/terminar/reabrir)
-}
+export type SerieRegistrada = SerieRegistradaDe<SessaoTreino>;
+export type RegistroSessao = RegistroSessaoDe<SessaoTreino>;

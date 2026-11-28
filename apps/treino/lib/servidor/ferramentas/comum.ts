@@ -3,8 +3,10 @@ import type { Removido } from "@/lib/merge";
 import { EXERCICIOS_PPL_V4 } from "@/lib/arquivo/pplV4";
 import { getExercicio, SESSOES, todasAsVariacoes } from "@/lib/exercicios";
 import { getStatusPrograma, sessaoSugerida } from "@/lib/program";
+import { hojeBelem } from "@/lib/datas";
 import type { RegistroSessao, SerieRegistrada, SessaoTreino } from "@/lib/tipos";
 import type { BackupGuardado, DadosBackup } from "../backup";
+import { ISO } from "../util";
 
 export interface Contexto {
   backup: BackupGuardado;
@@ -25,7 +27,7 @@ export interface FerramentaLeitura extends Base {
 
 // Escritas não gravam direto: devolvem só as chaves alteradas, que a rota mescla no backup
 // (lib/merge.ts) com controle de concorrência. `data` é o dia cujo estado volta na resposta.
-export interface ResultadoEscrita {
+interface ResultadoEscrita {
   entrada: DadosBackup;
   data?: string; // se informado, a resposta traz o estado desse dia
   mensagem: string;
@@ -45,25 +47,11 @@ export function contextoDe(backup: BackupGuardado, hoje = hojeBelem()): Contexto
   return { backup, dados: dadosDoBackup(backup.dados), hoje };
 }
 
-export const ISO = /^\d{4}-\d{2}-\d{2}$/;
-
-export function hojeBelem(): string {
-  return new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Belem" }).format(new Date());
-}
-
-export function somaDias(iso: string, dias: number): string {
-  const d = new Date(`${iso}T12:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + dias);
-  return d.toISOString().slice(0, 10);
-}
-
 // As funções do app recebem `hoje` como Date e o convertem em data local; meio-dia evita
 // que o fuso do servidor mude o dia.
 export function dataLocal(iso: string): Date {
   return new Date(`${iso}T12:00:00`);
 }
-
-export const r1 = (n: number) => Math.round(n * 10) / 10;
 
 export function dataArg(args: Record<string, unknown>, nome: string): string | null {
   const v = args[nome];
@@ -81,11 +69,11 @@ export function numArg(args: Record<string, unknown>, nome: string, padrao: numb
   return v;
 }
 
-export function sessaoArg(args: Record<string, unknown>, nome = "sessao"): SessaoTreino | null {
-  const v = args[nome];
+export function sessaoArg(args: Record<string, unknown>): SessaoTreino | null {
+  const v = args.sessao;
   if (v === undefined || v === null || v === "") return null;
   if (typeof v !== "string" || !(SESSOES as string[]).includes(v.toUpperCase())) {
-    throw new Error(`"${nome}" deve ser uma de ${SESSOES.join(", ")}.`);
+    throw new Error(`"sessao" deve ser uma de ${SESSOES.join(", ")}.`);
   }
   return v.toUpperCase() as SessaoTreino;
 }
@@ -116,7 +104,6 @@ export function mesoAtual(ctx: Contexto, data: string, sessao: SessaoTreino | nu
   return getStatusPrograma(exigirDataInicio(ctx), data, sessao, ctx.dados).meso;
 }
 
-// ===== Exercícios =====
 
 interface Candidato {
   id: string;
@@ -161,13 +148,12 @@ export function nomeExercicio(id: string): string {
   return getExercicio(id)?.nome ?? id;
 }
 
-// ===== Formatação =====
 
 export function resumirSerie(s: SerieRegistrada) {
   return { n: s.serieNumero, cargaKg: s.cargaKg, reps: s.reps, rir: s.rir ?? null, obs: s.observacoes || undefined };
 }
 
-export function agruparPorExercicio(series: SerieRegistrada[]) {
+function agruparPorExercicio(series: SerieRegistrada[]) {
   const mapa = new Map<string, SerieRegistrada[]>();
   for (const s of series) mapa.set(s.exercicioId, [...(mapa.get(s.exercicioId) ?? []), s]);
   return Array.from(mapa.entries()).map(([id, lista]) => {
@@ -184,7 +170,7 @@ export function agruparPorExercicio(series: SerieRegistrada[]) {
   });
 }
 
-export function duracaoMin(r: RegistroSessao): number | null {
+function duracaoMin(r: RegistroSessao): number | null {
   if (!r.fimISO) return null;
   return Math.round((new Date(r.fimISO).getTime() - new Date(r.inicioISO).getTime()) / 60000);
 }

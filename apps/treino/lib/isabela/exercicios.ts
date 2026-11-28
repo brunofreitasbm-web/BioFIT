@@ -50,7 +50,6 @@ const SECUNDARIOS: Record<string, Partial<Record<GrupoMuscular, number>>> = {
 };
 
 export const SLOTS: SlotPrograma[] = [
-  // ===== A — INFERIOR (quadríceps) =====
   { sessao: "A", ordem: 1, grupoMuscular: "Quadríceps", series: 3, reps: "10-12", descanso: "2 min", composto: true, pesoCorporal: false,
     opcoes: [
       v("leg-press-45", "Leg press 45°", "Pés na largura dos ombros, desça só até a lombar não descolar do encosto", "Leg_Press"),
@@ -87,7 +86,6 @@ export const SLOTS: SlotPrograma[] = [
       v("prancha-frontal", "Prancha frontal", "Corpo alinhado, sem afundar a lombar", "Plank", { reps: "30-45 s" }),
     ] },
 
-  // ===== B — SUPERIOR =====
   { sessao: "B", ordem: 1, grupoMuscular: "Peito", series: 3, reps: "8-12", descanso: "2 min", composto: true, pesoCorporal: false,
     opcoes: [
       v("supino-maquina-convergente", "Supino na máquina (convergente)", "Costas no encosto, escápulas para trás", "Leverage_Chest_Press"),
@@ -127,7 +125,6 @@ export const SLOTS: SlotPrograma[] = [
       v("rosca-scott", "Rosca Scott", "Braços totalmente apoiados", "Preacher_Curl"),
     ] },
 
-  // ===== C — INFERIOR (glúteo e posterior) =====
   { sessao: "C", ordem: 1, grupoMuscular: "Glúteo", series: 3, reps: "8-12", descanso: "2 min", composto: true, pesoCorporal: false,
     opcoes: [
       v("elevacao-pelvica-maquina", "Elevação pélvica na máquina", "Queixo no peito, costelas para baixo; suba sem arquear a lombar", "Barbell_Hip_Thrust"),
@@ -167,7 +164,6 @@ export const SLOTS: SlotPrograma[] = [
       v("prancha-lateral", "Prancha lateral", "Quadril alto, corpo em linha", "Side_Bridge", { reps: "20-30 s por lado" }),
     ] },
 
-  // ===== D — SUPERIOR =====
   { sessao: "D", ordem: 1, grupoMuscular: "Peito", series: 3, reps: "8-12", descanso: "2 min", composto: true, pesoCorporal: false,
     opcoes: [
       v("supino-inclinado-maquina", "Supino inclinado na máquina", "Costas no encosto, escápulas para trás", "Leverage_Incline_Chest_Press"),
@@ -208,9 +204,6 @@ export const SLOTS: SlotPrograma[] = [
     ] },
 ];
 
-// Grupos de membro inferior: na progressão a carga sobe +5% (superior: menor incremento).
-export const GRUPOS_INFERIORES = new Set<GrupoMuscular>(["Quadríceps", "Posterior", "Glúteo", "Panturrilha"]);
-
 export const SESSOES: SessaoTreino[] = ["A", "B", "C", "D"];
 
 export const SESSAO_NOME: Record<SessaoTreino, string> = {
@@ -227,7 +220,7 @@ export const SESSAO_LABEL: Record<SessaoTreino, string> = {
   D: "D — Superior (peito, costas, ombro, braços)",
 };
 
-export const slotKey = (s: Pick<SlotPrograma, "sessao" | "ordem">) => `${s.sessao}${s.ordem}`;
+const slotKey = (s: Pick<SlotPrograma, "sessao" | "ordem">) => `${s.sessao}${s.ordem}`;
 
 // `trocas`: posição ("A1") → id do exercício escolhido. Id desconhecido (ou que não é opção
 // daquela posição) cai no padrão, para um backup antigo nunca quebrar a tela.
@@ -241,12 +234,8 @@ export function getSessaoCompleta(sessao: SessaoTreino, trocas: Record<string, s
     });
 }
 
-export function gruposDaSessao(sessao: SessaoTreino): GrupoMuscular[] {
-  return Array.from(new Set(SLOTS.filter((s) => s.sessao === sessao).map((s) => s.grupoMuscular)));
-}
-
 // Resolve nome/grupo de qualquer id que possa estar no histórico (padrão ou troca).
-export interface ExercicioCatalogo {
+interface ExercicioCatalogo {
   nome: string;
   grupoMuscular: GrupoMuscular;
   secundarios?: Partial<Record<GrupoMuscular, number>>;
