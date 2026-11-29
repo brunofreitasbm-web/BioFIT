@@ -18,7 +18,7 @@ import { BikeIndoorCard } from "@/components/BikeIndoorCard";
 import { ResumoPrograma } from "@/components/ResumoPrograma";
 import { ReguaMeso } from "@/components/ReguaMeso";
 import type { EscolhaDoDia, ExercicioEfetivo, SessaoTreino } from "@/lib/tipos";
-import { AlertTriangle, CalendarClock, Coffee, CheckCircle2 } from "lucide-react";
+import { AlertTriangle, CalendarClock, Coffee, CheckCircle2, LayoutGrid } from "lucide-react";
 import { ICON } from "@/lib/icones";
 import { cn } from "@/lib/cn";
 import { useDadosAtualizados } from "@/hooks/useDadosAtualizados";
@@ -28,6 +28,7 @@ import { DetalhesDoDia } from "@/components/DetalhesDoDia";
 import { GarminCard } from "@/components/GarminCard";
 import { buscarGarminHoje, type GarminBiometria } from "@/lib/garminHoje";
 import { ProntidaoBanner } from "@/components/ProntidaoBanner";
+import { ResumoHoje } from "@/components/hoje/ResumoHoje";
 import { avaliarProntidao, diasDaJanela, type AvaliacaoVfc } from "@/lib/prontidao";
 import { contextoIntegradoLocal } from "@/lib/ai/contextoLocal";
 import { biometriaParaContexto, contextoBaseDe } from "@/lib/ai/contextoBase";
@@ -52,6 +53,8 @@ export default function HojePage() {
   const [garminCarregando, setGarminCarregando] = useState(false);
   const [garminJanela, setGarminJanela] = useState<GarminJanela | null>(null);
   const [garminVfc, setGarminVfc] = useState<AvaliacaoVfc | null>(null);
+  // null = ainda não escolhido: abre no resumo, ou direto no treino se ele já começou hoje.
+  const [modo, setModo] = useState<"resumo" | "treino" | null>(null);
 
   const hojeISO = toISODate(hoje);
   // Preferência só deste aparelho (não entra no backup): "ignorar o ajuste de recuperação hoje".
@@ -194,12 +197,22 @@ export default function HojePage() {
   );
   const progressoSessaoPct = progressoSessao.total > 0 ? Math.min(100, (progressoSessao.feitas / progressoSessao.total) * 100) : 0;
   const treinoConcluido = progressoSessao.total > 0 && progressoSessao.feitas >= progressoSessao.total;
+  const numSeries = exercicios.reduce((acc, ex) => acc + ex.series, 0);
+  const jaTreinouHoje = diasTreinadosUnicos().includes(hojeISO) || Boolean(sessaoEfetiva && getSessaoAtiva(hojeISO, sessaoEfetiva));
+  // Dia de descanso não tem lista de exercícios: só o resumo.
+  const modoEfetivo = !sessaoEfetiva ? "resumo" : (modo ?? (jaTreinouHoje ? "treino" : "resumo"));
+  const noResumo = modoEfetivo === "resumo";
+
+  function comecarTreino() {
+    if (sessaoEfetiva && !getSessaoAtiva(hojeISO, sessaoEfetiva)) iniciarSessao(hojeISO, sessaoEfetiva);
+    setModo("treino");
+  }
 
   return (
     <div className="p-4">
       <header className="mb-4 flex items-end justify-between">
         <div className="flex items-end gap-3.5">
-          {sessaoEfetiva && (
+          {sessaoEfetiva && !noResumo && (
             <span aria-hidden="true" className="font-display text-[104px] font-bold leading-[0.8] tracking-tighter text-brand">
               {sessaoEfetiva}
             </span>
@@ -209,7 +222,9 @@ export default function HojePage() {
               {DIAS_SEMANA_LABEL[hoje.getDay()]} · {hoje.getDate()} {MESES_LABEL[hoje.getMonth()]}
             </p>
             <h1 className="text-[26px] font-semibold leading-none text-ink">
-              {sessaoEfetiva ? (
+              {noResumo ? (
+                "Hoje"
+              ) : sessaoEfetiva ? (
                 <>
                   <span className="sr-only">Treino {sessaoEfetiva} · </span>
                   {SESSAO_NOME[sessaoEfetiva]}
@@ -220,123 +235,172 @@ export default function HojePage() {
             </h1>
           </div>
         </div>
-        <GuiaModal dataInicio={dataInicio} onDataInicioChange={setDataInicioState} />
+        <div className="flex items-center gap-1">
+          {!noResumo && (
+            <button
+              type="button"
+              onClick={() => setModo("resumo")}
+              className="toque flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-xs font-semibold text-ink-muted"
+            >
+              <LayoutGrid aria-hidden="true" size={ICON.sm} />
+              Resumo
+            </button>
+          )}
+          <GuiaModal dataInicio={dataInicio} onDataInicioChange={setDataInicioState} />
+        </div>
       </header>
 
-      {sessaoEfetiva && status && <ReguaMeso status={status} />}
-
-      {sessaoEfetiva && exercicios.length > 0 && (
-        <div className="sticky top-0 z-sticky -mx-4 mb-3 vidro-barra border-b px-4 py-2">
-          <div className="mb-1.5 flex items-center justify-between text-xs">
-            <span className="flex items-center gap-1.5 font-semibold text-ink">
-              {treinoConcluido ? (
-                <>
-                  <CheckCircle2 size={ICON.md} className="anim-confirmar text-accent" />
-                  <span>Treino Concluído!</span>
-                </>
-              ) : (
-                <span>Progresso da Sessão</span>
-              )}
-            </span>
-            <span className="font-medium text-ink-muted">
-              {progressoSessao.feitas} de {progressoSessao.total} séries ({Math.round(progressoSessaoPct)}%)
-            </span>
-          </div>
-          <div className="h-1.5 w-full overflow-hidden rounded-full bg-base-600">
-            <div
-              className={cn(
-                "h-full rounded-full transition-[width,background-color] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]",
-                treinoConcluido ? "bg-accent" : "bg-gradient-to-r from-brand to-brand-hover shadow-[0_0_10px_rgb(var(--c-brand)/0.5)]",
-              )}
-              style={{ width: `${progressoSessaoPct}%` }}
-            />
-          </div>
-        </div>
+      {noResumo && (
+        <ResumoHoje
+          sessao={sessaoEfetiva}
+          nomeSessao={sessaoEfetiva ? SESSAO_NOME[sessaoEfetiva] : ""}
+          status={status}
+          numExercicios={exercicios.length}
+          numSeries={numSeries}
+          retomar={jaTreinouHoje}
+          onComecar={comecarTreino}
+          prontidao={prontidao}
+          ignorarProntidao={ignorarProntidao}
+          onAlternarProntidao={alternarProntidao}
+          biometria={garminBiometria}
+          carregando={garminCarregando}
+          dias={diasGarmin}
+          vfc={garminVfc}
+          hojeISO={hojeISO}
+        >
+          {status && <ResumoPrograma status={status} aderencia={aderenciaVisivel} insight={insightHoje} />}
+          <BikeIndoorCard key={`bike:${versaoDados}`} hojeISO={hojeISO} />
+          <SeletorSessao hojeISO={hojeISO} sessaoSugerida={sessaoSugerida} valorAtual={escolha} onEscolher={escolher} />
+          {insightProximo && (
+            <div className="flex gap-3 rounded-xl border vidro p-3 shadow-panel">
+              <CalendarClock aria-hidden="true" size={ICON.md} className="mt-0.5 shrink-0 text-ink-muted" />
+              <div>
+                <p className="text-sm font-semibold text-ink">{insightProximo.titulo}</p>
+                <p className="mt-1 text-sm text-ink-muted">{insightProximo.mensagem}</p>
+              </div>
+            </div>
+          )}
+        </ResumoHoje>
       )}
 
-      {sessaoEfetiva && status && <TreinoTimer key={`timer:${versaoDados}`} hojeISO={hojeISO} sessaoTipo={sessaoEfetiva} operacoes={OPERACOES_TREINO} />}
+      {!noResumo && (
+        <>
+        {sessaoEfetiva && status && <ReguaMeso status={status} />}
 
-      {status?.isDeload && sessaoEfetiva && (
-        <p className="mb-3 flex items-center gap-2 rounded-xl border border-danger/30 bg-danger-soft px-3 py-2.5 text-xs font-semibold text-danger">
-          <AlertTriangle aria-hidden="true" size={ICON.sm} className="shrink-0" />
-          Deload: metade das séries, carga −{REDUCAO_DELOAD_PCT}%, longe da falha
-        </p>
-      )}
-
-      {sessaoEfetiva && status && <ProntidaoBanner prontidao={prontidao} ignorado={ignorarProntidao} onAlternar={alternarProntidao} />}
-
-      {!sessaoEfetiva && (
-        <div className="mb-4 flex items-center gap-3 rounded-xl border vidro p-4 shadow-panel">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-soft text-brand">
-            <Coffee aria-hidden="true" size={ICON.md} />
-          </div>
-          <div>
-            <h2 className="text-base font-semibold text-ink">Dia de recuperação</h2>
-            <p className="text-xs text-ink-muted">Hidratação e sono contam como treino hoje.</p>
-          </div>
-        </div>
-      )}
-
-      {sessaoEfetiva && status && (
-        <section className="mb-4">
-          <h2 className="mb-2.5 text-base font-bold tracking-tight text-ink">{SESSAO_LABEL[sessaoEfetiva]}</h2>
-          <ol className="relative">
-            <span aria-hidden="true" className="absolute bottom-4 left-4 top-4 w-0.5 -translate-x-1/2 bg-line/60" />
-            {exercicios.map((ex, i) => {
-              const p = progressoPorExercicio[ex.id];
-              const feito = Boolean(p && p.total > 0 && p.feitas >= p.total);
-              const aberto = exercicioAbertoId === ex.id;
-              return (
-                <li key={ex.id} className="relative flex gap-3 pb-2.5">
-                  <span
-                    aria-hidden="true"
-                    className={cn(
-                      "relative z-[1] flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 font-mono text-sm font-semibold",
-                      feito && "border-accent bg-accent text-on-solid",
-                      !feito && aberto && "border-brand bg-brand text-on-solid",
-                      !feito && !aberto && "border-line bg-base-900 text-ink",
-                    )}
-                  >
-                    {i + 1}
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <ExercicioCard
-                      exercicio={ex}
-                      status={status}
-                      data={hojeISO}
-                      expandido={aberto}
-                      onToggleExpandido={() => handleToggleExercicio(ex.id)}
-                      onProgresso={handleProgresso}
-                      onConsultarCoach={handleAbrirCoach}
-                      ajusteRecuperacao={ajusteRecuperacao}
-                    />
-                  </div>
-                </li>
-              );
-            })}
-          </ol>
-        </section>
-      )}
-
-      <DetalhesDoDia forcarAberto={!sessaoEfetiva || alertaAderencia}>
-        <SeletorSessao hojeISO={hojeISO} sessaoSugerida={sessaoSugerida} valorAtual={escolha} onEscolher={escolher} />
-
-        <GarminCard biometria={garminBiometria} carregando={garminCarregando} prontidao={prontidao} dias={diasGarmin} hojeISO={hojeISO} vfc={garminVfc} />
-
-        {status && <ResumoPrograma status={status} aderencia={aderenciaVisivel} insight={insightHoje} />}
-
-        <BikeIndoorCard key={`bike:${versaoDados}`} hojeISO={hojeISO} />
-
-        {insightProximo && (
-          <div className="mt-2 flex gap-3 rounded-xl border vidro p-3 shadow-panel">
-            <CalendarClock aria-hidden="true" size={ICON.md} className="mt-0.5 shrink-0 text-ink-muted" />
-            <div>
-              <p className="text-sm font-semibold text-ink">{insightProximo.titulo}</p>
-              <p className="mt-1 text-sm text-ink-muted">{insightProximo.mensagem}</p>
+        {sessaoEfetiva && exercicios.length > 0 && (
+          <div className="sticky top-0 z-sticky -mx-4 mb-3 vidro-barra border-b px-4 py-2">
+            <div className="mb-1.5 flex items-center justify-between text-xs">
+              <span className="flex items-center gap-1.5 font-semibold text-ink">
+                {treinoConcluido ? (
+                  <>
+                    <CheckCircle2 size={ICON.md} className="anim-confirmar text-accent" />
+                    <span>Treino Concluído!</span>
+                  </>
+                ) : (
+                  <span>Progresso da Sessão</span>
+                )}
+              </span>
+              <span className="font-medium text-ink-muted">
+                {progressoSessao.feitas} de {progressoSessao.total} séries ({Math.round(progressoSessaoPct)}%)
+              </span>
+            </div>
+            <div className="h-1.5 w-full overflow-hidden rounded-full bg-base-600">
+              <div
+                className={cn(
+                  "h-full rounded-full transition-[width,background-color] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]",
+                  treinoConcluido ? "bg-accent" : "bg-gradient-to-r from-brand to-brand-hover shadow-[0_0_10px_rgb(var(--c-brand)/0.5)]",
+                )}
+                style={{ width: `${progressoSessaoPct}%` }}
+              />
             </div>
           </div>
         )}
-      </DetalhesDoDia>
+
+        {sessaoEfetiva && status && <TreinoTimer key={`timer:${versaoDados}`} hojeISO={hojeISO} sessaoTipo={sessaoEfetiva} operacoes={OPERACOES_TREINO} />}
+
+        {status?.isDeload && sessaoEfetiva && (
+          <p className="mb-3 flex items-center gap-2 rounded-xl border border-danger/30 bg-danger-soft px-3 py-2.5 text-xs font-semibold text-danger">
+            <AlertTriangle aria-hidden="true" size={ICON.sm} className="shrink-0" />
+            Deload: metade das séries, carga −{REDUCAO_DELOAD_PCT}%, longe da falha
+          </p>
+        )}
+
+        {sessaoEfetiva && status && <ProntidaoBanner prontidao={prontidao} ignorado={ignorarProntidao} onAlternar={alternarProntidao} />}
+
+        {!sessaoEfetiva && (
+          <div className="mb-4 flex items-center gap-3 rounded-xl border vidro p-4 shadow-panel">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-soft text-brand">
+              <Coffee aria-hidden="true" size={ICON.md} />
+            </div>
+            <div>
+              <h2 className="text-base font-semibold text-ink">Dia de recuperação</h2>
+              <p className="text-xs text-ink-muted">Hidratação e sono contam como treino hoje.</p>
+            </div>
+          </div>
+        )}
+
+        {sessaoEfetiva && status && (
+          <section className="mb-4">
+            <h2 className="mb-2.5 text-base font-bold tracking-tight text-ink">{SESSAO_LABEL[sessaoEfetiva]}</h2>
+            <ol className="relative">
+              <span aria-hidden="true" className="absolute bottom-4 left-4 top-4 w-0.5 -translate-x-1/2 bg-line/60" />
+              {exercicios.map((ex, i) => {
+                const p = progressoPorExercicio[ex.id];
+                const feito = Boolean(p && p.total > 0 && p.feitas >= p.total);
+                const aberto = exercicioAbertoId === ex.id;
+                return (
+                  <li key={ex.id} className="relative flex gap-3 pb-2.5">
+                    <span
+                      aria-hidden="true"
+                      className={cn(
+                        "relative z-[1] flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 font-mono text-sm font-semibold",
+                        feito && "border-accent bg-accent text-on-solid",
+                        !feito && aberto && "border-brand bg-brand text-on-solid",
+                        !feito && !aberto && "border-line bg-base-900 text-ink",
+                      )}
+                    >
+                      {i + 1}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <ExercicioCard
+                        exercicio={ex}
+                        status={status}
+                        data={hojeISO}
+                        expandido={aberto}
+                        onToggleExpandido={() => handleToggleExercicio(ex.id)}
+                        onProgresso={handleProgresso}
+                        onConsultarCoach={handleAbrirCoach}
+                        ajusteRecuperacao={ajusteRecuperacao}
+                      />
+                    </div>
+                  </li>
+                );
+              })}
+            </ol>
+          </section>
+        )}
+
+        <DetalhesDoDia forcarAberto={!sessaoEfetiva || alertaAderencia}>
+          <SeletorSessao hojeISO={hojeISO} sessaoSugerida={sessaoSugerida} valorAtual={escolha} onEscolher={escolher} />
+
+          <GarminCard biometria={garminBiometria} carregando={garminCarregando} prontidao={prontidao} dias={diasGarmin} hojeISO={hojeISO} vfc={garminVfc} />
+
+          {status && <ResumoPrograma status={status} aderencia={aderenciaVisivel} insight={insightHoje} />}
+
+          <BikeIndoorCard key={`bike:${versaoDados}`} hojeISO={hojeISO} />
+
+          {insightProximo && (
+            <div className="mt-2 flex gap-3 rounded-xl border vidro p-3 shadow-panel">
+              <CalendarClock aria-hidden="true" size={ICON.md} className="mt-0.5 shrink-0 text-ink-muted" />
+              <div>
+                <p className="text-sm font-semibold text-ink">{insightProximo.titulo}</p>
+                <p className="mt-1 text-sm text-ink-muted">{insightProximo.mensagem}</p>
+              </div>
+            </div>
+          )}
+        </DetalhesDoDia>
+        </>
+      )}
 
       <AiCoachModal
         aberto={coachAberto}
