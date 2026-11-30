@@ -17,7 +17,7 @@ export async function GET() {
     const brutos = await lerGarminPainel(DIAS_PAINEL);
     if (!brutos || brutos.diario.length === 0) return NextResponse.json({ disponivel: false, motivo: "Nenhum dado Garmin sincronizado ainda." });
 
-    let treino: DadosPainelTreino = { forca: [], corpo: [] };
+    let treino: DadosPainelTreino = { forca: [], corpo: [], mesos: null };
     const avisos: string[] = [];
     try {
       treino = await lerTreino();
@@ -25,7 +25,7 @@ export async function GET() {
       console.warn("[painel] backup do treino indisponível:", (e as Error).message);
       avisos.push("Séries de força e bioimpedância indisponíveis agora; mostrando só o Garmin.");
     }
-    return NextResponse.json({ disponivel: true, garmin: montarPainelGarmin(brutos), forca: treino.forca, corpo: treino.corpo, avisos });
+    return NextResponse.json({ disponivel: true, garmin: montarPainelGarmin(brutos), forca: treino.forca, corpo: treino.corpo, mesos: treino.mesos, avisos });
   } catch (error) {
     console.error("[painel] erro:", error);
     return NextResponse.json({ disponivel: false, motivo: "Falha ao carregar os dados." }, { status: 500 });

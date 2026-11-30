@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { AbaCarga } from "@/components/painel/AbaCarga";
 import { AbaCorpo } from "@/components/painel/AbaCorpo";
 import { AbaCruzamentos } from "@/components/painel/AbaCruzamentos";
+import { AbaMesos } from "@/components/painel/AbaMesos";
 import { AbaHoje } from "@/components/painel/AbaHoje";
 import { AbaRecuperacao } from "@/components/painel/AbaRecuperacao";
 import { AbaRoadmap } from "@/components/painel/AbaRoadmap";
@@ -11,9 +12,10 @@ import { cn } from "@/lib/cn";
 import { somaDias } from "@/lib/datas";
 import { cruzarIntervalos, type MedicaoCorpo } from "@/lib/painel/intervalos";
 import { montarDadosPainel } from "@/lib/painel/dados";
+import type { DadosMesos } from "@/lib/painel/mesos";
 import type { DiaForca, PainelGarmin } from "@/lib/painel/tipos";
 
-const ABAS = ["Hoje", "Recuperação", "Carga", "Cruzamentos", "Corpo", "Roadmap"] as const;
+const ABAS = ["Hoje", "Recuperação", "Carga", "Mesos", "Cruzamentos", "Corpo", "Roadmap"] as const;
 type Aba = (typeof ABAS)[number];
 const PERIODOS = [
   { rotulo: "30 dias", dias: 30 },
@@ -26,6 +28,7 @@ interface Carregado {
   garmin: PainelGarmin;
   forca: DiaForca[];
   corpo: MedicaoCorpo[];
+  mesos: DadosMesos | null;
   avisos: string[];
 }
 type Estado = { tipo: "carregando" } | { tipo: "vazio"; msg: string } | { tipo: "erro" } | { tipo: "ok"; dados: Carregado };
@@ -43,7 +46,7 @@ export default function Painel() {
         return r.json();
       })
       .then((j) => {
-        if (j?.disponivel) setEstado({ tipo: "ok", dados: { garmin: j.garmin, forca: j.forca ?? [], corpo: j.corpo ?? [], avisos: j.avisos ?? [] } });
+        if (j?.disponivel) setEstado({ tipo: "ok", dados: { garmin: j.garmin, forca: j.forca ?? [], corpo: j.corpo ?? [], mesos: j.mesos ?? null, avisos: j.avisos ?? [] } });
         else setEstado({ tipo: "vazio", msg: j?.motivo ?? "Sem dados." });
       })
       .catch((e) => {
@@ -127,6 +130,7 @@ export default function Painel() {
             {aba === "Hoje" && <AbaHoje d={dados} />}
             {aba === "Recuperação" && <AbaRecuperacao dias={diasVisiveis} />}
             {aba === "Carga" && <AbaCarga d={dados} />}
+            {aba === "Mesos" && <AbaMesos d={carregado.mesos} />}
             {aba === "Cruzamentos" && <AbaCruzamentos d={dados} />}
             {aba === "Corpo" && <AbaCorpo corpo={carregado.corpo} intervalos={intervalos} />}
             {aba === "Roadmap" && <AbaRoadmap />}
