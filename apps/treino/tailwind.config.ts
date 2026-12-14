@@ -3,8 +3,8 @@ import type { Config } from "tailwindcss";
 const v = (nome: string) => `rgb(var(--c-${nome}) / <alpha-value>)`;
 
 const config: Config = {
-  // `dark:` vale só no tema laranja (/isabela), o único escuro.
-  darkMode: ["variant", "&:where([data-tema=laranja], [data-tema=laranja] *)"],
+  // `dark:` vale nos dois temas, ambos escuros: pista (app) e laranja (/isabela).
+  darkMode: ["variant", "&:where([data-tema=laranja], [data-tema=laranja] *, [data-tema=pista], [data-tema=pista] *)"],
   content: ["./app/**/*.{ts,tsx}", "./components/**/*.{ts,tsx}"],
   theme: {
     extend: {
@@ -46,7 +46,7 @@ const config: Config = {
       },
       fontFamily: {
         sans: ["var(--font-sans)", "system-ui", "sans-serif"],
-        display: ["var(--font-display)", "var(--font-sans)", "system-ui", "sans-serif"],
+        display: ["var(--font-sans)", "system-ui", "sans-serif"],
       },
       // Escala única de camadas; os valores seguem a ordem de empilhamento real.
       zIndex: {

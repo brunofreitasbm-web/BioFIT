@@ -42,12 +42,12 @@ interface ResumoHojeProps {
   children?: ReactNode;
 }
 
-const NIVEL_TEXTO: Record<NivelMetrica, string> = { bom: "text-accent", atencao: "text-brand", alerta: "text-danger", sem_dado: "text-ink-faint" };
+const NIVEL_TEXTO: Record<NivelMetrica, string> = { bom: "text-accent", atencao: "text-warn", alerta: "text-danger", sem_dado: "text-ink-faint" };
 const NIVEL_ROTULO: Record<NivelMetrica, string> = { bom: "ok", atencao: "atenção", alerta: "baixo", sem_dado: "sem dado" };
 
 const VEREDITO = {
   normal: { Icone: CheckCircle2, texto: "Recuperação ok", cor: "text-accent" },
-  atencao: { Icone: AlertTriangle, texto: "Recuperação: atenção", cor: "text-brand" },
+  atencao: { Icone: AlertTriangle, texto: "Recuperação: atenção", cor: "text-warn" },
   baixa: { Icone: AlertTriangle, texto: "Recuperação baixa", cor: "text-danger" },
   sem_dados: { Icone: Info, texto: "Sem dados de hoje", cor: "text-ink-faint" },
 } as const;
