@@ -23,7 +23,7 @@ import { ICON } from "@/lib/icones";
 import { cn } from "@/lib/cn";
 import { useDadosAtualizados } from "@/hooks/useDadosAtualizados";
 import { PREF_UI, usePrefLocal } from "@/hooks/usePrefLocal";
-import { AiCoachModal } from "@/components/ai/AiCoachModal";
+import dynamic from "next/dynamic";
 import { DetalhesDoDia } from "@/components/DetalhesDoDia";
 import { GarminCard } from "@/components/GarminCard";
 import { buscarGarminHoje, type GarminBiometria } from "@/lib/garminHoje";
@@ -34,6 +34,9 @@ import { contextoIntegradoLocal } from "@/lib/ai/contextoLocal";
 import { biometriaParaContexto, contextoBaseDe } from "@/lib/ai/contextoBase";
 import type { ContextoTreinoIA, GarminJanela } from "@/lib/ai/prompts";
 
+
+// O Coach só é baixado na primeira vez que abre; depois fica montado para manter a conversa.
+const AiCoachModal = dynamic(() => import("@/components/ai/AiCoachModal").then((m) => m.AiCoachModal), { ssr: false });
 
 const DIAS_SEMANA_LABEL = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
 const MESES_LABEL = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
@@ -48,6 +51,7 @@ export default function HojePage() {
   const [exercicioAbertoId, setExercicioAbertoId] = useState<string | null>(null);
   const [progressoPorExercicio, setProgressoPorExercicio] = useState<Record<string, { feitas: number; total: number }>>({});
   const [coachAberto, setCoachAberto] = useState(false);
+  const [coachJaAberto, setCoachJaAberto] = useState(false);
   const [coachExercicio, setCoachExercicio] = useState<ExercicioEfetivo | null>(null);
   const [garminBiometria, setGarminBiometria] = useState<GarminBiometria | null>(null);
   const [garminCarregando, setGarminCarregando] = useState(false);
@@ -145,6 +149,7 @@ export default function HojePage() {
 
   const handleAbrirCoach = useCallback((ex?: ExercicioEfetivo) => {
     setCoachExercicio(ex ?? (exercicioAbertoId ? exercicios.find((e) => e.id === exercicioAbertoId) ?? null : null));
+    setCoachJaAberto(true);
     setCoachAberto(true);
   }, [exercicioAbertoId, exercicios]);
 
@@ -402,11 +407,13 @@ export default function HojePage() {
         </>
       )}
 
-      <AiCoachModal
-        aberto={coachAberto}
-        onFechar={() => setCoachAberto(false)}
-        contextoInicial={contextoCoach}
-      />
+      {coachJaAberto && (
+        <AiCoachModal
+          aberto={coachAberto}
+          onFechar={() => setCoachAberto(false)}
+          contextoInicial={contextoCoach}
+        />
+      )}
     </div>
   );
 }
