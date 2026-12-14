@@ -5,7 +5,7 @@ export const NOME_PESSOA = "Fulano de Tal Teste";
 export const CODIGO = "11111111-2222-4333-8444-555555555555";
 export const LINK = `https://d196bwsv53491l.cloudfront.net/relatorios/index.html?lang=pt#${CODIGO}`;
 
-export interface OpcoesAvaliacao {
+interface OpcoesAvaliacao {
   data: string; // "2026-07-20T08:05:11.123456"
   peso?: number;
   gordura?: number; // %

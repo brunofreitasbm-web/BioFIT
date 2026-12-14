@@ -27,7 +27,7 @@ export interface RecordesDaFaixa {
   recorde: RecordeFaixa | null;
 }
 
-export const faixaDeReps = (reps: number): FaixaReps | undefined => FAIXAS_REPS.find((f) => reps >= f.min && reps <= f.max);
+const faixaDeReps = (reps: number): FaixaReps | undefined => FAIXAS_REPS.find((f) => reps >= f.min && reps <= f.max);
 
 // Maior carga já levantada em cada faixa de repetições. Na mesma carga vale quem fez mais reps;
 // em empate total fica a primeira data. `antesDe` ignora esse dia e os seguintes.

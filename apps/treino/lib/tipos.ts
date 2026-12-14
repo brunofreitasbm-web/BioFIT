@@ -117,11 +117,6 @@ export interface RegistroCorpo {
 }
 
 
-export interface Ponto2D {
-  x: number; // 0–1, fração da largura da foto
-  y: number; // 0–1, fração da altura da foto
-}
-
 // Aba "Calibração RIR": na rodada 1, antes da última série de um exercício "Teste falha",
 // anota-se o palpite de reps até a falha. O real vem da própria série registrada.
 export interface PalpiteCalibracao {

@@ -4,7 +4,7 @@ import { recuperacaoGarmin } from "./garmin";
 import { LEITURA } from "./leitura";
 import type { Ferramenta } from "./comum";
 
-export { contextoDe, estadoDoDia, type Contexto, type Ferramenta } from "./comum";
+export { contextoDe, estadoDoDia, type Ferramenta } from "./comum";
 
 export const FERRAMENTAS: Ferramenta[] = [...LEITURA, evolucaoCorpo, recuperacaoGarmin, ...ESCRITA, ...CORPO_ESCRITA];
 
