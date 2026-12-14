@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { diasTreinadosUnicos, getDataInicio, getHistorico, getLog, getSessaoAtiva, getSessaoEscolhida, iniciarSessao, migrarParaMeso1, reabrirSessao, seriesDoExercicioNaData, setSessaoEscolhida, terminarSessao, ultimaExecucao } from "@/lib/storage";
 import { pararDescanso } from "@/lib/timerDescanso";
 import { recordesPessoais } from "@/lib/relatorio";
-import { getStatusAderencia, getStatusPrograma, sessaoSugerida as calcularSessaoSugerida } from "@/lib/program";
+import { getStatusAderencia, RODADA_DELOAD, getStatusPrograma, sessaoSugerida as calcularSessaoSugerida } from "@/lib/program";
 import { somaDias, toISODate } from "@/lib/datas";
 import { REDUCAO_DELOAD_PCT } from "@/lib/progressao";
 import { sessaoEfetiva as calcularSessaoEfetiva } from "@/lib/sessaoDoDia";
@@ -16,9 +16,11 @@ import { SeletorSessao } from "@/components/SeletorSessao";
 import { TreinoTimer, type OperacoesTreino } from "@/components/TreinoTimer";
 import { BikeIndoorCard } from "@/components/BikeIndoorCard";
 import { ResumoPrograma } from "@/components/ResumoPrograma";
+import { FimDeTreino } from "@/components/hoje/FimDeTreino";
+import { resumirTreino } from "@/lib/resumoTreino";
 import { FaixaZonas } from "@/components/hoje/FaixaZonas";
 import type { EscolhaDoDia, ExercicioEfetivo, SessaoTreino } from "@/lib/tipos";
-import { AlertTriangle, CalendarClock, Coffee, CheckCircle2, LayoutGrid } from "lucide-react";
+import { AlertTriangle, CalendarClock, Coffee, LayoutGrid } from "lucide-react";
 import { ICON } from "@/lib/icones";
 import { cn } from "@/lib/cn";
 import { useDadosAtualizados } from "@/hooks/useDadosAtualizados";
@@ -67,6 +69,7 @@ export default function HojePage() {
   // Sobe quando o sync traz algo gravado fora deste aparelho (ex.: pelo MCP): remonta os
   // cards que leem o storage no mount.
   const versaoDados = useDadosAtualizados();
+  const [fimFechado, setFimFechado] = useState(false);
   const [versaoTimer, setVersaoTimer] = useState(0);
 
   useEffect(() => {
@@ -228,10 +231,11 @@ export default function HojePage() {
             </span>
           )}
           <div className="pb-1">
-            <p className="font-mono text-[13px] text-ink-muted">
+            <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-ink-muted">
               {DIAS_SEMANA_LABEL[hoje.getDay()]} · {hoje.getDate()} {MESES_LABEL[hoje.getMonth()]}
+              {status && sessaoEfetiva && ` · M${status.meso} · ${status.isDeload ? "deload" : `r${status.rodada}/${RODADA_DELOAD - 1}`}`}
             </p>
-            <h1 className="text-[26px] font-semibold leading-none text-ink">
+            <h1 className="text-[26px] font-extrabold uppercase leading-none tracking-tight text-ink">
               {noResumo ? (
                 "Hoje"
               ) : sessaoEfetiva ? (
@@ -297,14 +301,16 @@ export default function HojePage() {
         <>
         {sessaoEfetiva && exercicios.length > 0 && (
           <div className="sticky top-0 z-sticky -mx-4 mb-3 vidro-barra border-b px-4 py-2">
-            {treinoConcluido && (
-              <p className="mb-1.5 flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.08em] text-brand">
-                <CheckCircle2 size={ICON.md} className="anim-confirmar" />
-                Treino concluído
-              </p>
-            )}
             <FaixaZonas feitas={progressoSessao.feitas} total={progressoSessao.total} />
           </div>
+        )}
+
+        {treinoConcluido && !fimFechado && (
+          <FimDeTreino
+            resumo={resumirTreino(getLog(), hojeISO, exercicios.map((e) => e.id))}
+            nomes={Object.fromEntries(exercicios.map((e) => [e.id, e.nome]))}
+            onFechar={() => setFimFechado(true)}
+          />
         )}
 
         {sessaoEfetiva && status && <TreinoTimer key={`timer:${versaoDados}:${versaoTimer}`} hojeISO={hojeISO} sessaoTipo={sessaoEfetiva} operacoes={OPERACOES_TREINO} />}
