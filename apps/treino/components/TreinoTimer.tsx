@@ -83,18 +83,8 @@ export function TreinoTimer<S extends string>({
     onMudou?.(false);
   }
 
-  if (!registro) {
-    return (
-      <button
-        type="button"
-        onClick={iniciar}
-        className="toque mb-4 flex min-h-14 w-full items-center justify-center gap-2 rounded-xl bg-brand text-center text-base font-bold text-on-solid shadow-panel hover:bg-brand-hover"
-      >
-        <Play aria-hidden="true" size={ICON.md} fill="currentColor" />
-        Iniciar treino {nome}
-      </button>
-    );
-  }
+  // A sessão começa sozinha na primeira série registrada (ver app/page.tsx).
+  if (!registro) return null;
 
   if (!registro.fimISO) {
     const decorrido = agora - new Date(registro.inicioISO).getTime();

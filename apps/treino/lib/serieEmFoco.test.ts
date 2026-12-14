@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ajustar, entradaValida, proximaSerie, valoresIniciais } from "./serieEmFoco";
+import { ajustar, desfazerRegistro, entradaValida, proximaSerie, valoresIniciais } from "./serieEmFoco";
 import type { SerieRegistrada } from "./tipos";
 
 const serie = (serieNumero: number, cargaKg: number | null, reps: number | null): SerieRegistrada => ({
@@ -66,5 +66,20 @@ describe("entradaValida", () => {
     expect(entradaValida("", "10", true)).toBe(true);
     expect(entradaValida("0", "10", true)).toBe(true);
     expect(entradaValida("-5", "10", true)).toBe(false);
+  });
+});
+
+describe("desfazerRegistro", () => {
+  const nova = { exercicioId: "supino", data: "2026-10-20", serieNumero: 2, cargaKg: 50, reps: 8, rir: 1, registradoEm: "2026-10-20T10:00:00.000Z" } as SerieRegistrada;
+
+  it("sem registro anterior, a série volta a ficar vazia e deixa de contar como feita", () => {
+    const r = desfazerRegistro(nova, undefined);
+    expect(r).toMatchObject({ serieNumero: 2, cargaKg: null, reps: null, rir: null });
+    expect(proximaSerie([r], 2)).toBe(1);
+  });
+
+  it("com registro anterior (série editada), devolve o que havia antes", () => {
+    const antes = { ...nova, cargaKg: 47.5, reps: 9, rir: null, registradoEm: "2026-10-20T09:00:00.000Z" } as SerieRegistrada;
+    expect(desfazerRegistro(nova, antes)).toEqual(antes);
   });
 });

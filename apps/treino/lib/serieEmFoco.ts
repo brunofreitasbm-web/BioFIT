@@ -49,3 +49,9 @@ export function entradaValida(kg: string, reps: string, cargaOpcional: boolean):
   const kgNum = Number(kg);
   return !isNaN(kgNum) && (cargaOpcional ? kgNum >= 0 : kgNum > 0);
 }
+
+// Registro que desfaz uma série recém-gravada: o que havia antes, ou a série vazia (sem carga,
+// reps nem RIR), que `proximaSerie` volta a tratar como pendente.
+export function desfazerRegistro(gravada: SerieRegistrada, anterior: SerieRegistrada | undefined): SerieRegistrada {
+  return anterior ?? { ...gravada, cargaKg: null, reps: null, rir: null };
+}

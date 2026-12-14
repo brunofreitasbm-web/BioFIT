@@ -16,7 +16,7 @@ import { SeletorSessao } from "@/components/SeletorSessao";
 import { TreinoTimer, type OperacoesTreino } from "@/components/TreinoTimer";
 import { BikeIndoorCard } from "@/components/BikeIndoorCard";
 import { ResumoPrograma } from "@/components/ResumoPrograma";
-import { ReguaMeso } from "@/components/ReguaMeso";
+import { FaixaZonas } from "@/components/hoje/FaixaZonas";
 import type { EscolhaDoDia, ExercicioEfetivo, SessaoTreino } from "@/lib/tipos";
 import { AlertTriangle, CalendarClock, Coffee, CheckCircle2, LayoutGrid } from "lucide-react";
 import { ICON } from "@/lib/icones";
@@ -67,6 +67,7 @@ export default function HojePage() {
   // Sobe quando o sync traz algo gravado fora deste aparelho (ex.: pelo MCP): remonta os
   // cards que leem o storage no mount.
   const versaoDados = useDadosAtualizados();
+  const [versaoTimer, setVersaoTimer] = useState(0);
 
   useEffect(() => {
     migrarParaMeso1(hojeISO);
@@ -140,12 +141,17 @@ export default function HojePage() {
   }
 
   const handleProgresso = useCallback((exercicioId: string, feitas: number, total: number) => {
+    // A sessão (e o cronômetro) começa sozinha na primeira série registrada.
+    if (feitas > 0 && sessaoEfetiva && !getSessaoAtiva(hojeISO, sessaoEfetiva)) {
+      iniciarSessao(hojeISO, sessaoEfetiva);
+      setVersaoTimer((v) => v + 1);
+    }
     setProgressoPorExercicio((prev) => {
       const atual = prev[exercicioId];
       if (atual && atual.feitas === feitas && atual.total === total) return prev;
       return { ...prev, [exercicioId]: { feitas, total } };
     });
-  }, []);
+  }, [hojeISO, sessaoEfetiva]);
 
   const handleAbrirCoach = useCallback((ex?: ExercicioEfetivo) => {
     setCoachExercicio(ex ?? (exercicioAbertoId ? exercicios.find((e) => e.id === exercicioAbertoId) ?? null : null));
@@ -205,11 +211,10 @@ export default function HojePage() {
   const numSeries = exercicios.reduce((acc, ex) => acc + ex.series, 0);
   const jaTreinouHoje = diasTreinadosUnicos().includes(hojeISO) || Boolean(sessaoEfetiva && getSessaoAtiva(hojeISO, sessaoEfetiva));
   // Dia de descanso não tem lista de exercícios: só o resumo.
-  const modoEfetivo = !sessaoEfetiva ? "resumo" : (modo ?? (jaTreinouHoje ? "treino" : "resumo"));
+  const modoEfetivo = !sessaoEfetiva ? "resumo" : (modo ?? "treino");
   const noResumo = modoEfetivo === "resumo";
 
   function comecarTreino() {
-    if (sessaoEfetiva && !getSessaoAtiva(hojeISO, sessaoEfetiva)) iniciarSessao(hojeISO, sessaoEfetiva);
     setModo("treino");
   }
 
@@ -290,38 +295,19 @@ export default function HojePage() {
 
       {!noResumo && (
         <>
-        {sessaoEfetiva && status && <ReguaMeso status={status} />}
-
         {sessaoEfetiva && exercicios.length > 0 && (
           <div className="sticky top-0 z-sticky -mx-4 mb-3 vidro-barra border-b px-4 py-2">
-            <div className="mb-1.5 flex items-center justify-between text-xs">
-              <span className="flex items-center gap-1.5 font-semibold text-ink">
-                {treinoConcluido ? (
-                  <>
-                    <CheckCircle2 size={ICON.md} className="anim-confirmar text-accent" />
-                    <span>Treino Concluído!</span>
-                  </>
-                ) : (
-                  <span>Progresso da Sessão</span>
-                )}
-              </span>
-              <span className="font-medium text-ink-muted">
-                {progressoSessao.feitas} de {progressoSessao.total} séries ({Math.round(progressoSessaoPct)}%)
-              </span>
-            </div>
-            <div className="h-1.5 w-full overflow-hidden rounded-full bg-base-600">
-              <div
-                className={cn(
-                  "h-full rounded-full transition-[width,background-color] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]",
-                  treinoConcluido ? "bg-accent" : "bg-gradient-to-r from-brand to-brand-hover shadow-[0_0_10px_rgb(var(--c-brand)/0.5)]",
-                )}
-                style={{ width: `${progressoSessaoPct}%` }}
-              />
-            </div>
+            {treinoConcluido && (
+              <p className="mb-1.5 flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.08em] text-brand">
+                <CheckCircle2 size={ICON.md} className="anim-confirmar" />
+                Treino concluído
+              </p>
+            )}
+            <FaixaZonas feitas={progressoSessao.feitas} total={progressoSessao.total} />
           </div>
         )}
 
-        {sessaoEfetiva && status && <TreinoTimer key={`timer:${versaoDados}`} hojeISO={hojeISO} sessaoTipo={sessaoEfetiva} operacoes={OPERACOES_TREINO} />}
+        {sessaoEfetiva && status && <TreinoTimer key={`timer:${versaoDados}:${versaoTimer}`} hojeISO={hojeISO} sessaoTipo={sessaoEfetiva} operacoes={OPERACOES_TREINO} />}
 
         {status?.isDeload && sessaoEfetiva && (
           <p className="mb-3 flex items-center gap-2 rounded-xl border border-danger/30 bg-danger-soft px-3 py-2.5 text-xs font-semibold text-danger">
@@ -347,37 +333,23 @@ export default function HojePage() {
         {sessaoEfetiva && status && (
           <section className="mb-4">
             <h2 className="mb-2.5 text-base font-bold tracking-tight text-ink">{SESSAO_LABEL[sessaoEfetiva]}</h2>
-            <ol className="relative">
-              <span aria-hidden="true" className="absolute bottom-4 left-4 top-4 w-0.5 -translate-x-1/2 bg-line/60" />
-              {exercicios.map((ex, i) => {
+            <ol className="border-b border-line">
+              {exercicios.map((ex) => {
                 const p = progressoPorExercicio[ex.id];
                 const feito = Boolean(p && p.total > 0 && p.feitas >= p.total);
                 const aberto = exercicioAbertoId === ex.id;
                 return (
-                  <li key={ex.id} className="relative flex gap-3 pb-2.5">
-                    <span
-                      aria-hidden="true"
-                      className={cn(
-                        "relative z-[1] flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 font-mono text-sm font-semibold",
-                        feito && "border-accent bg-accent text-on-solid",
-                        !feito && aberto && "border-brand bg-brand text-on-solid",
-                        !feito && !aberto && "border-line bg-base-900 text-ink",
-                      )}
-                    >
-                      {i + 1}
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <ExercicioCard
-                        exercicio={ex}
-                        status={status}
-                        data={hojeISO}
-                        expandido={aberto}
-                        onToggleExpandido={() => handleToggleExercicio(ex.id)}
-                        onProgresso={handleProgresso}
-                        onConsultarCoach={handleAbrirCoach}
-                        ajusteRecuperacao={ajusteRecuperacao}
-                      />
-                    </div>
+                  <li key={ex.id} className={cn("border-t border-line", aberto && "border-t-2 border-t-brand")}>
+                    <ExercicioCard
+                      exercicio={ex}
+                      status={status}
+                      data={hojeISO}
+                      expandido={aberto}
+                      onToggleExpandido={() => handleToggleExercicio(ex.id)}
+                      onProgresso={handleProgresso}
+                      onConsultarCoach={handleAbrirCoach}
+                      ajusteRecuperacao={ajusteRecuperacao}
+                    />
                   </li>
                 );
               })}
