@@ -4,7 +4,6 @@ import {
   type PalpiteCalibracao,
   type RegistroBikeIndoor,
   type RegistroCorpo,
-  type RegistroPostura,
   type RegistroSessao,
   type SerieRegistrada,
   type SerieRegistradaDe,
@@ -23,7 +22,6 @@ export interface DadosTreino {
   palpites: PalpiteCalibracao[];
   escolhas: Record<string, EscolhaDoDia>;
   corpo: Record<string, RegistroCorpo>; // por `chave`
-  postura: Record<string, RegistroPostura>; // por `chave`
   dataInicio: string | null;
 }
 
@@ -45,7 +43,6 @@ export const KEY_CALIBRACAO = "treino:calibracaoRIR";
 export const KEY_VERSAO = "treino:versaoPrograma";
 export const KEY_ARQUIVO_PPL = "treino:arquivo:ppl-v4";
 export const KEY_CORPO = "treino:corpo";
-export const KEY_POSTURA = "treino:postura";
 // Lápides das remoções, para o sync com merge não ressuscitar o que foi apagado.
 export const KEY_REMOVIDOS = "treino:removidos";
 // Quem gravou por último no servidor ("app" ou "mcp"). Só existe no backup do servidor.
@@ -66,7 +63,6 @@ const CAMPOS_JSON: { [K in CampoJson]: { chave: string; padrao: () => DadosTrein
   palpites: { chave: KEY_CALIBRACAO, padrao: () => [] },
   escolhas: { chave: KEY_ESCOLHAS, padrao: () => ({}) },
   corpo: { chave: KEY_CORPO, padrao: () => ({}) },
-  postura: { chave: KEY_POSTURA, padrao: () => ({}) },
 };
 
 // Chaves lidas por `dadosDoBackup` (o que as contas do app consomem).
@@ -95,7 +91,6 @@ export function dadosDoBackup(dados: Record<string, string | null | undefined>):
     palpites: campo("palpites"),
     escolhas: campo("escolhas"),
     corpo: campo("corpo"),
-    postura: campo("postura"),
     dataInicio: dados[KEY_INICIO] || null,
   };
 }

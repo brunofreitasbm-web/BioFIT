@@ -21,7 +21,7 @@ import {
 } from "@/lib/relatorio";
 import type { SerieRegistrada } from "@/lib/tipos";
 import { lerGarminLido } from "../garmin";
-import { blocoCorpo, blocoPostura } from "./blocos";
+import { blocoCorpo } from "./blocos";
 import {
   dataArg,
   dataLocal,
@@ -442,7 +442,6 @@ export const LEITURA: FerramentaLeitura[] = [
         })),
         programa: ctx.dados.dataInicio ? statusPrograma(ctx) : null,
         corpo: blocoCorpo(ctx),
-        postura: blocoPostura(ctx),
       };
     },
   },

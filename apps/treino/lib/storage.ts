@@ -3,7 +3,6 @@ import type {
   PalpiteCalibracao,
   RegistroBikeIndoor,
   RegistroCorpo,
-  RegistroPostura,
   RegistroSessao,
   SerieRegistrada,
   SessaoTreino,
@@ -23,7 +22,6 @@ import {
   KEY_ESCOLHAS,
   KEY_INICIO,
   KEY_LOG,
-  KEY_POSTURA,
   KEY_REMOVIDOS,
   KEY_SESSOES,
   KEY_VERSAO,
@@ -34,7 +32,7 @@ import {
 } from "./dados";
 import { comSerie, criarArmazenamentoLocal, iniciarNoMapa, reabrirNoMapa, seriesDoExercicioNaDataEm, terminarNoMapa } from "./armazenamentoLocal";
 import { juntarMedicoes, type MedicaoBioimpedancia } from "./bioimpedancia";
-import { chaveBike, chavePostura, chavesAlteradas, mesclar, registrarRemocao, type Removido } from "./merge";
+import { chaveBike, chavesAlteradas, mesclar, registrarRemocao, type Removido } from "./merge";
 
 const VERSAO_PROGRAMA = "ulppl-meso1";
 
@@ -219,18 +217,6 @@ export const getTodosBikeIndoor = (): Record<string, RegistroBikeIndoor> => lerL
 export const getTodosCorpo = (): Record<string, RegistroCorpo> => lerLocal(KEY_CORPO, {});
 
 
-export const getTodasPosturas = (): Record<string, RegistroPostura> => lerLocal(KEY_POSTURA, {});
-
-export const salvarPostura = (registro: RegistroPostura): boolean =>
-  gravarJson(KEY_POSTURA, { ...getTodasPosturas(), [registro.chave]: registro });
-
-export function removerPostura(chave: string): void {
-  const todas = getTodasPosturas();
-  if (!todas[chave]) return;
-  delete todas[chave];
-  anotarRemocao(chavePostura(chave));
-  gravarLocal(KEY_POSTURA, JSON.stringify(todas));
-}
 
 
 const getRemovidos = (): Removido[] => lerLocal(KEY_REMOVIDOS, []);

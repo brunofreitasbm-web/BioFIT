@@ -6,8 +6,8 @@
 //   - /_next/static, ícones, fontes: cache primeiro (arquivos com hash, imutáveis)
 // PAGINAS é conferida por lib/paginasOffline.test.ts; ao mudá-la, aumente VERSAO.
 // Trocar VERSAO descarta os caches antigos no próximo activate.
-const VERSAO = "biofit-v5";
-const PAGINAS = ["/", "/relatorio", "/relatorio/frequencia", "/relatorio/exercicios", "/relatorio/corpo", "/relatorio/postura", "/relatorio/postura/nova", "/isabela", "/isabela/relatorio", "/isabela/relatorio/frequencia", "/isabela/relatorio/exercicios", "/isabela/conquistas"];
+const VERSAO = "biofit-v6";
+const PAGINAS = ["/", "/relatorio", "/relatorio/frequencia", "/relatorio/exercicios", "/relatorio/corpo", "/isabela", "/isabela/relatorio", "/isabela/relatorio/frequencia", "/isabela/relatorio/exercicios", "/isabela/conquistas"];
 const ARQUIVOS = ["/manifest.webmanifest", "/icon-192.png"];
 
 // Só o HTML não basta offline: a tela é montada pelos scripts da página (client components).
@@ -44,22 +44,16 @@ self.addEventListener("activate", (event) => {
 });
 
 function estatico(url) {
-  return url.pathname.startsWith("/_next/static/") || /\.(png|svg|woff2?|webmanifest|task)$/.test(url.pathname);
-}
-
-// WASM do MediaPipe (detector de pose; URLs em lib/detectorPose.ts): vem do CDN com versão fixa na URL, então é imutável.
-// Guardado na primeira vez para a avaliação postural funcionar sem rede depois.
-function wasmMediaPipe(url) {
-  return url.origin === "https://cdn.jsdelivr.net" && url.pathname.startsWith("/npm/@mediapipe/tasks-vision@");
+  return url.pathname.startsWith("/_next/static/") || /\.(png|svg|woff2?|webmanifest)$/.test(url.pathname);
 }
 
 self.addEventListener("fetch", (event) => {
   const req = event.request;
   if (req.method !== "GET") return;
   const url = new URL(req.url);
-  if (url.origin !== self.location.origin && !wasmMediaPipe(url)) return;
+  if (url.origin !== self.location.origin) return;
 
-  if (estatico(url) || wasmMediaPipe(url)) {
+  if (estatico(url)) {
     event.respondWith(
       caches.match(req).then(
         (hit) =>
