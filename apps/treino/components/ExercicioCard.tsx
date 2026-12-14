@@ -6,7 +6,8 @@ import { ArrowRight, ChevronDown, Image as ImageIcon, Layers, Lightbulb, ListOrd
 import { MenuAcoes, type AcaoMenu } from "./MenuAcoes";
 import { LinhaSerie } from "./LinhaSerie";
 import { SerieEmFoco } from "./SerieEmFoco";
-import { proximaSerie, valoresIniciais } from "@/lib/serieEmFoco";
+import { desfazerRegistro, proximaSerie, valoresIniciais } from "@/lib/serieEmFoco";
+import { SerieRapida } from "./hoje/SerieRapida";
 import { ICON, STROKE } from "@/lib/icones";
 import type { ExercicioEfetivo, SerieRegistrada } from "@/lib/tipos";
 import { GrupoBadge } from "./GrupoBadge";
@@ -18,7 +19,7 @@ import { recordesPessoais } from "@/lib/relatorio";
 import type { StatusPrograma } from "@/lib/program";
 import { getLog, getPalpite, salvarPalpite, seriesDoExercicioNaData, ultimaExecucao, upsertSerie } from "@/lib/storage";
 import { kgComVirgula } from "@/lib/format";
-import { iniciarDescanso, parseDescansoSegundos } from "@/lib/timerDescanso";
+import { iniciarDescanso, parseDescansoSegundos, pararDescanso } from "@/lib/timerDescanso";
 import { useDadosAtualizados } from "@/hooks/useDadosAtualizados";
 
 // `exercicio` é a posição da sessão já resolvida para o mesociclo corrente. Não existe troca
@@ -51,6 +52,8 @@ export function ExercicioCard({
   const [fotoAberta, setFotoAberta] = useState(false);
   const [dicasAbertas, setDicasAbertas] = useState(false);
   const [focoAberto, setFocoAberto] = useState(false);
+  // Última série gravada com um toque, para o "Desfazer" (some sozinho em 6 s).
+  const [desfazivel, setDesfazivel] = useState<{ n: number; anterior: SerieRegistrada | undefined; gravada: SerieRegistrada } | null>(null);
 
   // Botão/gesto voltar do celular fecha a série em foco e a foto aberta (ver hooks/useBackHandler).
   useBackLayers([
@@ -94,6 +97,12 @@ export function ExercicioCard({
   } = derivarExercicio({ exercicio, status, series, ultima, anterior, recorde1RMAnterior, palpite, ajusteRecuperacao });
 
   useEffect(() => {
+    if (!desfazivel) return;
+    const id = setTimeout(() => setDesfazivel(null), 6000);
+    return () => clearTimeout(id);
+  }, [desfazivel]);
+
+  useEffect(() => {
     onProgresso(exercicio.id, feitas, totalSeries);
   }, [onProgresso, exercicio.id, feitas, totalSeries]);
 
@@ -121,6 +130,24 @@ export function ExercicioCard({
       const segundos = parseDescansoSegundos(exercicio.descanso);
       if (segundos) iniciarDescanso(segundos, `${exercicio.sessao}${exercicio.ordem} · ${exercicio.nome}`);
     }
+  }
+
+  function confirmarRapida(n: number, kg: string, reps: string, rir: number | null) {
+    const anterior = series.find((x) => x.serieNumero === n);
+    const salvou = registrar(n, kg, reps, new Date().toISOString(), rir);
+    aposSalvar(salvou);
+    if (salvou) {
+      const gravada = seriesDoExercicioNaData(exercicio.id, data).find((x) => x.serieNumero === n);
+      if (gravada) setDesfazivel({ n, anterior, gravada });
+    }
+  }
+
+  function desfazerUltima() {
+    if (!desfazivel) return;
+    upsertSerie(desfazerRegistro(desfazivel.gravada, desfazivel.anterior));
+    setSeries(seriesDoExercicioNaData(exercicio.id, data));
+    pararDescanso();
+    setDesfazivel(null);
   }
 
   function confirmarSerie(serieNumero: number, kgStr: string, repsStr: string) {
@@ -154,6 +181,9 @@ export function ExercicioCard({
     return { kgInicial: v.kg, repsInicial: v.reps };
   }
 
+  const proxima = proximaSerie(series, totalSeries);
+  const inicioProxima = proxima !== null ? valoresFoco(proxima) : null;
+
   const acoes: AcaoMenu[] = [
     ...(exercicio.imagem ? [{ label: "Ver foto", Icon: ImageIcon, onSelect: () => setFotoAberta(true) }] : []),
     ...(exercicio.notas
@@ -170,8 +200,8 @@ export function ExercicioCard({
   return (
     <div
       className={cn(
-        "vidro rounded-xl border transition-colors duration-200",
-        completo && "vidro-ok",
+        "transition-colors duration-200",
+        expandido && "bg-base-800",
       )}
     >
       <div className="flex w-full items-center gap-2 p-3 text-left">
@@ -183,7 +213,7 @@ export function ExercicioCard({
         >
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2">
-              <span className="rounded-md bg-base-600 px-1.5 py-0.5 text-xs font-bold tabular-nums text-ink-muted">
+              <span className="font-mono text-xs font-bold tabular-nums text-ink-faint">
                 {exercicio.sessao}
                 {exercicio.ordem}
               </span>
@@ -215,6 +245,9 @@ export function ExercicioCard({
               )}
             </div>
           </div>
+          <span className={cn("shrink-0 font-mono text-sm font-bold tabular-nums", completo ? "text-brand" : "text-ink-muted")}>
+            {series.filter((x) => x.cargaKg !== null || x.reps !== null).length}/{totalSeries}
+          </span>
           <ChevronDown
             aria-hidden="true"
             size={ICON.md}
@@ -256,35 +289,36 @@ export function ExercicioCard({
               {exercicio.notas}
             </p>
           )}
-          <button
-            type="button"
-            onClick={() => setFocoAberto(true)}
-            className="toque mb-2 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand px-3 text-base font-bold text-on-solid"
-          >
-            {proximaSerie(series, totalSeries) !== null ? `Registrar série ${proximaSerie(series, totalSeries)} em foco` : "Revisar séries em foco"}
-          </button>
-          {sugestao && (
-            <button
-              type="button"
-              onClick={() =>
-                setPreenchimento((p) => ({ kg: String(sugestao.cargaKg), reps: String(sugestao.repsPreencher), n: (p?.n ?? 0) + 1 }))
-              }
-              className="mb-2 flex min-h-11 w-full items-center gap-2 rounded-lg border border-brand/30 bg-brand-soft px-3 py-2 text-left"
-              aria-label={`Usar sugestão: ${sugestao.cargaKg} kg por ${sugestao.repsAlvo} repetições`}
-            >
-              <TrendingUp aria-hidden="true" size={ICON.sm} className="shrink-0 text-brand" />
-              <span className="min-w-0 flex-1">
-                <span className="block text-xs font-semibold text-brand">
-                  Hoje: {kgComVirgula(sugestao.cargaKg)} kg × {sugestao.repsAlvo}
-                </span>
-                <span className="block truncate text-xs text-ink-muted">{sugestao.motivo}</span>
-              </span>
-              <span className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-brand">
-                usar <ArrowRight aria-hidden="true" size={ICON.xs} />
-              </span>
-            </button>
+          {proxima !== null && inicioProxima ? (
+            <SerieRapida
+              key={proxima}
+              serieNumero={proxima}
+              totalSeries={totalSeries}
+              kgInicial={inicioProxima.kgInicial}
+              repsInicial={inicioProxima.repsInicial}
+              repsEmSegundos={repsEmSegundos}
+              cargaOpcional={exercicio.pesoCorporal}
+              dica={sugestao ? `Hoje: ${kgComVirgula(sugestao.cargaKg)} kg × ${sugestao.repsAlvo}. ${sugestao.motivo}` : ultimaResumo}
+              pedeRir={proxima === totalSeries && !alvo.testeFalha && !status.isDeload}
+              onConfirmar={confirmarRapida}
+              onAbrirFoco={() => setFocoAberto(true)}
+            />
+          ) : (
+            <div className="mb-3 flex items-center justify-between rounded bg-base-800 px-4 py-3">
+              <span className="text-sm font-bold uppercase tracking-[0.06em] text-accent">Exercício completo</span>
+              <button type="button" onClick={() => setFocoAberto(true)} className="toque min-h-11 px-2 text-xs font-semibold text-ink-muted hover:text-ink">
+                Revisar em foco
+              </button>
+            </div>
           )}
-
+          {desfazivel && (
+            <div role="status" className="anim-revelar mb-3 flex items-center justify-between rounded border border-line px-3 py-1 text-sm">
+              <span className="text-ink-muted">Série {desfazivel.n} registrada</span>
+              <button type="button" onClick={desfazerUltima} className="toque min-h-11 px-2 font-bold text-brand">
+                Desfazer
+              </button>
+            </div>
+          )}
           {alvo.testeFalha && (
             <div className="mb-3 rounded-lg border border-danger/30 bg-danger-soft px-3 py-2">
               <p className="mb-1.5 text-xs text-danger">
@@ -339,6 +373,8 @@ export function ExercicioCard({
               })}
             </div>
           ) : (
+            <details className="text-xs">
+              <summary className="toque flex min-h-11 cursor-pointer items-center text-ink-muted">Mesma carga em todas as séries</summary>
             <div className="grid grid-cols-[1fr_1fr_auto] items-center gap-x-2.5 text-xs">
               <span className="mb-1 text-xs font-medium text-ink-muted">Carga (kg)</span>
               <span className="mb-1 text-xs font-medium text-ink-muted">{repsEmSegundos ? "Seg" : "Reps"}</span>
@@ -355,6 +391,7 @@ export function ExercicioCard({
                 onConfirmar={confirmarTodas}
               />
             </div>
+            </details>
           )}
 
           {completo && !alvo.testeFalha && !status.isDeload && (

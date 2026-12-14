@@ -7,5 +7,5 @@ const ABAS: readonly AbaRelatorio[] = [
 ];
 
 export function RelatorioTabs() {
-  return <RelatorioTabsBase abas={ABAS} classe="border border-line bg-base-800" />;
+  return <RelatorioTabsBase abas={ABAS} classe="border-b border-line" />;
 }

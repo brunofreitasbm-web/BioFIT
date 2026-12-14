@@ -6,7 +6,7 @@
 //   - /_next/static, ícones, fontes: cache primeiro (arquivos com hash, imutáveis)
 // PAGINAS é conferida por lib/paginasOffline.test.ts; ao mudá-la, aumente VERSAO.
 // Trocar VERSAO descarta os caches antigos no próximo activate.
-const VERSAO = "biofit-v6";
+const VERSAO = "biofit-v7";
 const PAGINAS = ["/", "/relatorio", "/relatorio/frequencia", "/relatorio/exercicios", "/relatorio/corpo", "/isabela", "/isabela/relatorio", "/isabela/relatorio/frequencia", "/isabela/relatorio/exercicios", "/isabela/conquistas"];
 const ARQUIVOS = ["/manifest.webmanifest", "/icon-192.png"];
 
