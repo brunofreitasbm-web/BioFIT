@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { COR_LARANJA, COR_PAPEL } from "./tema";
+import { COR_LARANJA, COR_PISTA } from "./tema";
 
 const raiz = path.resolve(__dirname, "..");
 const ler = (arquivo: string) => readFileSync(path.join(raiz, arquivo), "utf8");
@@ -14,10 +14,10 @@ function tokenDoTema(css: string, tema: string, token: string): string | undefin
 }
 
 describe("cores do tema", () => {
-  it("o manifest do app principal usa a cor do papel", () => {
+  it("o manifest do app principal usa a cor do tema pista", () => {
     const m = JSON.parse(ler("public/manifest.webmanifest"));
-    expect(m.theme_color).toBe(COR_PAPEL);
-    expect(m.background_color).toBe(COR_PAPEL);
+    expect(m.theme_color).toBe(COR_PISTA);
+    expect(m.background_color).toBe(COR_PISTA);
   });
 
   it("o manifest da Isabela usa a cor do tema laranja", () => {
@@ -28,13 +28,13 @@ describe("cores do tema", () => {
 
   it("globals.css tem o fundo base de cada tema igual às constantes", () => {
     const css = ler("app/globals.css");
-    expect(tokenDoTema(css, "papel", "--c-base-900")).toBe(rgb(COR_PAPEL));
+    expect(tokenDoTema(css, "pista", "--c-base-900")).toBe(rgb(COR_PISTA));
     expect(tokenDoTema(css, "laranja", "--c-base-900")).toBe(rgb(COR_LARANJA));
   });
 
-  it("o layout raiz importa a cor do papel em vez de repetir o literal", () => {
+  it("o layout raiz importa a cor do tema pista em vez de repetir o literal", () => {
     const layout = ler("app/layout.tsx");
-    expect(layout).toContain("themeColor: COR_PAPEL");
-    expect(layout).not.toContain(COR_PAPEL);
+    expect(layout).toContain("themeColor: COR_PISTA");
+    expect(layout).not.toContain(COR_PISTA);
   });
 });

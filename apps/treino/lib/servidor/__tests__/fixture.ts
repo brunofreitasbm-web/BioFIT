@@ -1,12 +1,11 @@
 import { KEY_BIKE, KEY_INICIO, KEY_LOG, KEY_SESSOES } from "@/lib/dados";
 import { SLOTS } from "@/lib/exercicios";
 import type { RegistroSessao, SerieRegistrada, SessaoTreino } from "@/lib/tipos";
-import type { BackupGuardado } from "../backup";
 
 // Duas semanas de treino: sessões A–E em sequência a partir de 2026-10-01 (uma por dia, com
 // um descanso), mais bike. O "hoje" dos testes é 2026-10-12.
 export const HOJE = "2026-10-12";
-export const INICIO = "2026-10-01";
+const INICIO = "2026-10-01";
 
 const ORDEM: SessaoTreino[] = ["A", "B", "C", "D", "E"];
 
@@ -48,8 +47,4 @@ export function montarDados(): Record<string, string> {
     [KEY_BIKE]: JSON.stringify(bike),
     [KEY_INICIO]: INICIO,
   };
-}
-
-export function montarBackup(dados = montarDados()): BackupGuardado {
-  return { dados, atualizadoEm: "2026-10-09T12:00:00.000Z" };
 }

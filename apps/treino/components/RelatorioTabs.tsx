@@ -14,7 +14,6 @@ const ABAS_PRINCIPAL: readonly AbaRelatorio[] = [
   { href: "/relatorio/frequencia", label: "Frequência" },
   { href: "/relatorio/exercicios", label: "Exercícios" },
   { href: "/relatorio/corpo", label: "Corpo" },
-  { href: "/relatorio/postura", label: "Postura" },
 ];
 
 // Alternador entre as sub-páginas do Relatório. `abas` e `classe` deixam o /isabela usar o

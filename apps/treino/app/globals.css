@@ -3,7 +3,7 @@
 @tailwind utilities;
 
 /* Tokens de cor como triplas RGB (consumidos em tailwind.config.ts com <alpha-value>), um bloco por
-   tema. O app usa "papel" (layout.tsx); a área /isabela troca para "laranja" por rota antes da
+   tema. O app usa "pista" (layout.tsx); a área /isabela troca para "laranja" por rota antes da
    primeira pintura. Medidas de layout compartilhadas ficam nos blocos de tema:
    --nav-h: altura reservada no rodapé para a navegação; --timer-h: a do timer de descanso acima dela;
    --timer-bottom: distância do timer ao rodapé.
@@ -70,6 +70,11 @@ h2,
 h3,
 .font-display {
   font-family: var(--font-display), var(--font-sans), system-ui, sans-serif;
+  letter-spacing: -0.01em;
+}
+h1 {
+  text-transform: uppercase;
+  font-weight: 800;
 }
 
 ::selection {
@@ -227,59 +232,60 @@ textarea:focus-visible {
   background-color: rgb(var(--c-base-900) / 0.96);
 }
 
-/* ---------- Tema "papel" (livro de bordo) ----------
-   Papel claro com tinta azul-escura e azul-marinho como marca; verde só para "feito" e
-   vermelho só para erro. Sempre claro. Contrastes sobre o papel (250 248 243): tinta 16,6:1,
-   marca 8,4:1, texto secundário >= 7:1. Ativado por data-tema="papel" no <html> (layout.tsx);
-   a área /isabela volta ao tema laranja por rota. */
-:root[data-tema="papel"] {
-  color-scheme: light;
+/* ---------- Tema "pista" ----------
+   Preto puro com um único amarelo-limão de sinalização como marca; superfícies em degraus de
+   cinza neutro. Sempre escuro. Contrastes: tinta 21:1 sobre o fundo, texto secundário 9,5:1,
+   terciário 6,2:1 sobre o card (base-800); texto preto sobre a marca 17:1.
+   Ativado por data-tema="pista" no <html> (layout.tsx); a área /isabela volta ao tema laranja
+   por rota. */
+:root[data-tema="pista"] {
+  color-scheme: dark;
 
-  --c-base-950: 20 24 40;
-  --c-base-900: 250 248 243;
-  --c-base-800: 240 237 228;
-  --c-base-700: 233 229 217;
-  --c-base-600: 222 217 202;
-  --c-base-500: 205 199 181;
-  --c-line: 185 179 160;
-  --c-ink: 20 24 40;
-  --c-ink-muted: 74 80 104;
-  --c-ink-faint: 94 100 122;
-  --c-brand: 24 64 170;
-  --c-brand-soft: 220 228 247;
-  --c-brand-hover: 18 50 140;
-  --c-accent: 15 107 58;
-  --c-accent-soft: 221 238 223;
-  --c-warn: 138 77 0;
-  --c-danger: 178 30 50;
-  --c-danger-soft: 252 228 232;
-  --c-on-solid: 255 255 255;
+  --c-base-950: 0 0 0;
+  --c-base-900: 0 0 0;
+  --c-base-800: 16 16 16;
+  --c-base-700: 28 28 28;
+  --c-base-600: 40 40 40;
+  --c-base-500: 64 64 64;
+  --c-line: 46 46 46;
+  --c-ink: 255 255 255;
+  --c-ink-muted: 176 176 176;
+  --c-ink-faint: 143 143 143;
+  --c-brand: 215 255 30;
+  --c-brand-soft: 36 44 6;
+  --c-brand-hover: 230 255 96;
+  --c-accent: 61 214 130;
+  --c-accent-soft: 11 38 24;
+  --c-warn: 255 176 32;
+  --c-danger: 255 107 107;
+  --c-danger-soft: 51 20 20;
+  --c-on-solid: 0 0 0;
 
-  --shadow-panel: 0 1px 2px 0 rgba(20, 24, 40, 0.06);
-  --shadow-nav: 0 -1px 0 rgba(20, 24, 40, 0.08);
+  --shadow-panel: none;
+  --shadow-nav: 0 -1px 0 rgba(255, 255, 255, 0.08);
 }
 
-/* No papel as classes .vidro* são superfícies sólidas, sem blur nem aro de luz. */
-html[data-tema="papel"] .vidro {
+/* No tema pista as classes .vidro* são superfícies sólidas, sem blur nem aro de luz. */
+html[data-tema="pista"] .vidro {
   background-color: rgb(var(--c-base-800));
   border-color: rgb(var(--c-line) / 0.55);
   box-shadow: var(--shadow-panel);
 }
-html[data-tema="papel"] .vidro-ok {
+html[data-tema="pista"] .vidro-ok {
   background-color: rgb(var(--c-accent-soft));
   border-color: rgb(var(--c-accent) / 0.4);
 }
-html[data-tema="papel"] .vidro-barra {
+html[data-tema="pista"] .vidro-barra {
   background-color: rgb(var(--c-base-900));
   border-color: rgb(var(--c-line) / 0.55);
 }
-html[data-tema="papel"] .vidro-forte {
+html[data-tema="pista"] .vidro-forte {
   background-color: rgb(var(--c-base-800));
   border-color: rgb(var(--c-line));
 }
 
 /* Abas em linha na base (48 px): o conteúdo usa a largura toda e o timer fica logo acima. */
-html[data-tema="papel"] {
+html[data-tema="pista"] {
   --nav-h: 4.5rem;
   --timer-h: 4.5rem;
   --timer-bottom: 3.75rem;
@@ -299,7 +305,7 @@ body[data-descanso] main {
 body[data-foco] nav[data-nav-principal] {
   display: none;
 }
-html[data-tema="papel"] body[data-foco] {
+html[data-tema="pista"] body[data-foco] {
   --timer-bottom: 7rem;
 }
 

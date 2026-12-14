@@ -1,6 +1,6 @@
-import { analisar, KEY_BIKE, KEY_CORPO, KEY_LOG, KEY_POSTURA, KEY_REMOVIDOS, KEY_SESSOES } from "./dados";
+import { analisar, KEY_BIKE, KEY_CORPO, KEY_LOG, KEY_REMOVIDOS, KEY_SESSOES } from "./dados";
 import { MS_DIA } from "./datas";
-import type { RegistroBikeIndoor, RegistroCorpo, RegistroPostura, RegistroSessao, SerieRegistrada } from "./tipos";
+import type { RegistroBikeIndoor, RegistroCorpo, RegistroSessao, SerieRegistrada } from "./tipos";
 
 // Sync com merge entre o app e o servidor (onde o MCP também grava). Cada registro tem uma
 // chave natural e um carimbo de tempo; a gravação mais recente vence. Remoções viram lápides
@@ -22,7 +22,6 @@ export const chaveSerie = (s: Pick<SerieRegistrada, "exercicioId" | "data" | "se
 const chaveSessao = (r: Pick<RegistroSessao, "data" | "sessaoTipo">) => `sessao:${r.data}|${r.sessaoTipo}`;
 export const chaveBike = (data: string) => `bike:${data}`;
 export const chaveCorpo = (chave: string) => `corpo:${chave}`;
-export const chavePostura = (chave: string) => `postura:${chave}`;
 
 const carimboSessao = (r: RegistroSessao) => r.atualizadoEm ?? r.fimISO ?? r.inicioISO;
 
@@ -107,13 +106,6 @@ const COLECOES = [
     id: (c) => chaveCorpo(c.chave),
     carimbo: (c) => c.registradoEm,
     montar: (itens) => porCampo(itens, (c) => c.chave),
-  }),
-  colecao<RegistroPostura>({
-    chave: KEY_POSTURA,
-    itens: doRegistro<RegistroPostura>,
-    id: (p) => chavePostura(p.chave),
-    carimbo: (p) => p.registradoEm,
-    montar: (itens) => porCampo(itens, (p) => p.chave),
   }),
 ];
 

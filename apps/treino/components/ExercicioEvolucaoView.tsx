@@ -8,6 +8,7 @@ import type { ExercicioCatalogo } from "@/lib/exercicios";
 import { formatarDataCurta, formatarKg } from "@/lib/format";
 import { ICON } from "@/lib/icones";
 import type { PontoHistorico, RecordesPessoais } from "@/lib/relatorio";
+import type { RecordesDaFaixa } from "@/lib/recordes";
 
 // Datas em que o 1RM estimado superou todos os anteriores (a primeira sessão não conta).
 function datasDePR(hist: PontoHistorico[]): Set<string> {
@@ -67,11 +68,13 @@ export function ExercicioEvolucaoView({
   exercicio,
   hist,
   recordes,
+  faixas,
   voltarHref,
 }: {
   exercicio: Pick<ExercicioCatalogo, "nome" | "grupoMuscular"> | undefined;
   hist: PontoHistorico[] | null;
   recordes: RecordesPessoais | null;
+  faixas: RecordesDaFaixa[] | null;
   voltarHref: string;
 }) {
   const prs = hist ? datasDePR(hist) : new Set<string>();
@@ -111,6 +114,27 @@ export function ExercicioEvolucaoView({
           <Card as="section">
             <GraficoEvolucao hist={hist} prs={prs} />
           </Card>
+
+          {faixas && (
+            <Card as="section">
+              <h2 className="mb-2 text-base font-semibold text-ink">Recordes por faixa de reps</h2>
+              <ul className="divide-y divide-line/60 text-sm">
+                {faixas.map(({ faixa, recorde }) => (
+                  <li key={faixa.id} className="flex items-baseline justify-between py-2">
+                    <span className="text-ink-muted">{faixa.rotulo}</span>
+                    {recorde ? (
+                      <span className="text-ink">
+                        <strong className="font-bold">{formatarKg(recorde.cargaKg)} kg</strong> × {recorde.reps}
+                        <span className="ml-2 text-xs text-ink-faint">{formatarDataCurta(recorde.data)}</span>
+                      </span>
+                    ) : (
+                      <span className="text-ink-faint">sem registro</span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          )}
 
           <Card as="section">
             <h2 className="mb-2 text-base font-semibold text-ink">Sessões</h2>

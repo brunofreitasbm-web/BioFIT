@@ -1,29 +1,22 @@
 import type { ReactNode } from "react";
-import { Barlow, Barlow_Condensed } from "next/font/google";
+import { Archivo } from "next/font/google";
 import "./globals.css";
-import { COR_PAPEL } from "@/lib/tema";
+import { COR_PISTA } from "@/lib/tema";
 import { NavTabs } from "@/components/NavTabs";
 import { TimerDescanso } from "@/components/TimerDescanso";
 import { RegistrarSW } from "@/components/RegistrarSW";
 import { IniciarSync } from "@/components/IniciarSync";
 
-// Self-hospedadas via next/font (sem chamada de rede em runtime — importante pra PWA usada
-// offline na academia). Barlow é a fonte do texto; a versão Condensed fica nos títulos
-// e nos números de destaque (cargas, séries, stats), onde o formato estreito dá peso.
-const barlow = Barlow({
+// Archivo self-hospedada via next/font (sem chamada de rede em runtime, importante para a PWA
+// offline na academia): uma família só, com os pesos 700 e 800 nos títulos e números de destaque.
+const archivo = Archivo({
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+  weight: ["400", "500", "600", "700", "800"],
   variable: "--font-sans",
   display: "swap",
 });
-const barlowCondensada = Barlow_Condensed({
-  subsets: ["latin"],
-  weight: ["500", "600", "700", "800"],
-  variable: "--font-display",
-  display: "swap",
-});
 
-// Tema "papel" (livro de bordo: papel claro e azul-marinho); os tokens ficam em globals.css.
+// Tema "pista" (preto com amarelo-limão); os tokens ficam em globals.css.
 // A área /isabela usa o tema "laranja", aplicado antes da primeira pintura para não piscar.
 const TEMA_POR_ROTA = `if(location.pathname.indexOf("/isabela")===0)document.documentElement.setAttribute("data-tema","laranja")`;
 
@@ -32,22 +25,22 @@ export const metadata = {
   description: "Programa de hipertrofia A→E em mesociclos — hoje, registro e relatório de volume",
   manifest: "/manifest.webmanifest",
   icons: { icon: "/icon.svg", apple: "/apple-touch-icon.png" },
-  appleWebApp: { capable: true, title: "BioFIT", statusBarStyle: "default" },
+  appleWebApp: { capable: true, title: "BioFIT", statusBarStyle: "black-translucent" },
 };
 
 export const viewport = {
   width: "device-width",
   initialScale: 1,
   maximumScale: 1,
-  themeColor: COR_PAPEL,
+  themeColor: COR_PISTA,
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html
       lang="pt-BR"
-      data-tema="papel"
-      className={`${barlow.variable} ${barlowCondensada.variable}`}
+      data-tema="pista"
+      className={`${archivo.variable}`}
       suppressHydrationWarning
     >
       <head>

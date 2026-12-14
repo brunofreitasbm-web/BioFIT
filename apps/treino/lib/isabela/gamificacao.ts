@@ -21,8 +21,8 @@ export const META_SEMANAL = TREINOS_POR_SEMANA;
 export const XP_SERIE = 10;
 export const XP_SESSAO = 100;
 export const SEMANAS_PARA_ESCUDO = 4;
-export const ESCUDOS_MAX = 1;
-export const DIAS_PARADA_PARA_RECOMECO = 7;
+const ESCUDOS_MAX = 1;
+const DIAS_PARADA_PARA_RECOMECO = 7;
 
 export const MULTIPLICADORES: { aPartirDe: number; fator: number }[] = [
   { aPartirDe: 8, fator: 2 },
@@ -229,7 +229,7 @@ export interface ResumoXp {
 
 // XP de cada dia = (séries × 10 + treinos × 100) × multiplicador das semanas seguidas na meta
 // (as que vieram antes da semana do dia). Arredondado por dia.
-export function calcularXp(atividade: Map<string, AtividadeDoDia>, semanas: EstadoSemanas, hojeISO: string): ResumoXp {
+function calcularXp(atividade: Map<string, AtividadeDoDia>, semanas: EstadoSemanas, hojeISO: string): ResumoXp {
   let total = 0;
   let hoje = 0;
   for (const [data, a] of atividade) {
@@ -275,7 +275,7 @@ export interface Conquista {
   desbloqueada: boolean;
 }
 
-export interface MetricasConquista {
+interface MetricasConquista {
   sessoes: number;
   semanasSeguidas: number; // recorde
   recomecos: number;
@@ -308,7 +308,7 @@ function valorDaConquista(id: string, m: MetricasConquista): number {
   return 0;
 }
 
-export function avaliarConquistas(m: MetricasConquista): Conquista[] {
+function avaliarConquistas(m: MetricasConquista): Conquista[] {
   return DEF.map((d) => {
     const atual = valorDaConquista(d.id, m);
     return { ...d, atual: Math.min(atual, d.alvo), desbloqueada: atual >= d.alvo };
@@ -365,7 +365,7 @@ export interface MensagemMotivacional {
   texto: string;
 }
 
-export function mensagemMotivacional({
+function mensagemMotivacional({
   semana,
   semanas,
   totalSessoes,

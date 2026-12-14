@@ -45,7 +45,7 @@ export function periodoDoDia(quando: string): PeriodoDia {
   return hora < 11 ? "manha" : hora < 18 ? "tarde" : "noite";
 }
 
-export interface Tendencia {
+interface Tendencia {
   porMes: number;
   variacao: number; // mudança ajustada ao longo do intervalo coberto
   n: number;
