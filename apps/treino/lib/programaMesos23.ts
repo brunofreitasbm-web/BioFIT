@@ -87,12 +87,12 @@ const MESO2: Record<SessaoTreino, Lista> = {
 const MESO3: Record<SessaoTreino, Lista> = {
   A: [
     e("supino-inclinado-hoist", "Peito", 3, "5-8", "2-3 min", { nome: "Supino inclinado Hoist", notas: "Aparelho novo: calibrar a carga (RIR 2)" }),
-    e("puxada-frente-pronada", "Costas", 3, "6-10", "2-3 min", { partida: "75", notas: "Referência do Meso 1: 75×8" }),
+    e("puxada-neutra-fechada", "Costas", 3, "6-10", "2-3 min", { notas: "Triângulo, pegada neutra; usar straps. " + "Cotovelo protegido: começar leve (RIR 3)" }),
     e("remada-inclinada-articulada", "Costas", 3, "8-12", "2 min", { nome: "Remada inclinada articulada", notas: "Aparelho novo: calibrar a carga (RIR 2)" }),
     e("elevacao-lateral-em-pe-maquina", "Deltoides", 4, "12-20", "60-90 s", { nome: "Elevação lateral em pé (máquina)", notas: "Aparelho novo: calibrar a carga (RIR 2)" }),
     e("face-pull-polia", "Postura", 3, "12-20", "60-90 s", { partida: "12" }),
-    e("rosca-scott", "Bíceps", 4, "8-12", "60 s", { bisetCom: 7, notas: BISET + " (máquina)" }),
-    e("triceps-banco-maquina", "Tríceps", 3, "10-15", "60 s", { nome: "Tríceps banco na máquina", bisetCom: 6, notas: BISET + " (aparelho novo: calibrar a carga)" }),
+    e("rosca-bayesian-polia", "Bíceps", 4, "10-15", "60 s", { bisetCom: 7, notas: BISET + " (unilateral). " + "Cotovelo protegido: começar leve (RIR 3)" }),
+    e("triceps-corda", "Tríceps", 3, "10-15", "60 s", { bisetCom: 6, notas: BISET + " (pushdown, cotovelo junto ao corpo). Cotovelo protegido: começar leve (RIR 3)" }),
   ],
   B: [
     e("hack-squat", "Quadríceps", 4, "5-8", "2-3 min"),
@@ -104,10 +104,10 @@ const MESO3: Record<SessaoTreino, Lista> = {
   ],
   C: [
     e("multi-press-hoist", "Peito", 4, "5-8", "2-3 min", { nome: "Supino multi-press Hoist", notas: "Aparelho novo: calibrar a carga (RIR 2)" }),
-    e("desenvolvimento-sentado-halteres", "Deltoides", 4, "6-10", "2-3 min", { notas: "Carga registrada por halter" }),
+    e("desenvolvimento-maquina", "Deltoides", 4, "6-10", "2-3 min", { notas: "Cotovelo protegido: pegada frouxa, começar leve (RIR 3)" }),
     e("crossover-polia-alta", "Peito", 3, "10-15", "90 s"),
-    e("elevacao-lateral-banco-inclinado", "Deltoides", 4, "12-20", "60 s", { nome: "Elevação lateral no banco inclinado (de lado)", notas: "Carga registrada por halter" }),
-    e("triceps-overhead-polia-corda", "Tríceps", 4, "10-15", "60-90 s"),
+    e("elevacao-lateral-polia-unilateral", "Deltoides", 4, "12-20", "60 s", { nome: "Elevação lateral na polia (unilateral)", notas: "Alça no punho, pegada frouxa; carga por lado. Cotovelo protegido: começar leve (RIR 3)" }),
+    e("triceps-corda", "Tríceps", 4, "10-15", "60-90 s", { notas: "Pushdown, cotovelo junto ao corpo. Cotovelo protegido: começar leve (RIR 3)" }),
     e("peck-deck", "Peito", 4, "10-15", "90 s"),
   ],
   D: [
@@ -117,7 +117,7 @@ const MESO3: Record<SessaoTreino, Lista> = {
     e("crucifixo-inverso-maquina", "Postura", 4, "12-20", "60-90 s"),
     e("y-raise-prono", "Postura", 3, "12-15", "60 s", { partida: "5" }),
     e("extensao-toracica-prono", "Postura", 3, "8-12", "60 s", { pesoCorporal: true }),
-    e("rosca-inclinada-halteres", "Bíceps", 4, "10-12", "60-90 s", { notas: "Carga registrada por halter" }),
+    e("rosca-polia-baixa-corda", "Bíceps", 4, "10-12", "60-90 s", { nome: "Rosca na polia baixa com corda (pegada neutra)", notas: "Cotovelo protegido: começar leve (RIR 3)" }),
   ],
   E: [
     e("agachamento-smith", "Quadríceps", 3, "6-10", "2-3 min"),
