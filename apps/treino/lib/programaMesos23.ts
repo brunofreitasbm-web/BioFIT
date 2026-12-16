@@ -86,13 +86,13 @@ const MESO2: Record<SessaoTreino, Lista> = {
 
 const MESO3: Record<SessaoTreino, Lista> = {
   A: [
-    e("supino-inclinado-maquina", "Peito", 3, "5-8", "2-3 min", { partida: "55", notas: "Referência do Meso 1: 55×9" }),
+    e("supino-inclinado-hoist", "Peito", 3, "5-8", "2-3 min", { nome: "Supino inclinado Hoist", notas: "Aparelho novo: calibrar a carga (RIR 2)" }),
     e("puxada-frente-pronada", "Costas", 3, "6-10", "2-3 min", { partida: "75", notas: "Referência do Meso 1: 75×8" }),
-    e("remada-apoio-peito-maquina", "Costas", 3, "8-12", "2 min"),
-    e("elevacao-lateral-halteres", "Deltoides", 4, "12-20", "60-90 s", { nome: "Elevação lateral com halteres", notas: "Carga registrada por halter" }),
+    e("remada-inclinada-articulada", "Costas", 3, "8-12", "2 min", { nome: "Remada inclinada articulada", notas: "Aparelho novo: calibrar a carga (RIR 2)" }),
+    e("elevacao-lateral-em-pe-maquina", "Deltoides", 4, "12-20", "60-90 s", { nome: "Elevação lateral em pé (máquina)", notas: "Aparelho novo: calibrar a carga (RIR 2)" }),
     e("face-pull-polia", "Postura", 3, "12-20", "60-90 s", { partida: "12" }),
     e("rosca-scott", "Bíceps", 4, "8-12", "60 s", { bisetCom: 7, notas: BISET + " (máquina)" }),
-    e("triceps-corda", "Tríceps", 3, "10-15", "60 s", { bisetCom: 6, notas: BISET + " (pushdown)" }),
+    e("triceps-banco-maquina", "Tríceps", 3, "10-15", "60 s", { nome: "Tríceps banco na máquina", bisetCom: 6, notas: BISET + " (aparelho novo: calibrar a carga)" }),
   ],
   B: [
     e("hack-squat", "Quadríceps", 4, "5-8", "2-3 min"),
@@ -100,10 +100,10 @@ const MESO3: Record<SessaoTreino, Lista> = {
     e("leg-press-45", "Quadríceps", 3, "8-12", "2 min"),
     e("elevacao-pelvica-maquina", "Glúteo", 4, "6-10", "90 s"),
     e("panturrilha-em-pe", "Panturrilha", 5, "8-12", "60 s"),
-    e("abdominal-polia-alta", "Core", 3, "8-12", "60 s"),
+    e("abdominal-maquina", "Core", 3, "8-12", "60 s", { nome: "Abdominal na máquina", notas: "Aparelho novo: calibrar a carga" }),
   ],
   C: [
-    e("supino-maquina-convergente", "Peito", 4, "5-8", "2-3 min"),
+    e("multi-press-hoist", "Peito", 4, "5-8", "2-3 min", { nome: "Supino multi-press Hoist", notas: "Aparelho novo: calibrar a carga (RIR 2)" }),
     e("desenvolvimento-sentado-halteres", "Deltoides", 4, "6-10", "2-3 min", { notas: "Carga registrada por halter" }),
     e("crossover-polia-alta", "Peito", 3, "10-15", "90 s"),
     e("elevacao-lateral-banco-inclinado", "Deltoides", 4, "12-20", "60 s", { nome: "Elevação lateral no banco inclinado (de lado)", notas: "Carga registrada por halter" }),
@@ -112,7 +112,7 @@ const MESO3: Record<SessaoTreino, Lista> = {
   ],
   D: [
     e("graviton-neutra", "Costas", 3, "5-8", "2-3 min", { notas: "Registrar a ASSISTÊNCIA: progredir = diminuir o número" }),
-    e("remada-maquina-neutra", "Costas", 3, "8-12", "2 min"),
+    e("remada-sentada-hoist", "Costas", 3, "8-12", "2 min", { nome: "Remada sentada Hoist", notas: "Aparelho novo: calibrar a carga (RIR 2)" }),
     e("remada-alta-polia-corda", "Postura", 3, "12-15", "90 s", { nome: "Remada alta na polia (corda)" }),
     e("crucifixo-inverso-maquina", "Postura", 4, "12-20", "60-90 s"),
     e("y-raise-prono", "Postura", 3, "12-15", "60 s", { partida: "5" }),
