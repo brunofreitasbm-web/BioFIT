@@ -58,6 +58,10 @@ const SECUNDARIOS: Record<string, Partial<Record<GrupoMuscular, number>>> = {
   "remada-alta-polia-corda": { Deltoides: MEIA },
   "pullover-polia": { Tríceps: MEIA },
   "crucifixo-polia-baixa": { Deltoides: MEIA },
+  "supino-inclinado-hoist": PRESS_PEITO,
+  "multi-press-hoist": PRESS_PEITO,
+  "remada-inclinada-articulada": PUXADA,
+  "remada-sentada-hoist": PUXADA,
 };
 
 // Fotos início/fim do free-exercise-db (Unlicense) — ver NOTICE.md e
