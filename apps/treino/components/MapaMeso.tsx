@@ -3,12 +3,13 @@ import { Card } from "@/components/ui/Card";
 import { RODADA_DELOAD, SESSOES_POR_RODADA, type StatusPrograma } from "@/lib/program";
 import { SESSOES } from "@/lib/exercicios";
 import { labelRodada } from "@/lib/motivacao";
-import { gradeDoMeso } from "@/components/ui/gradeMeso";
+import { celulasPorLetra, type SessaoNoMeso } from "@/lib/mapaMeso";
+import type { SessaoTreino } from "@/lib/tipos";
 
-// Mapa do meso: cada quadrado é uma sessão (linhas = rodadas, colunas = A–E); o número é o dia
-// do mês em que foi feita. Ocupa a Visão Geral do Relatório.
-export function MapaMeso({ status, dias }: { status: StatusPrograma; dias: string[] }) {
-  const grade = gradeDoMeso(status, dias);
+// Mapa do meso: cada quadrado é uma sessão (linhas = rodadas, colunas = a letra A–E treinada); o
+// número é o dia do mês em que foi feita. Ocupa a Visão Geral do Relatório.
+export function MapaMeso({ status, sessoes, daVez }: { status: StatusPrograma; sessoes: SessaoNoMeso[]; daVez: SessaoTreino | null }) {
+  const grade = celulasPorLetra(sessoes, daVez);
   return (
     <Card as="section" aria-label={`Mapa do meso ${status.meso}`}>
       <div className="mb-3 flex items-baseline justify-between">

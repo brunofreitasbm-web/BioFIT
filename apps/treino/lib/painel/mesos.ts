@@ -1,9 +1,9 @@
 import { sessoesConcluidasEm } from "../dados";
 import { getSessaoCompleta, SESSOES } from "../exercicios";
-import { mapaMesoDe } from "../mapaMeso";
+import { mapaMesoDe, type SessaoNoMeso } from "../mapaMeso";
 import { DATA_FIM_MESO_1, SESSOES_POR_MESO, SESSOES_POR_RODADA, RODADAS_TREINO, type StatusPrograma } from "../program";
 import { calcularFrequenciaPorSessao, calcularVolumePorGrupo } from "../relatorio";
-import type { GrupoMuscular, SerieRegistrada } from "../tipos";
+import type { GrupoMuscular, SerieRegistrada, SessaoTreino } from "../tipos";
 import type { DadosTreino } from "../dados";
 
 // Visão da trilha para o painel: o que cada meso prescreve por semana e o que foi feito de fato,
@@ -33,7 +33,8 @@ export interface FrequenciaTipo {
 
 export interface DadosMesos {
   status: StatusPrograma;
-  dias: string[]; // dia do mês de cada sessão feita no meso atual (para o MapaMeso)
+  sessoesMeso: SessaoNoMeso[]; // dia e letra de cada sessão feita no meso atual (para o MapaMeso)
+  daVez: SessaoTreino | null; // letra que a fila indica a seguir
   mesos: ResumoMeso[];
   frequencia: FrequenciaTipo[];
 }
@@ -73,7 +74,7 @@ function semanasEntre(datas: string[]): number | null {
 
 export function montarMesos(h: Pick<DadosTreino, "log" | "sessoes" | "dataInicio">, hojeISO: string): DadosMesos | null {
   if (!h.dataInicio) return null;
-  const { status, dias } = mapaMesoDe(h, h.dataInicio, hojeISO);
+  const { status, sessoes: sessoesMeso, daVez } = mapaMesoDe(h, h.dataInicio, hojeISO);
   const mapa = mesoDeCadaSessao(h, h.dataInicio);
 
   const seriesPorMeso = new Map<number, SerieRegistrada[]>();
@@ -113,5 +114,5 @@ export function montarMesos(h: Pick<DadosTreino, "log" | "sessoes" | "dataInicio
   const frequencia = calcularFrequenciaPorSessao("tudo", hoje, h.sessoes)
     .filter((f) => f.tipo !== "PPL")
     .map((f) => ({ tipo: f.tipo, sessoes: f.sessoesConcluidas, ultimaData: f.ultimaData }));
-  return { status, dias, mesos, frequencia };
+  return { status, sessoesMeso, daVez, mesos, frequencia };
 }
