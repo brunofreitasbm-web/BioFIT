@@ -1,23 +1,43 @@
 import { describe, expect, it } from "vitest";
 import { SESSOES_POR_MESO } from "./program";
-import { celulasDoMeso, diasDoMeso, mapaMesoDe } from "./mapaMeso";
+import { celulasDoMeso, celulasPorLetra, mapaMesoDe, sessoesDoMeso } from "./mapaMeso";
 import type { RegistroSessao } from "./tipos";
 
-describe("diasDoMeso", () => {
+describe("sessoesDoMeso", () => {
+  const dia = (data: string, tipo: "A" | "B" | "C" | "D" | "E" = "A") => ({ data, tipo });
+
   it("as sessões depois do corte entram no meso 2, na ordem", () => {
-    expect(diasDoMeso(2, ["2026-10-27", "2026-10-28", "2026-11-02"])).toEqual(["27", "28", "02"]);
+    const r = sessoesDoMeso(2, [dia("2026-10-27", "A"), dia("2026-10-28", "B"), dia("2026-11-02", "C")]);
+    expect(r).toEqual([{ dia: "27", tipo: "A" }, { dia: "28", tipo: "B" }, { dia: "02", tipo: "C" }]);
   });
 
   it("a 26ª sessão depois do corte já é do meso 3", () => {
-    // 26 dias consecutivos a partir do corte: dia (DD) de cada um, na ordem.
-    const datas = Array.from({ length: 26 }, (_, i) => new Date(Date.UTC(2026, 9, 27 + i)).toISOString().slice(0, 10));
-    const dd = datas.map((d) => d.slice(8, 10));
-    expect(diasDoMeso(2, datas)).toEqual(dd.slice(0, 25));
-    expect(diasDoMeso(3, datas)).toEqual([dd[25]]);
+    const datas = Array.from({ length: 26 }, (_, i) => dia(new Date(Date.UTC(2026, 9, 27 + i)).toISOString().slice(0, 10)));
+    expect(sessoesDoMeso(2, datas)).toHaveLength(25);
+    expect(sessoesDoMeso(3, datas)).toEqual([{ dia: datas[25].data.slice(8, 10), tipo: "A" }]);
   });
 
   it("meso 1 não tem sessões neste mapa", () => {
-    expect(diasDoMeso(1, ["2026-10-27"])).toEqual([]);
+    expect(sessoesDoMeso(1, [dia("2026-10-27")])).toEqual([]);
+  });
+});
+
+describe("celulasPorLetra", () => {
+  it("cada sessão cai na coluna da sua letra, mesmo fora da fila", () => {
+    // A, B feitas; treinou E antes de C: o E marca a coluna E, e a da vez é o A.
+    const g = celulasPorLetra([{ dia: "17", tipo: "A" }, { dia: "18", tipo: "B" }, { dia: "19", tipo: "E" }], "A");
+    expect(g[0][0]).toEqual({ estado: "feita", dia: "17" });
+    expect(g[0][1]).toEqual({ estado: "feita", dia: "18" });
+    expect(g[0][2]).toEqual({ estado: "pendente", dia: null });
+    expect(g[0][4]).toEqual({ estado: "feita", dia: "19" });
+    expect(g[1][0].estado).toBe("daVez");
+  });
+
+  it("a mesma letra repetida vai para a rodada seguinte", () => {
+    const g = celulasPorLetra([{ dia: "01", tipo: "C" }, { dia: "08", tipo: "C" }], "D");
+    expect(g[0][2].dia).toBe("01");
+    expect(g[1][2].dia).toBe("08");
+    expect(g[0][3].estado).toBe("daVez");
   });
 });
 
@@ -55,14 +75,15 @@ describe("mapaMesoDe", () => {
       "2026-10-27": [sessao("2026-10-27", "A")],
       "2026-10-29": [sessao("2026-10-29", "B")],
     };
-    const { status, dias } = mapaMesoDe({ log: [], sessoes }, "2026-10-04", "2026-10-30");
+    const { status, sessoes: doMeso, daVez } = mapaMesoDe({ log: [], sessoes }, "2026-10-04", "2026-10-30");
     expect(status).toMatchObject({ meso: 2, rodada: 1, concluidasNaRodada: 2 });
-    expect(dias).toEqual(["27", "29"]);
+    expect(doMeso).toEqual([{ dia: "27", tipo: "A" }, { dia: "29", tipo: "B" }]);
+    expect(daVez).toBe("C");
   });
 
   it("sem sessões depois do corte, o mapa do meso 2 fica sem dias", () => {
-    const { status, dias } = mapaMesoDe({ log: [], sessoes: { "2026-10-26": [sessao("2026-10-26", "E")] } }, "2026-10-04", "2026-10-27");
+    const { status, sessoes: doMeso } = mapaMesoDe({ log: [], sessoes: { "2026-10-26": [sessao("2026-10-26", "E")] } }, "2026-10-04", "2026-10-27");
     expect(status.meso).toBe(2);
-    expect(dias).toEqual([]);
+    expect(doMeso).toEqual([]);
   });
 });

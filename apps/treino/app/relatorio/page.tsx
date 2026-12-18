@@ -30,7 +30,7 @@ export default function RelatorioPage() {
   const [historicoCompleto, setHistoricoCompleto] = useState(false);
   const versaoDados = useDadosAtualizados();
 
-  const [mapaMeso, setMapaMeso] = useState<{ status: StatusPrograma; dias: string[] } | null>(null);
+  const [mapaMeso, setMapaMeso] = useState<ReturnType<typeof mapaMesoDe> | null>(null);
 
   const [bike, setBike] = useState<ResumoBike>({ minutos: 0, sessoes: 0 });
   const [forca, setForca] = useState<ResumoForca>({ sessoes: [], concluidas: 0, minutos: 0 });
@@ -57,7 +57,7 @@ export default function RelatorioPage() {
         <RelatorioTabs />
       </header>
 
-      {mapaMeso && <MapaMeso status={mapaMeso.status} dias={mapaMeso.dias} />}
+      {mapaMeso && <MapaMeso status={mapaMeso.status} sessoes={mapaMeso.sessoes} daVez={mapaMeso.daVez} />}
 
       <SeletorPeriodo valor={periodo} onChange={setPeriodo} />
 

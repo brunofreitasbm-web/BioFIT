@@ -67,7 +67,7 @@ export function AbaMesos({ d }: { d: DadosMesos | null }) {
   return (
     <div className="grid gap-4 lg:grid-cols-2">
       <div className="lg:col-span-2">
-        <MapaMeso status={d.status} dias={d.dias} />
+        <MapaMeso status={d.status} sessoes={d.sessoesMeso} daVez={d.daVez} />
       </div>
 
       <Cartao titulo="Os mesos lado a lado" sub="Séries diretas por semana: uma rodada (A a E) equivale a uma semana.">
