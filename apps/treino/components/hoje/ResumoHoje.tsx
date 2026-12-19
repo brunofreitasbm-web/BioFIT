@@ -21,6 +21,7 @@ import type { SessaoTreino } from "@/lib/tipos";
 import { Card } from "@/components/ui/Card";
 import { ProntidaoBanner } from "@/components/ProntidaoBanner";
 import { MiniSerie } from "@/components/hoje/MiniSerie";
+import { Explica } from "@/components/hoje/Explica";
 
 interface ResumoHojeProps {
   sessao: SessaoTreino | null;
@@ -152,6 +153,7 @@ function CardTreino(p: ResumoHojeProps & { ajuste: Prontidao["ajuste"] }) {
       </div>
 
       {ajusteTxt && <p className="mt-3 text-[13px] leading-5 text-on-solid">{ajusteTxt}</p>}
+      {ajusteTxt && !p.ignorarProntidao && <p className="mt-1 text-xs leading-5 text-on-solid/80">RIR é quantas repetições ainda sobrariam antes de falhar. RIR +1 é parar uma repetição mais longe da falha.</p>}
 
       <button
         type="button"
@@ -197,6 +199,7 @@ function BlocosGarmin(p: ResumoHojeProps & { defasado: boolean }) {
           </div>
         )}
         {p.defasado && <p className="mt-2 text-xs text-ink-muted">O último dado não é de hoje. Escolha a carga pelo que o corpo diz.</p>}
+        <Explica metrica="prontidao" nivel={p.defasado ? "sem_dado" : p.prontidao?.nivel === "normal" ? "bom" : p.prontidao?.nivel === "atencao" ? "atencao" : p.prontidao?.nivel === "baixa" ? "alerta" : "sem_dado"} />
         {p.prontidao?.ajuste && (
           <div className="mt-3 -mb-3">
             <ProntidaoBanner prontidao={p.prontidao} ignorado={p.ignorarProntidao} onAlternar={p.onAlternarProntidao} />
@@ -208,12 +211,14 @@ function BlocosGarmin(p: ResumoHojeProps & { defasado: boolean }) {
         <Titulo rotulo="Sono" nivel={nSono} />
         <Valor valor={sono !== null ? `${String(sono).replace(".", ",")} h` : "—"} detalhe={b.sonoScore != null ? `nota ${b.sonoScore}` : null} />
         <MiniSerie tipo="barras" valores={ultimosDias(p.dias, p.hojeISO, "sonoHoras")} rotulo="Horas de sono nos últimos 7 dias" className="mt-2" />
+        <Explica metrica="sono" nivel={nSono} />
       </Card>
 
       <Card compacto>
         <Titulo rotulo="Body Battery" nivel={nBb} />
         <Valor valor={bb !== null ? String(bb) : "—"} detalhe="ao acordar" />
         <MiniSerie tipo="barras" valores={ultimosDias(p.dias, p.hojeISO, "bodyBatteryAcordar")} rotulo="Body Battery ao acordar nos últimos 7 dias" className="mt-2" />
+        <Explica metrica="bodyBattery" nivel={nBb} />
       </Card>
 
       <Card className="col-span-2">
@@ -233,6 +238,7 @@ function BlocosGarmin(p: ResumoHojeProps & { defasado: boolean }) {
         {p.vfc?.mediaRecenteMs != null && (
           <p className="mt-2 text-xs text-ink-muted">Média de 7 dias: {String(Math.round(p.vfc.mediaRecenteMs * 10) / 10).replace(".", ",")} ms. A VFC só pesa na prontidão com histórico suficiente.</p>
         )}
+        <Explica metrica="vfc" nivel={nVfc} />
       </Card>
     </>
   );
