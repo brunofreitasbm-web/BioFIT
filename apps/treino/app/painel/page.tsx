@@ -8,6 +8,8 @@ import { AbaMesos } from "@/components/painel/AbaMesos";
 import { AbaHoje } from "@/components/painel/AbaHoje";
 import { AbaRecuperacao } from "@/components/painel/AbaRecuperacao";
 import { AbaRoadmap } from "@/components/painel/AbaRoadmap";
+import { AbaMontar } from "@/components/painel/AbaMontar";
+import { gruposAbaixo } from "@/lib/montarTreino";
 import { cn } from "@/lib/cn";
 import { somaDias } from "@/lib/datas";
 import { cruzarIntervalos, type MedicaoCorpo } from "@/lib/painel/intervalos";
@@ -15,7 +17,7 @@ import { montarDadosPainel } from "@/lib/painel/dados";
 import type { DadosMesos } from "@/lib/painel/mesos";
 import type { DiaForca, PainelGarmin } from "@/lib/painel/tipos";
 
-const ABAS = ["Hoje", "Recuperação", "Carga", "Mesos", "Cruzamentos", "Corpo", "Roadmap"] as const;
+const ABAS = ["Hoje", "Recuperação", "Carga", "Mesos", "Cruzamentos", "Corpo", "Roadmap", "Montar treino"] as const;
 type Aba = (typeof ABAS)[number];
 const PERIODOS = [
   { rotulo: "30 dias", dias: 30 },
@@ -56,6 +58,7 @@ export default function Painel() {
   }, []);
 
   const carregado = estado.tipo === "ok" ? estado.dados : null;
+  const abaixoDaMeta = useMemo(() => gruposAbaixo(carregado?.mesos?.mesos.find((m) => m.atual)?.grupos ?? []), [carregado]);
   const dados = useMemo(() => (carregado ? montarDadosPainel(carregado.garmin, carregado.forca) : null), [carregado]);
   const intervalos = useMemo(() => (carregado && dados ? cruzarIntervalos(carregado.corpo, carregado.forca, dados.painel.dias) : []), [carregado, dados]);
 
@@ -134,8 +137,10 @@ export default function Painel() {
             {aba === "Cruzamentos" && <AbaCruzamentos d={dados} />}
             {aba === "Corpo" && <AbaCorpo corpo={carregado.corpo} intervalos={intervalos} />}
             {aba === "Roadmap" && <AbaRoadmap />}
+            {aba === "Montar treino" && <AbaMontar abaixo={abaixoDaMeta} />}
           </div>
         )}
+        {estado.tipo !== "ok" && aba === "Montar treino" && <AbaMontar abaixo={[]} />}
       </div>
     </div>
   );
