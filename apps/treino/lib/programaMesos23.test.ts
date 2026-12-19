@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { getExercicio, getSessaoCompleta, SESSOES } from "./exercicios";
 
-const mesos = [2, 3] as const;
+const mesos = [2, 3, 4] as const;
 
-describe("mesos 2 e 3", () => {
+describe("mesos 2, 3 e 4", () => {
   it("ids de exercícios que saíram do programa continuam resolvendo para o histórico", () => {
     expect(getExercicio("triceps-frances-halter")?.grupoMuscular).toBe("Tríceps");
     for (const id of ["supino-reto-halteres", "supino-inclinado-halteres"]) {
@@ -64,13 +64,13 @@ describe("mesos 2 e 3", () => {
 describe("alternância dos demais mesos", () => {
   const ids = (meso: number) => SESSOES.map((s) => getSessaoCompleta(s, meso).map((e) => e.id));
 
-  it("mesos ímpares repetem a variação do meso 1 e os pares repetem a do meso 4", () => {
+  it("mesos ímpares a partir do 5 repetem a variação do meso 1 e os pares a partir do 6 repetem a do meso 2", () => {
     expect(ids(5)).toEqual(ids(1));
     expect(ids(7)).toEqual(ids(1));
-    expect(ids(6)).toEqual(ids(4));
+    expect(ids(8)).toEqual(ids(6));
   });
 
-  it("meso 4 não é igual ao meso 1: a alternância de fato troca exercícios", () => {
+  it("meso 4 não é igual ao meso 1", () => {
     expect(ids(4)).not.toEqual(ids(1));
   });
 });
