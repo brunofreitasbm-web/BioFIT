@@ -8,6 +8,8 @@ import { AbaMesos } from "@/components/painel/AbaMesos";
 import { AbaHoje } from "@/components/painel/AbaHoje";
 import { AbaRecuperacao } from "@/components/painel/AbaRecuperacao";
 import { AbaRoadmap } from "@/components/painel/AbaRoadmap";
+import { RoadmapPrevisoes } from "@/components/painel/RoadmapPrevisoes";
+import type { ExercicioE1rm, MetaGrupo } from "@/lib/painel/previsoes";
 import { AbaMontar } from "@/components/painel/AbaMontar";
 import { gruposAbaixo } from "@/lib/montarTreino";
 import { cn } from "@/lib/cn";
@@ -31,6 +33,8 @@ interface Carregado {
   forca: DiaForca[];
   corpo: MedicaoCorpo[];
   mesos: DadosMesos | null;
+  metas: MetaGrupo[];
+  e1rm: ExercicioE1rm[];
   avisos: string[];
 }
 type Estado = { tipo: "carregando" } | { tipo: "vazio"; msg: string } | { tipo: "erro" } | { tipo: "ok"; dados: Carregado };
@@ -48,7 +52,7 @@ export default function Painel() {
         return r.json();
       })
       .then((j) => {
-        if (j?.disponivel) setEstado({ tipo: "ok", dados: { garmin: j.garmin, forca: j.forca ?? [], corpo: j.corpo ?? [], mesos: j.mesos ?? null, avisos: j.avisos ?? [] } });
+        if (j?.disponivel) setEstado({ tipo: "ok", dados: { garmin: j.garmin, forca: j.forca ?? [], corpo: j.corpo ?? [], mesos: j.mesos ?? null, metas: j.metas ?? [], e1rm: j.e1rm ?? [], avisos: j.avisos ?? [] } });
         else setEstado({ tipo: "vazio", msg: j?.motivo ?? "Sem dados." });
       })
       .catch((e) => {
@@ -136,7 +140,12 @@ export default function Painel() {
             {aba === "Mesos" && <AbaMesos d={carregado.mesos} />}
             {aba === "Cruzamentos" && <AbaCruzamentos d={dados} />}
             {aba === "Corpo" && <AbaCorpo corpo={carregado.corpo} intervalos={intervalos} />}
-            {aba === "Roadmap" && <AbaRoadmap />}
+            {aba === "Roadmap" && (
+              <>
+                <RoadmapPrevisoes mesos={carregado.mesos} metas={carregado.metas} e1rm={carregado.e1rm} hoje={dados.hoje} />
+                <AbaRoadmap />
+              </>
+            )}
             {aba === "Montar treino" && <AbaMontar abaixo={abaixoDaMeta} />}
           </div>
         )}
