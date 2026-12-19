@@ -1,6 +1,7 @@
 import { SESSOES_TREINO, type ExercicioEfetivo, type GrupoMuscular, type SessaoTreino, type SlotPrograma, type VariacaoExercicio } from "./tipos";
 import { EXERCICIOS_PPL_V4 } from "./arquivo/pplV4";
 import { PROGRAMA_MESOS_23, type DefExercicioMeso } from "./programaMesos23";
+import { MESO4 } from "./programaMeso4";
 
 // Fonte: "Treinos/programa_ULPPL_meso1.xlsx" (aba "Sessões").
 //
@@ -282,10 +283,11 @@ function efetivoDoDef(sessao: SessaoTreino, ordem: number, d: DefExercicioMeso):
   };
 }
 
-// Mesos 2 e 3 do plano de hipertrofia vêm de `programaMesos23.ts` (prescrição própria por
+// Meso 4 vem de `programaMeso4.ts`. Mesos 2 e 3 do plano de hipertrofia vêm de `programaMesos23.ts` (prescrição própria por
 // exercício). Os demais mesos seguem exatamente a regra original (ímpar = meso1, par = meso2).
 export function getSessaoCompleta(sessao: SessaoTreino, meso: number): ExercicioEfetivo[] {
   if (meso === 2 || meso === 3) return PROGRAMA_MESOS_23[meso][sessao].map((d, i) => efetivoDoDef(sessao, i + 1, d));
+  if (meso === 4) return MESO4[sessao].map((d, i) => efetivoDoDef(sessao, i + 1, d));
   return SLOTS.filter((s) => s.sessao === sessao)
     .sort((a, b) => a.ordem - b.ordem)
     .map((slot) => {
