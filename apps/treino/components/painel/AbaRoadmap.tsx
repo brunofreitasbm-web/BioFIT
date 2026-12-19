@@ -25,7 +25,7 @@ const ITENS: Item[] = [
   { titulo: "Glicemia contínua (CGM) × treino e sono", texto: "Se o senhor usar sensor, mostra o efeito do treino em jejum e da ceia no sono.", status: "ideia" },
   { titulo: "Clima e calor na hora do treino", texto: "FC mais alta em dia quente não é perda de forma. Belém pede essa correção.", status: "ideia" },
   { titulo: "Fotos de progresso alinhadas à bioimpedância", texto: "Foto de cada data de medição ao lado dos números.", status: "ideia" },
-  { titulo: "Previsão de e1RM para 8 semanas", texto: "Regressão sobre o histórico de cada exercício, com faixa de incerteza.", status: "ideia" },
+  { titulo: "Previsão de e1RM e simulador", texto: "Tendência linear dos últimos 60 dias, projeção para 4 semanas e simulador de séries extras e de ganho de carga. A faixa de incerteza ainda não aparece.", status: "no painel" },
   { titulo: "Detector de overreaching não funcional", texto: "ACWR alto com VFC abaixo do normal por 5 dias seguidos.", status: "ideia" },
   { titulo: "Relatório semanal em PDF", texto: "Resumo de recuperação, carga e corpo da semana para guardar ou enviar.", status: "ideia" },
 ];
