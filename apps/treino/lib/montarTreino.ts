@@ -12,7 +12,9 @@ export type Equipamento = "Máquina" | "Polia" | "Halteres" | "Hoist" | "Smith" 
 export type ObjetivoId = "recomp" | "hiper" | "forca";
 // `pegada`: exige segurar firme (barra, alça, halter, corda) — sobrecarrega os tendões do cotovelo
 // e do punho (epicondilite lateral e medial) mesmo quando o exercício não é de braço.
-interface Ex { nome: string; grupo: GrupoMuscular; eq: Equipamento; regioes: Regiao[]; alt: string[]; novo?: boolean; pegada?: true }
+interface Ex { nome: string; grupo: GrupoMuscular; eq: Equipamento; regioes: Regiao[]; alt: string[]; novo?: boolean; pegada?: true; faixa?: [reps: string, descanso: string] }
+// `faixa`: reps e descanso próprios quando o exercício entra por troca (ex.: elevação lateral no
+// lugar de um desenvolvimento não herda a faixa 8-12 do composto).
 type Base = [id: string, series: number, reps: string, descanso: string, extra?: { partida?: string; pc?: number; bi?: string }];
 
 const CAT: Record<string, Ex> = {
@@ -32,7 +34,7 @@ const CAT: Record<string, Ex> = {
  "graviton-neutra": { nome: "Graviton pegada neutra (assistido)", grupo: "Costas", eq: "Máquina", regioes: ["cotovelo","ombro"], alt: ["remada-sentada-hoist","remada-cavalinho-apoio-peito"], pegada: true },
  "remada-sentada-hoist": { nome: "Remada sentada Hoist", grupo: "Costas", eq: "Hoist", regioes: [], alt: ["remada-cavalinho-apoio-peito"], novo: true, pegada: true },
  "elevacao-lateral-halteres": { nome: "Elevação lateral com halteres", grupo: "Deltoides", eq: "Halteres", regioes: ["ombro"], alt: ["elevacao-lateral-em-pe-maquina"], novo: true, pegada: true },
- "elevacao-lateral-em-pe-maquina": { nome: "Elevação lateral em pé (máquina)", grupo: "Deltoides", eq: "Máquina", regioes: ["ombro"], alt: [], novo: true },
+ "elevacao-lateral-em-pe-maquina": { nome: "Elevação lateral em pé (máquina)", grupo: "Deltoides", eq: "Máquina", regioes: ["ombro"], alt: [], novo: true, faixa: ["12-20", "60-90 s"] },
  "elevacao-lateral-banco-inclinado": { nome: "Elevação lateral no banco inclinado (de lado)", grupo: "Deltoides", eq: "Halteres", regioes: ["ombro"], alt: ["elevacao-lateral-em-pe-maquina"], novo: true, pegada: true },
  "elevacao-lateral-polia-unilateral": { nome: "Elevação lateral na polia (unilateral)", grupo: "Deltoides", eq: "Polia", regioes: ["ombro","cotovelo"], alt: ["elevacao-lateral-em-pe-maquina"], novo: true, pegada: true },
  "desenvolvimento-arnold": { nome: "Desenvolvimento Arnold", grupo: "Deltoides", eq: "Halteres", regioes: ["ombro","cotovelo"], alt: ["elevacao-lateral-em-pe-maquina"], pegada: true },
@@ -145,7 +147,8 @@ export function montarPlano(e: Entrada): Plano {
       if (fin === orig && dorN === 1) notas.push("Dor leve: começar leve (RIR 3)");
       if (fin !== orig) notas.push(protecao ? "Aparelho trocado: calibrar a carga" : "Aparelho trocado: calibrar a carga (RIR 2)");
       if (protecao) notas.push(`${nomeRegiao(protecao).replace(/^./, (c) => c.toUpperCase())} protegido: straps ou pegada frouxa, punho neutro; dor até 3/10 na série e sem piora no dia seguinte, senão pare o exercício`);
-      linhas.push({ ordem: 0, id: fin, nome: CAT[fin].nome, grupo: CAT[fin].grupo, series, reps, descanso, partida: ex?.partida, pc: !!ex?.pc, bi: ex?.bi ?? null, bisetCom: 0, novo: !!CAT[fin].novo, notas, trocado: fin !== orig, extra: false, cortado: false, ...(protecao ? { protecao } : {}) });
+      const [repsFin, descansoFin] = fin !== orig && CAT[fin].faixa ? CAT[fin].faixa! : [reps, descanso];
+      linhas.push({ ordem: 0, id: fin, nome: CAT[fin].nome, grupo: CAT[fin].grupo, series, reps: repsFin, descanso: descansoFin, partida: ex?.partida, pc: !!ex?.pc, bi: ex?.bi ?? null, bisetCom: 0, novo: !!CAT[fin].novo, notas, trocado: fin !== orig, extra: false, cortado: false, ...(protecao ? { protecao } : {}) });
     }
     const dado: Record<string, number> = {};
     for (const x of linhas) if (e.abaixo.includes(x.grupo) && !(dado[x.grupo] ?? 0) && x.series < 5 && x.grupo !== "Core") { x.series++; x.extra = true; dado[x.grupo] = 1; }
