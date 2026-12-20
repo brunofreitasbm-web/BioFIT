@@ -1,7 +1,7 @@
 import { sessoesConcluidasEm } from "./dados";
 import { SESSOES } from "./exercicios";
 import type { SessaoTreino } from "./tipos";
-import { DATA_FIM_MESO_1, getStatusPrograma, proximaDaFila, RODADA_DELOAD, SESSOES_POR_MESO, SESSOES_POR_RODADA, type Historico, type StatusPrograma } from "./program";
+import { DATA_FIM_MESO_1, getStatusPrograma, indicesNoPrograma, proximaDaFila, RODADA_DELOAD, SESSOES_POR_MESO, SESSOES_POR_RODADA, type Historico, type StatusPrograma } from "./program";
 
 type EstadoCelula = "feita" | "daVez" | "pendente";
 
@@ -16,14 +16,15 @@ export interface SessaoNoMeso {
 }
 
 // Sessões (dia + letra) do meso `meso`, na ordem em que foram feitas. `sessoes` são as concluídas
-// depois de DATA_FIM_MESO_1, em ordem; a j-ésima é a sessão 25 + j do programa (as 25 anteriores
-// formam o meso 1 encerrado), então cai no meso floor((25 + j) / 25) + 1.
+// depois de DATA_FIM_MESO_1, em ordem; a posição de cada uma no programa vem de `indicesNoPrograma`
+// (que respeita os mesos encerrados antes da hora) e o meso é floor(posição / 25) + 1.
 // Antes do corte não há sessões do meso 1 aqui: o mapa de um meso 1 fica sem dias.
 export function sessoesDoMeso(meso: number, sessoes: { data: string; tipo: SessaoTreino }[]): SessaoNoMeso[] {
   const doMeso: SessaoNoMeso[] = [];
+  const indices = indicesNoPrograma(sessoes.map((s) => s.data));
   sessoes.forEach((s, j) => {
-    const indice = SESSOES_POR_MESO + j;
-    if (Math.floor(indice / SESSOES_POR_MESO) + 1 === meso) doMeso.push({ dia: s.data.slice(8, 10), tipo: s.tipo });
+    const indice = indices[j];
+    if (indice !== null && Math.floor(indice / SESSOES_POR_MESO) + 1 === meso) doMeso.push({ dia: s.data.slice(8, 10), tipo: s.tipo });
   });
   return doMeso;
 }

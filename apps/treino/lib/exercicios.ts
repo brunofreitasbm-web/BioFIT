@@ -279,6 +279,7 @@ function efetivoDoDef(sessao: SessaoTreino, ordem: number, d: DefExercicioMeso):
     composto: ordem <= 2,
     pesoCorporal: d.pesoCorporal ?? false,
     ...(d.bisetCom ? { bisetCom: d.bisetCom } : {}),
+    ...(d.protecao ? { protecao: d.protecao } : {}),
     ...v(d.id, nome, partida, d.notas ?? notaBase, base?.youtubeId ?? null),
   };
 }

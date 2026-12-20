@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { alvoDeEsforco, RIR_COMPOSTO, RIR_DELOAD, RIR_ISOLADO, statusDescansoPorSessao } from "./descanso";
+import { alvoDeEsforco, RIR_COMPOSTO, RIR_DELOAD, RIR_ISOLADO, RIR_PROTECAO, statusDescansoPorSessao } from "./descanso";
 import type { StatusPrograma } from "./program";
 import type { ExercicioEfetivo, SerieRegistrada } from "./tipos";
 
@@ -54,5 +54,20 @@ describe("alvoDeEsforco", () => {
     expect(alvoDeEsforco(ex({ composto: true }), status({})).rirAlvo).toBe(RIR_COMPOSTO);
     expect(alvoDeEsforco(ex({ composto: false }), status({})).rirAlvo).toBe(RIR_ISOLADO);
     expect(RIR_COMPOSTO).not.toBe(RIR_ISOLADO);
+  });
+
+  it("meso 4 (recomposição): RIR por rodada, igual para compostos e isolados", () => {
+    expect([1, 2, 3, 4].map((rodada) => alvoDeEsforco(ex({ composto: true }), status({ meso: 4, rodada })).rirAlvo)).toEqual(["3", "2", "1-2", "1"]);
+    expect(alvoDeEsforco(ex({ composto: false }), status({ meso: 4, rodada: 4 })).rirAlvo).toBe("1");
+    expect(alvoDeEsforco(ex({}), status({ meso: 4, rodada: 5, isDeload: true })).rirAlvo).toBe(RIR_DELOAD);
+  });
+
+  it("região protegida: RIR 3 em qualquer rodada fora do deload", () => {
+    for (const rodada of [1, 3, 4]) {
+      const a = alvoDeEsforco(ex({ protecao: "cotovelo", testeFalha: true }), status({ meso: 4, rodada }));
+      expect(a).toMatchObject({ rirAlvo: RIR_PROTECAO, testeFalha: false });
+      expect(a.label).toMatch(/Cotovelo protegido/);
+    }
+    expect(alvoDeEsforco(ex({ protecao: "cotovelo" }), status({ isDeload: true, rodada: 5 })).rirAlvo).toBe(RIR_DELOAD);
   });
 });

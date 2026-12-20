@@ -25,6 +25,7 @@ interface SugestaoCarga {
 interface OpcoesProgressao {
   inferior: boolean; // membros inferiores: +5% em vez do incremento fixo
   assistencia: boolean; // Graviton: o número é a ASSISTÊNCIA, progredir = descer
+  semSubirCarga?: boolean; // exercício com região protegida (dor): bateu o topo, mantém a carga
 }
 
 // "6-9" → {6, 9}; "12" → {12, 12}. Faixas em segundos ("30-45 s/lado") não têm
@@ -91,6 +92,10 @@ export function sugerirProximaCarga(
       return { cargaKg: arredondar(carga * (1 - sinal * REDUCAO_FALHA)), repsAlvo: faixaTexto(faixa), repsPreencher: faixa.min, motivo: "abaixo do piso 2× seguidas — aliviar 5%" };
     }
     return { cargaKg: carga, repsAlvo: faixaTexto(faixa), repsPreencher: faixa.min, motivo: "ficou abaixo do piso — repetir a carga" };
+  }
+
+  if (bateuTopo && opcoes.semSubirCarga) {
+    return { cargaKg: carga, repsAlvo: faixaTexto(faixa), repsPreencher: faixa.max, motivo: "região com dor protegida: manter a carga (só sobe quando a dor baixar)" };
   }
 
   if (bateuTopo) {

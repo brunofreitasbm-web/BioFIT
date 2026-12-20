@@ -82,7 +82,7 @@ export function derivarExercicio({ exercicio, status, series, ultima, anterior, 
     exercicio.reps,
     ultima,
     anterior,
-    { inferior: GRUPOS_INFERIORES.has(exercicio.grupoMuscular), assistencia },
+    { inferior: GRUPOS_INFERIORES.has(exercicio.grupoMuscular), assistencia, semSubirCarga: !!exercicio.protecao },
     status.isDeload,
   );
   // Recuperação ruim: não subir carga hoje. Reduções da própria progressão (falhou o piso) ficam.

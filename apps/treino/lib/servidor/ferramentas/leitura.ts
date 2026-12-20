@@ -231,7 +231,7 @@ export const LEITURA: FerramentaLeitura[] = [
             ex.reps,
             ultima,
             anterior,
-            { inferior: GRUPOS_INFERIORES.has(ex.grupoMuscular), assistencia },
+            { inferior: GRUPOS_INFERIORES.has(ex.grupoMuscular), assistencia, semSubirCarga: !!ex.protecao },
             status.isDeload,
           );
           const feitasHoje = log.filter((s) => s.exercicioId === ex.id && s.data === data).sort((a, b) => a.serieNumero - b.serieNumero);
@@ -255,6 +255,7 @@ export const LEITURA: FerramentaLeitura[] = [
             biset: ex.bisetCom !== undefined ? `com o exercício ${ex.bisetCom}` : undefined,
             assistido: assistencia || undefined,
             notas: ex.notas || undefined,
+            protecao: ex.protecao,
             alvo: alvoDeEsforco(ex, status),
             partidaKg: ultima.length === 0 ? (partidaKg(ex.partida) ?? ex.partida) : undefined,
             ultimaVez: ultima.length ? { data: ultima[0].data, series: ultima.map(resumirSerie) } : null,
