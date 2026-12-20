@@ -30,7 +30,7 @@ export const MESO4: Record<SessaoTreino, DefExercicioMeso[]> = {
   ],
   C: [
     e("supino-maquina-convergente", "Peito", 4, "6-10", "2-3 min", { protecao: "cotovelo", notas: "Cotovelo protegido: straps ou pegada frouxa, punho neutro; dor até 3/10 na série e sem piora no dia seguinte, senão pare o exercício" }),
-    e("elevacao-lateral-em-pe-maquina", "Deltoides", 4, "8-12", "2 min", { nome: "Elevação lateral em pé (máquina)", notas: "Aparelho trocado: calibrar a carga (RIR 2)" }),
+    e("elevacao-lateral-em-pe-maquina", "Deltoides", 4, "12-20", "60-90 s", { nome: "Elevação lateral em pé (máquina)", notas: "Aparelho trocado: calibrar a carga (RIR 2)" }),
     e("peck-deck", "Peito", 4, "10-15", "90 s", { protecao: "cotovelo", notas: "Cotovelo protegido: straps ou pegada frouxa, punho neutro; dor até 3/10 na série e sem piora no dia seguinte, senão pare o exercício" }),
     e("crucifixo-polia-baixa", "Peito", 3, "10-15", "90 s", { nome: "Crucifixo na polia baixa (ascendente)", protecao: "cotovelo", notas: "Cotovelo protegido: straps ou pegada frouxa, punho neutro; dor até 3/10 na série e sem piora no dia seguinte, senão pare o exercício" }),
     e("elevacao-lateral-banco-inclinado", "Deltoides", 4, "12-20", "60 s", { nome: "Elevação lateral no banco inclinado (de lado)", protecao: "cotovelo", notas: "Cotovelo protegido: straps ou pegada frouxa, punho neutro; dor até 3/10 na série e sem piora no dia seguinte, senão pare o exercício" }),
