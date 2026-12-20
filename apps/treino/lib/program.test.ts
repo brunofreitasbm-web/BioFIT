@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getStatusAderencia, getStatusPrograma, seriesDaRodada, sessaoSugerida } from "./program";
+import { getStatusAderencia, getStatusPrograma, indicesNoPrograma, seriesDaRodada, sessaoSugerida } from "./program";
 import type { RegistroSessao } from "./tipos";
 
 const sessao = (data: string, sessaoTipo: RegistroSessao["sessaoTipo"]): RegistroSessao => ({
@@ -37,7 +37,8 @@ function historico(n: number, inicio: string, primeira = 0) {
 }
 
 describe("getStatusPrograma — rodadas e deload do meso 2", () => {
-  const status = (n: number) => getStatusPrograma("2026-10-04", "2027-03-01", null, historico(n, "2026-10-27"));
+  // "Hoje" antes do corte do meso 3 (FINS_ANTECIPADOS), para a contagem seguir só as 25 por meso.
+  const status = (n: number) => getStatusPrograma("2026-10-04", "2026-12-01", null, historico(n, "2026-10-27"));
 
   it("depois de 4 rodadas completas a próxima é o deload", () => {
     expect(status(19)).toMatchObject({ meso: 2, rodada: 4, isDeload: false, concluidasNaRodada: 4 });
@@ -109,5 +110,24 @@ describe("getStatusAderencia", () => {
 
   it("sessões depois do fim da janela não entram na contagem", () => {
     expect(status("2026-11-20", 7, ["2026-11-15", "2026-11-18"])).toMatchObject({ realizadas: 7, decisao: "CAIR_UPPER_LOWER" });
+  });
+});
+
+describe("getStatusPrograma — meso 3 encerrado na rodada 3 (recomposição)", () => {
+  // 38 sessões até 20/12/2026: o meso 3 parou na rodada 3; a próxima já é o meso 4, rodada 1.
+  const h = historico(38, "2026-11-13");
+
+  it("no dia do corte ainda é o meso 3", () => {
+    expect(getStatusPrograma("2026-10-04", "2026-12-20", "B", h)).toMatchObject({ meso: 3, rodada: 3 });
+  });
+
+  it("no dia seguinte começa o meso 4 na rodada 1, e as novas sessões avançam a partir dele", () => {
+    expect(getStatusPrograma("2026-10-04", "2026-12-21", null, h)).toMatchObject({ meso: 4, rodada: 1, concluidasNaRodada: 0, isDeload: false });
+    const depois = historico(43, "2026-11-13"); // +5 sessões, 21–25/12
+    expect(getStatusPrograma("2026-10-04", "2026-12-26", null, depois)).toMatchObject({ meso: 4, rodada: 2, concluidasNaRodada: 0 });
+  });
+
+  it("indicesNoPrograma recomeça no meso 4 depois do corte", () => {
+    expect(indicesNoPrograma(["2026-10-26", "2026-10-27", "2026-12-20", "2026-12-21", "2026-12-22"])).toEqual([null, 25, 26, 75, 76]);
   });
 });

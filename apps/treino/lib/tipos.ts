@@ -48,6 +48,9 @@ export interface SlotPrograma {
   composto: boolean; // exercícios 1–2 de cada sessão: alvo de esforço RIR 1–2 (isolados: 0–1)
   pesoCorporal: boolean; // carga opcional no registro
   bisetCom?: number; // ordem do par no biset (A6 rosca + tríceps)
+  // Região com dor que o exercício solicita (ex.: "cotovelo"): RIR alvo no mínimo 3 e a carga
+  // sugerida não sobe; a progressão fica só nas reps até a dor baixar.
+  protecao?: string;
   meso1: VariacaoExercicio;
   meso2: VariacaoExercicio;
 }

@@ -1,7 +1,7 @@
 import { sessoesConcluidasEm } from "../dados";
 import { getSessaoCompleta, SESSOES } from "../exercicios";
 import { mapaMesoDe, type SessaoNoMeso } from "../mapaMeso";
-import { DATA_FIM_MESO_1, SESSOES_POR_MESO, SESSOES_POR_RODADA, RODADAS_TREINO, type StatusPrograma } from "../program";
+import { DATA_FIM_MESO_1, indicesNoPrograma, SESSOES_POR_MESO, SESSOES_POR_RODADA, RODADAS_TREINO, type StatusPrograma } from "../program";
 import { calcularFrequenciaPorSessao, calcularVolumePorGrupo } from "../relatorio";
 import type { GrupoMuscular, SerieRegistrada, SessaoTreino } from "../tipos";
 import type { DadosTreino } from "../dados";
@@ -51,16 +51,17 @@ export function planejadoPorMeso(meso: number): Map<GrupoMuscular, number> {
 }
 
 // Em qual meso cai cada sessão concluída (chave "data:letra"), e se é de deload. Segue a mesma
-// regra de `getStatusPrograma`: até DATA_FIM_MESO_1 é o meso 1; depois, 25 sessões por meso.
+// regra de `getStatusPrograma`: até DATA_FIM_MESO_1 é o meso 1; depois, 25 sessões por meso, com os
+// encerramentos antecipados de FINS_ANTECIPADOS.
 function mesoDeCadaSessao(h: Pick<DadosTreino, "log" | "sessoes">, dataInicio: string): Map<string, { meso: number; deload: boolean }> {
   const mapa = new Map<string, { meso: number; deload: boolean }>();
   for (const s of sessoesConcluidasEm(h, "").filter((x) => x.data <= DATA_FIM_MESO_1)) mapa.set(`${s.data}:${s.tipo}`, { meso: 1, deload: false });
-  sessoesConcluidasEm(h, dataInicio)
-    .filter((x) => x.data > DATA_FIM_MESO_1)
-    .forEach((s, j) => {
-      const indice = SESSOES_POR_MESO + j;
-      const posNoMeso = indice % SESSOES_POR_MESO;
-      mapa.set(`${s.data}:${s.tipo}`, { meso: Math.floor(indice / SESSOES_POR_MESO) + 1, deload: posNoMeso >= RODADAS_TREINO * SESSOES_POR_RODADA });
+  const depois = sessoesConcluidasEm(h, dataInicio).filter((x) => x.data > DATA_FIM_MESO_1);
+  const indices = indicesNoPrograma(depois.map((s) => s.data));
+  depois.forEach((s, j) => {
+    const indice = indices[j] as number;
+    const posNoMeso = indice % SESSOES_POR_MESO;
+    mapa.set(`${s.data}:${s.tipo}`, { meso: Math.floor(indice / SESSOES_POR_MESO) + 1, deload: posNoMeso >= RODADAS_TREINO * SESSOES_POR_RODADA });
     });
   return mapa;
 }

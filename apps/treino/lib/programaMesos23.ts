@@ -25,6 +25,7 @@ export interface DefExercicioMeso {
   notas?: string;
   pesoCorporal?: boolean;
   bisetCom?: number; // ordem do par no biset
+  protecao?: string; // região com dor (ver SlotPrograma.protecao)
 }
 
 type Lista = DefExercicioMeso[];

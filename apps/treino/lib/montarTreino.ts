@@ -10,43 +10,45 @@ export type Sessao = "A" | "B" | "C" | "D" | "E";
 export type Regiao = "ombro" | "cotovelo" | "punho" | "pescoco" | "lombar" | "quadril" | "joelho";
 export type Equipamento = "Máquina" | "Polia" | "Halteres" | "Hoist" | "Smith" | "Peso corporal";
 export type ObjetivoId = "recomp" | "hiper" | "forca";
-interface Ex { nome: string; grupo: GrupoMuscular; eq: Equipamento; regioes: Regiao[]; alt: string[]; novo?: boolean }
+// `pegada`: exige segurar firme (barra, alça, halter, corda) — sobrecarrega os tendões do cotovelo
+// e do punho (epicondilite lateral e medial) mesmo quando o exercício não é de braço.
+interface Ex { nome: string; grupo: GrupoMuscular; eq: Equipamento; regioes: Regiao[]; alt: string[]; novo?: boolean; pegada?: true }
 type Base = [id: string, series: number, reps: string, descanso: string, extra?: { partida?: string; pc?: number; bi?: string }];
 
 const CAT: Record<string, Ex> = {
- "supino-inclinado-hoist": { nome: "Supino inclinado Hoist", grupo: "Peito", eq: "Hoist", regioes: ["ombro"], alt: ["supino-inclinado-maquina","peck-deck"], novo: true },
- "supino-inclinado-maquina": { nome: "Supino inclinado na máquina", grupo: "Peito", eq: "Máquina", regioes: ["ombro"], alt: ["peck-deck","crossover-polia-alta"] },
- "supino-maquina-convergente": { nome: "Supino máquina convergente", grupo: "Peito", eq: "Máquina", regioes: ["ombro"], alt: ["peck-deck","crossover-polia-alta"] },
- "multi-press-hoist": { nome: "Supino multi-press Hoist", grupo: "Peito", eq: "Hoist", regioes: ["ombro","punho"], alt: ["supino-maquina-convergente","peck-deck"], novo: true },
- "peck-deck": { nome: "Peck deck", grupo: "Peito", eq: "Máquina", regioes: [], alt: [] },
- "crossover-polia-alta": { nome: "Crossover na polia alta", grupo: "Peito", eq: "Polia", regioes: [], alt: [] },
- "crucifixo-polia-baixa": { nome: "Crucifixo na polia baixa (ascendente)", grupo: "Peito", eq: "Polia", regioes: [], alt: ["peck-deck"], novo: true },
- "puxada-frente-supinada": { nome: "Puxada frente supinada", grupo: "Costas", eq: "Polia", regioes: ["cotovelo"], alt: ["remada-baixa-triangulo","remada-cavalinho-apoio-peito"] },
- "puxada-neutra-fechada": { nome: "Puxada neutra fechada", grupo: "Costas", eq: "Polia", regioes: ["cotovelo","punho"], alt: ["remada-cavalinho-apoio-peito","remada-sentada-hoist"] },
- "remada-baixa-triangulo": { nome: "Remada baixa na polia (triângulo)", grupo: "Costas", eq: "Polia", regioes: ["lombar"], alt: ["remada-cavalinho-apoio-peito","remada-sentada-hoist"], novo: true },
- "remada-inclinada-articulada": { nome: "Remada inclinada articulada", grupo: "Costas", eq: "Máquina", regioes: [], alt: ["remada-cavalinho-apoio-peito"], novo: true },
- "remada-cavalinho-apoio-peito": { nome: "Remada cavalinho com apoio no peito", grupo: "Costas", eq: "Máquina", regioes: [], alt: ["remada-sentada-hoist"] },
- "pullover-polia": { nome: "Pullover na polia", grupo: "Costas", eq: "Polia", regioes: ["ombro"], alt: ["remada-cavalinho-apoio-peito"], novo: true },
- "graviton-neutra": { nome: "Graviton pegada neutra (assistido)", grupo: "Costas", eq: "Máquina", regioes: ["cotovelo","ombro"], alt: ["remada-sentada-hoist","remada-cavalinho-apoio-peito"] },
- "remada-sentada-hoist": { nome: "Remada sentada Hoist", grupo: "Costas", eq: "Hoist", regioes: [], alt: ["remada-cavalinho-apoio-peito"], novo: true },
- "elevacao-lateral-halteres": { nome: "Elevação lateral com halteres", grupo: "Deltoides", eq: "Halteres", regioes: ["ombro"], alt: ["elevacao-lateral-em-pe-maquina"], novo: true },
+ "supino-inclinado-hoist": { nome: "Supino inclinado Hoist", grupo: "Peito", eq: "Hoist", regioes: ["ombro"], alt: ["supino-inclinado-maquina","peck-deck"], novo: true, pegada: true },
+ "supino-inclinado-maquina": { nome: "Supino inclinado na máquina", grupo: "Peito", eq: "Máquina", regioes: ["ombro"], alt: ["peck-deck","crossover-polia-alta"], pegada: true },
+ "supino-maquina-convergente": { nome: "Supino máquina convergente", grupo: "Peito", eq: "Máquina", regioes: ["ombro"], alt: ["peck-deck","crossover-polia-alta"], pegada: true },
+ "multi-press-hoist": { nome: "Supino multi-press Hoist", grupo: "Peito", eq: "Hoist", regioes: ["ombro","punho"], alt: ["supino-maquina-convergente","peck-deck"], novo: true, pegada: true },
+ "peck-deck": { nome: "Peck deck", grupo: "Peito", eq: "Máquina", regioes: [], alt: [], pegada: true },
+ "crossover-polia-alta": { nome: "Crossover na polia alta", grupo: "Peito", eq: "Polia", regioes: [], alt: [], pegada: true },
+ "crucifixo-polia-baixa": { nome: "Crucifixo na polia baixa (ascendente)", grupo: "Peito", eq: "Polia", regioes: [], alt: ["peck-deck"], novo: true, pegada: true },
+ "puxada-frente-supinada": { nome: "Puxada frente supinada", grupo: "Costas", eq: "Polia", regioes: ["cotovelo"], alt: ["remada-baixa-triangulo","remada-cavalinho-apoio-peito"], pegada: true },
+ "puxada-neutra-fechada": { nome: "Puxada neutra fechada", grupo: "Costas", eq: "Polia", regioes: ["cotovelo","punho"], alt: ["remada-cavalinho-apoio-peito","remada-sentada-hoist"], pegada: true },
+ "remada-baixa-triangulo": { nome: "Remada baixa na polia (triângulo)", grupo: "Costas", eq: "Polia", regioes: ["lombar"], alt: ["remada-cavalinho-apoio-peito","remada-sentada-hoist"], novo: true, pegada: true },
+ "remada-inclinada-articulada": { nome: "Remada inclinada articulada", grupo: "Costas", eq: "Máquina", regioes: [], alt: ["remada-cavalinho-apoio-peito"], novo: true, pegada: true },
+ "remada-cavalinho-apoio-peito": { nome: "Remada cavalinho com apoio no peito", grupo: "Costas", eq: "Máquina", regioes: [], alt: ["remada-sentada-hoist"], pegada: true },
+ "pullover-polia": { nome: "Pullover na polia", grupo: "Costas", eq: "Polia", regioes: ["ombro"], alt: ["remada-cavalinho-apoio-peito"], novo: true, pegada: true },
+ "graviton-neutra": { nome: "Graviton pegada neutra (assistido)", grupo: "Costas", eq: "Máquina", regioes: ["cotovelo","ombro"], alt: ["remada-sentada-hoist","remada-cavalinho-apoio-peito"], pegada: true },
+ "remada-sentada-hoist": { nome: "Remada sentada Hoist", grupo: "Costas", eq: "Hoist", regioes: [], alt: ["remada-cavalinho-apoio-peito"], novo: true, pegada: true },
+ "elevacao-lateral-halteres": { nome: "Elevação lateral com halteres", grupo: "Deltoides", eq: "Halteres", regioes: ["ombro"], alt: ["elevacao-lateral-em-pe-maquina"], novo: true, pegada: true },
  "elevacao-lateral-em-pe-maquina": { nome: "Elevação lateral em pé (máquina)", grupo: "Deltoides", eq: "Máquina", regioes: ["ombro"], alt: [], novo: true },
- "elevacao-lateral-banco-inclinado": { nome: "Elevação lateral no banco inclinado (de lado)", grupo: "Deltoides", eq: "Halteres", regioes: ["ombro"], alt: ["elevacao-lateral-em-pe-maquina"], novo: true },
- "elevacao-lateral-polia-unilateral": { nome: "Elevação lateral na polia (unilateral)", grupo: "Deltoides", eq: "Polia", regioes: ["ombro","cotovelo"], alt: ["elevacao-lateral-em-pe-maquina"], novo: true },
- "desenvolvimento-arnold": { nome: "Desenvolvimento Arnold", grupo: "Deltoides", eq: "Halteres", regioes: ["ombro","cotovelo"], alt: ["elevacao-lateral-em-pe-maquina"] },
- "desenvolvimento-maquina": { nome: "Desenvolvimento na máquina", grupo: "Deltoides", eq: "Máquina", regioes: ["ombro","cotovelo"], alt: ["elevacao-lateral-em-pe-maquina"] },
- "face-pull-polia": { nome: "Face pull na polia", grupo: "Postura", eq: "Polia", regioes: [], alt: [] },
- "crucifixo-inverso-polia-cruzada": { nome: "Crucifixo inverso na polia cruzada", grupo: "Postura", eq: "Polia", regioes: [], alt: ["crucifixo-inverso-maquina"] },
- "crucifixo-inverso-maquina": { nome: "Crucifixo inverso na máquina", grupo: "Postura", eq: "Máquina", regioes: [], alt: ["face-pull-polia"] },
- "y-raise-prono": { nome: "Y-raise em prono", grupo: "Postura", eq: "Halteres", regioes: ["ombro"], alt: ["face-pull-polia"] },
+ "elevacao-lateral-banco-inclinado": { nome: "Elevação lateral no banco inclinado (de lado)", grupo: "Deltoides", eq: "Halteres", regioes: ["ombro"], alt: ["elevacao-lateral-em-pe-maquina"], novo: true, pegada: true },
+ "elevacao-lateral-polia-unilateral": { nome: "Elevação lateral na polia (unilateral)", grupo: "Deltoides", eq: "Polia", regioes: ["ombro","cotovelo"], alt: ["elevacao-lateral-em-pe-maquina"], novo: true, pegada: true },
+ "desenvolvimento-arnold": { nome: "Desenvolvimento Arnold", grupo: "Deltoides", eq: "Halteres", regioes: ["ombro","cotovelo"], alt: ["elevacao-lateral-em-pe-maquina"], pegada: true },
+ "desenvolvimento-maquina": { nome: "Desenvolvimento na máquina", grupo: "Deltoides", eq: "Máquina", regioes: ["ombro","cotovelo"], alt: ["elevacao-lateral-em-pe-maquina"], pegada: true },
+ "face-pull-polia": { nome: "Face pull na polia", grupo: "Postura", eq: "Polia", regioes: [], alt: [], pegada: true },
+ "crucifixo-inverso-polia-cruzada": { nome: "Crucifixo inverso na polia cruzada", grupo: "Postura", eq: "Polia", regioes: [], alt: ["crucifixo-inverso-maquina"], pegada: true },
+ "crucifixo-inverso-maquina": { nome: "Crucifixo inverso na máquina", grupo: "Postura", eq: "Máquina", regioes: [], alt: ["face-pull-polia"], pegada: true },
+ "y-raise-prono": { nome: "Y-raise em prono", grupo: "Postura", eq: "Halteres", regioes: ["ombro"], alt: ["face-pull-polia"], pegada: true },
  "extensao-toracica-prono": { nome: "Extensão torácica em prono", grupo: "Postura", eq: "Peso corporal", regioes: ["lombar"], alt: ["face-pull-polia"] },
- "remada-alta-polia-corda": { nome: "Remada alta na polia (corda)", grupo: "Postura", eq: "Polia", regioes: ["ombro"], alt: ["face-pull-polia"], novo: true },
- "rosca-bayesian-polia": { nome: "Rosca Bayesian na polia", grupo: "Bíceps", eq: "Polia", regioes: ["cotovelo"], alt: ["rosca-polia-baixa-corda"] },
- "rosca-martelo-halteres": { nome: "Rosca martelo com halteres", grupo: "Bíceps", eq: "Halteres", regioes: ["cotovelo","punho"], alt: ["rosca-polia-baixa-corda"], novo: true },
- "rosca-polia-baixa-corda": { nome: "Rosca na polia baixa (corda, pegada neutra)", grupo: "Bíceps", eq: "Polia", regioes: ["cotovelo"], alt: [], novo: true },
- "triceps-barra-reta": { nome: "Tríceps barra reta (polia alta)", grupo: "Tríceps", eq: "Polia", regioes: ["cotovelo","punho"], alt: ["triceps-corda"] },
- "triceps-corda": { nome: "Tríceps corda", grupo: "Tríceps", eq: "Polia", regioes: ["cotovelo"], alt: [] },
- "triceps-overhead-polia-corda": { nome: "Tríceps overhead na polia (corda)", grupo: "Tríceps", eq: "Polia", regioes: ["cotovelo","ombro"], alt: ["triceps-corda"] },
+ "remada-alta-polia-corda": { nome: "Remada alta na polia (corda)", grupo: "Postura", eq: "Polia", regioes: ["ombro"], alt: ["face-pull-polia"], novo: true, pegada: true },
+ "rosca-bayesian-polia": { nome: "Rosca Bayesian na polia", grupo: "Bíceps", eq: "Polia", regioes: ["cotovelo"], alt: ["rosca-polia-baixa-corda"], pegada: true },
+ "rosca-martelo-halteres": { nome: "Rosca martelo com halteres", grupo: "Bíceps", eq: "Halteres", regioes: ["cotovelo","punho"], alt: ["rosca-polia-baixa-corda"], novo: true, pegada: true },
+ "rosca-polia-baixa-corda": { nome: "Rosca na polia baixa (corda, pegada neutra)", grupo: "Bíceps", eq: "Polia", regioes: ["cotovelo"], alt: [], novo: true, pegada: true },
+ "triceps-barra-reta": { nome: "Tríceps barra reta (polia alta)", grupo: "Tríceps", eq: "Polia", regioes: ["cotovelo","punho"], alt: ["triceps-corda"], pegada: true },
+ "triceps-corda": { nome: "Tríceps corda", grupo: "Tríceps", eq: "Polia", regioes: ["cotovelo"], alt: [], pegada: true },
+ "triceps-overhead-polia-corda": { nome: "Tríceps overhead na polia (corda)", grupo: "Tríceps", eq: "Polia", regioes: ["cotovelo","ombro"], alt: ["triceps-corda"], pegada: true },
  "leg-press-45": { nome: "Leg press 45°", grupo: "Quadríceps", eq: "Máquina", regioes: ["joelho","lombar"], alt: ["hack-squat","cadeira-extensora"] },
  "hack-squat": { nome: "Hack squat", grupo: "Quadríceps", eq: "Máquina", regioes: ["joelho"], alt: ["leg-press-45","cadeira-extensora"] },
  "cadeira-extensora": { nome: "Cadeira extensora", grupo: "Quadríceps", eq: "Máquina", regioes: ["joelho"], alt: [] },
@@ -86,7 +88,7 @@ export const OBJETIVOS: Record<ObjetivoId, { nome: string; base: "acum" | "inten
   forca: { nome: "Força + hipertrofia", base: "intens", extra: 1, rir: ["2", "1-2", "1", "1"], txt: "Usa a variação de intensificação (faixas de reps mais baixas nos compostos), com poucas séries extras." },
 };
 export interface Entrada { obj: ObjetivoId; tempo: number; dor: Partial<Record<Regiao, number>>; eq: Partial<Record<Equipamento, boolean>>; abaixo: string[] }
-export interface Linha { ordem: number; id: string; nome: string; grupo: GrupoMuscular; series: number; reps: string; descanso: string; partida?: string; pc?: boolean; bi: string | null; bisetCom: number; novo: boolean; notas: string[]; trocado: boolean; extra: boolean; cortado: boolean }
+export interface Linha { ordem: number; id: string; nome: string; grupo: GrupoMuscular; series: number; reps: string; descanso: string; partida?: string; pc?: boolean; bi: string | null; bisetCom: number; novo: boolean; notas: string[]; trocado: boolean; extra: boolean; cortado: boolean; protecao?: Regiao }
 export interface Troca { sessao: Sessao; de: string; para: string | null; motivo: string }
 export interface Plano { sessoes: Record<Sessao, { linhas: Linha[]; min: number }>; trocas: Troca[]; avisos: string[] }
 export const SESSOES: Sessao[] = ["A", "B", "C", "D", "E"];
@@ -111,6 +113,9 @@ export function montarPlano(e: Entrada): Plano {
   const aceita = (id: string, usados: Set<string>) => !!CAT[id] && eqOk(id) && nivel(id) < 2 && !usados.has(id);
   const nomeRegiao = (r: Regiao) => REGIOES.find((x) => x[0] === r)![1].toLowerCase();
   const trocas: Troca[] = [], avisos: string[] = [];
+  // Cotovelo ou punho com dor moderada/forte: o que sobra com pegada firme fica protegido (RIR 3,
+  // sem subir carga) — a região com mais dor manda.
+  const regiaoPegada = (["cotovelo", "punho"] as const).filter((r) => (e.dor[r] ?? 0) >= 2).sort((a, b) => (e.dor[b] ?? 0) - (e.dor[a] ?? 0))[0];
   const sessoes = {} as Plano["sessoes"];
   for (const [r, l] of REGIOES) if ((e.dor[r] ?? 0) >= 3) avisos.push(`${l}: dor forte. Tirei do plano o que sobrecarrega essa região. Vale avaliar com fisioterapeuta ou médico antes de voltar a treinar a área.`);
   for (const s of SESSOES) {
@@ -126,10 +131,21 @@ export function montarPlano(e: Entrada): Plano {
         const reg = CAT[orig].regioes.find((r) => (e.dor[r] ?? 0) >= 2);
         trocas.push({ sessao: s, de: CAT[orig].nome, para: CAT[alt].nome, motivo: semEq ? `sem ${CAT[orig].eq.toLowerCase()} disponível` : `dor ${reg ? nomeRegiao(reg) : ""} nível ${dorN}` });
       }
+      // Dor forte no cotovelo/punho: se houver alternativa sem pegada, ela entra no lugar.
+      if (regiaoPegada && (e.dor[regiaoPegada] ?? 0) >= 3 && CAT[fin].pegada) {
+        const semPegada = CAT[fin].alt.find((a) => aceita(a, usados) && !CAT[a].pegada);
+        if (semPegada) {
+          trocas.push({ sessao: s, de: CAT[fin].nome, para: CAT[semPegada].nome, motivo: `dor ${nomeRegiao(regiaoPegada)} nível ${e.dor[regiaoPegada]}: sem pegada` });
+          usados.add(semPegada);
+          fin = semPegada;
+        }
+      }
+      const protecao = regiaoPegada && CAT[fin].pegada ? regiaoPegada : undefined;
       const notas: string[] = [];
       if (fin === orig && dorN === 1) notas.push("Dor leve: começar leve (RIR 3)");
-      if (fin !== orig) notas.push("Aparelho trocado: calibrar a carga (RIR 2)");
-      linhas.push({ ordem: 0, id: fin, nome: CAT[fin].nome, grupo: CAT[fin].grupo, series, reps, descanso, partida: ex?.partida, pc: !!ex?.pc, bi: ex?.bi ?? null, bisetCom: 0, novo: !!CAT[fin].novo, notas, trocado: fin !== orig, extra: false, cortado: false });
+      if (fin !== orig) notas.push(protecao ? "Aparelho trocado: calibrar a carga" : "Aparelho trocado: calibrar a carga (RIR 2)");
+      if (protecao) notas.push(`${nomeRegiao(protecao).replace(/^./, (c) => c.toUpperCase())} protegido: straps ou pegada frouxa, punho neutro; dor até 3/10 na série e sem piora no dia seguinte, senão pare o exercício`);
+      linhas.push({ ordem: 0, id: fin, nome: CAT[fin].nome, grupo: CAT[fin].grupo, series, reps, descanso, partida: ex?.partida, pc: !!ex?.pc, bi: ex?.bi ?? null, bisetCom: 0, novo: !!CAT[fin].novo, notas, trocado: fin !== orig, extra: false, cortado: false, ...(protecao ? { protecao } : {}) });
     }
     const dado: Record<string, number> = {};
     for (const x of linhas) if (e.abaixo.includes(x.grupo) && !(dado[x.grupo] ?? 0) && x.series < 5 && x.grupo !== "Core") { x.series++; x.extra = true; dado[x.grupo] = 1; }
@@ -160,6 +176,7 @@ export function gerarCodigo(plano: Plano, e: Entrada): string {
       if (x.partida) ex.push(`partida: ${q(x.partida)}`);
       if (x.pc) ex.push("pesoCorporal: true");
       if (x.bisetCom) ex.push(`bisetCom: ${x.bisetCom}`);
+      if (x.protecao) ex.push(`protecao: ${q(x.protecao)}`);
       const notas = [x.bisetCom ? "BISET" : null, ...x.notas.map(q)].filter(Boolean) as string[];
       if (notas.length) ex.push(`notas: ${notas.join(' + ". " + ')}`);
       L.push(`    e(${q(x.id)}, ${q(x.grupo)}, ${x.series}, ${q(x.reps)}, ${q(x.descanso)}${ex.length ? `, { ${ex.join(", ")} }` : ""}),`);

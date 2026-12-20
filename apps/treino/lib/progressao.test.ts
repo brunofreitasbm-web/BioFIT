@@ -37,6 +37,12 @@ describe("sugerirProximaCarga", () => {
     expect(s).toMatchObject({ repsAlvo: "6+", repsPreencher: 6 });
   });
 
+  it("região protegida: bateu o topo, mantém a carga; abaixo do piso ainda alivia", () => {
+    const protegido = { ...superior, semSubirCarga: true };
+    expect(sugerirProximaCarga("6-9", exec([40, 9], [40, 9], [40, 10]), [], protegido)).toMatchObject({ cargaKg: 40, repsPreencher: 9 });
+    expect(sugerirProximaCarga("6-9", exec([40, 5]), exec([40, 5]), protegido)!.cargaKg).toBeLessThan(40);
+  });
+
   it("uma série abaixo do topo impede subir a carga", () => {
     expect(sugerirProximaCarga("6-9", exec([40, 9], [40, 9], [40, 8]), [], superior)!.cargaKg).toBe(40);
   });

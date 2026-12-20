@@ -48,11 +48,24 @@ export const RIR_COMPOSTO = "1-2";
 export const RIR_ISOLADO = "0-1";
 export const RIR_DELOAD = "3-4";
 
+export const RIR_PROTECAO = "3";
+export const DOR_MAXIMA_PROTECAO = 3; // dor tolerada durante a série, de 0 a 10
+
+// Mesos com RIR próprio por rodada (1–4), iguais para compostos e isolados. Meso 4 = recomposição
+// corporal: começa longe da falha e aproxima aos poucos, sem treinar até a falha em déficit.
+export const RIR_POR_RODADA: Partial<Record<number, string[]>> = { 4: ["3", "2", "1-2", "1"] };
+
 export function alvoDeEsforco(exercicio: ExercicioEfetivo, status: StatusPrograma): AlvoEsforco {
   if (status.isDeload) return { rirAlvo: RIR_DELOAD, label: "Deload: carga −10%, longe da falha", testeFalha: false };
+  if (exercicio.protecao) {
+    const regiao = exercicio.protecao.charAt(0).toUpperCase() + exercicio.protecao.slice(1);
+    return { rirAlvo: RIR_PROTECAO, label: `${regiao} protegido: dor até ${DOR_MAXIMA_PROTECAO}/10, sem subir carga`, testeFalha: false };
+  }
   if (status.rodada === 1 && exercicio.testeFalha) {
     return { rirAlvo: "0 na última", label: "Calibração: última série até a falha técnica", testeFalha: true };
   }
+  const porRodada = RIR_POR_RODADA[status.meso]?.[status.rodada - 1];
+  if (porRodada) return { rirAlvo: porRodada, label: exercicio.composto ? "Composto" : "Isolado", testeFalha: false };
   return exercicio.composto
     ? { rirAlvo: RIR_COMPOSTO, label: "Composto", testeFalha: false }
     : { rirAlvo: RIR_ISOLADO, label: "Isolado", testeFalha: false };

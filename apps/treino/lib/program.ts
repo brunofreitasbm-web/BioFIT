@@ -14,9 +14,39 @@ export const RODADAS_TREINO = 4;
 export const RODADA_DELOAD = 5;
 export const SESSOES_POR_MESO = SESSOES_POR_RODADA * RODADA_DELOAD;
 
-// O meso 1 foi encerrado antes do deload (rodada 5) para entrar direto no meso 2. Sessões até
-// esta data contam como meso 1 completo; só as posteriores avançam a contagem a partir daí.
-export const DATA_FIM_MESO_1 = "2026-10-26";
+// Mesos encerrados antes da hora. Sessões até `ate` (inclusive) fecham o meso `meso`; a primeira
+// sessão depois dessa data abre o meso seguinte, na rodada 1.
+//  - meso 1: encerrado antes do deload para entrar direto no meso 2.
+//  - meso 3: encerrado na rodada 3 para começar já o meso 4 (recomposição corporal) com o
+//    cotovelo protegido (epicondilite com dor forte).
+export const FINS_ANTECIPADOS: readonly { meso: number; ate: string }[] = [
+  { meso: 1, ate: "2026-10-26" },
+  { meso: 3, ate: "2026-12-20" },
+];
+export const DATA_FIM_MESO_1 = FINS_ANTECIPADOS[0].ate;
+
+// Último encerramento antecipado antes de `data` (o do meso 1 se `data` vier antes de todos).
+function corteAntes(data: string): { meso: number; ate: string } {
+  let corte = FINS_ANTECIPADOS[0];
+  for (const f of FINS_ANTECIPADOS) if (f.ate < data) corte = f;
+  return corte;
+}
+
+// Posição de cada sessão concluída no programa contínuo (0 = 1ª sessão do meso 1), para datas em
+// ordem crescente. Sessões até DATA_FIM_MESO_1 são do meso 1 e ficam null.
+export function indicesNoPrograma(datas: string[]): (number | null)[] {
+  let atual: { meso: number; ate: string } | null = null;
+  let j = 0;
+  return datas.map((d) => {
+    if (d <= DATA_FIM_MESO_1) return null;
+    const corte = corteAntes(d);
+    if (corte !== atual) {
+      atual = corte;
+      j = 0;
+    }
+    return SESSOES_POR_MESO * corte.meso + j++;
+  });
+}
 
 export function proximaDaFila(sessao: SessaoTreino): SessaoTreino {
   return SESSOES[(SESSOES.indexOf(sessao) + 1) % SESSOES.length];
@@ -49,7 +79,8 @@ export function getStatusPrograma(
   h: Historico,
 ): StatusPrograma {
   const anteriores = sessoesConcluidasEm(h, dataInicioISO).filter((s) => !(s.data === hojeISO && s.tipo === sessaoHoje));
-  const total = SESSOES_POR_MESO + anteriores.filter((s) => s.data > DATA_FIM_MESO_1).length;
+  const corte = corteAntes(hojeISO);
+  const total = SESSOES_POR_MESO * corte.meso + anteriores.filter((s) => s.data > corte.ate).length;
   const posNoMeso = total % SESSOES_POR_MESO;
   const rodada = Math.floor(posNoMeso / SESSOES_POR_RODADA) + 1;
   return {
