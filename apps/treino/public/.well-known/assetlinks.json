@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.biofit.treino",
+      "sha256_cert_fingerprints": [
+        "E8:85:C0:97:B7:48:47:EF:56:AB:06:A5:74:C5:E7:92:38:45:35:9B:1A:46:E3:29:F3:4B:46:65:AA:08:B7:FA"
+      ]
+    }
+  }
+]
