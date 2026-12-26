@@ -1,6 +1,7 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+@import "./transitions.css";
 
 /* Tokens de cor como triplas RGB (consumidos em tailwind.config.ts com <alpha-value>), um bloco por
    tema. O app usa "pista" (layout.tsx); a área /isabela troca para "laranja" por rota antes da

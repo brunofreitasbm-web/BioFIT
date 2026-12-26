@@ -63,27 +63,35 @@ export function ResumoHoje(p: ResumoHojeProps) {
     <div className="grid grid-cols-2 gap-3">
       <CardTreino {...p} ajuste={ajuste} />
 
-      {p.carregando && (
-        <div className="col-span-2 animate-pulse space-y-3" aria-busy="true">
-          <div className="h-24 rounded-xl bg-base-600" />
-          <div className="grid grid-cols-2 gap-3">
-            <div className="h-32 rounded-xl bg-base-600" />
-            <div className="h-32 rounded-xl bg-base-600" />
+      <div className={cn("t-skel col-span-2", !p.carregando && "is-revealed")} aria-busy={p.carregando}>
+        {p.carregando && (
+          <div className="t-skel-skeleton is-pulsing space-y-3" aria-label="Carregando dados de recuperação">
+            <div className="t-skel-bar h-24 rounded-xl bg-base-700" />
+            <div className="grid grid-cols-2 gap-3">
+              <div className="t-skel-bar h-32 rounded-xl bg-base-700" />
+              <div className="t-skel-bar h-32 rounded-xl bg-base-700" />
+            </div>
           </div>
-        </div>
-      )}
+        )}
 
-      {!p.carregando && !p.biometria && (
-        <Card compacto className="col-span-2 flex items-start gap-3">
-          <Info aria-hidden="true" size={ICON.md} className="mt-0.5 shrink-0 text-ink-faint" />
-          <div>
-            <h2 className="text-sm font-semibold text-ink">Sem dados do Garmin</h2>
-            <p className="text-xs text-ink-muted">O relógio ainda não sincronizou. O treino segue como programado.</p>
+        {!p.carregando && !p.biometria && (
+          <div className="t-skel-content">
+            <Card compacto className="flex items-start gap-3">
+              <Info aria-hidden="true" size={ICON.md} className="mt-0.5 shrink-0 text-ink-faint" />
+              <div>
+                <h2 className="text-sm font-semibold text-ink">Sem dados do Garmin</h2>
+                <p className="text-xs text-ink-muted">O relógio ainda não sincronizou. O treino segue como programado.</p>
+              </div>
+            </Card>
           </div>
-        </Card>
-      )}
+        )}
 
-      {!p.carregando && p.biometria && <BlocosGarmin {...p} defasado={defasado} />}
+        {!p.carregando && p.biometria && (
+          <div className="t-skel-content grid grid-cols-2 gap-3">
+            <BlocosGarmin {...p} defasado={defasado} />
+          </div>
+        )}
+      </div>
 
       {p.children && <div className="col-span-2 flex flex-col gap-3">{p.children}</div>}
     </div>
@@ -158,7 +166,7 @@ function CardTreino(p: ResumoHojeProps & { ajuste: Prontidao["ajuste"] }) {
       <button
         type="button"
         onClick={p.onComecar}
-        className="mt-4 flex h-12 w-full items-center justify-between rounded-xl bg-on-solid px-4 text-base font-semibold text-brand transition-[transform,opacity] duration-150 hover:opacity-90 active:scale-[0.98] focus-visible:outline-on-solid"
+        className="t-press mt-4 flex h-12 w-full items-center justify-between rounded-xl bg-on-solid px-4 text-base font-semibold text-brand hover:opacity-90 focus-visible:outline-on-solid"
       >
         <span className="flex items-center gap-2">
           {p.retomar ? "Voltar ao treino" : "Começar treino"}

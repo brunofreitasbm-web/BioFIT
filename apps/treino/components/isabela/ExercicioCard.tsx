@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { useBackLayers } from "@/hooks/useBackHandler";
-import { ArrowRight, ChevronDown, Image as ImageIcon, Check, Repeat, TrendingUp, Trophy } from "lucide-react";
+import { ArrowRight, ChevronDown, Image as ImageIcon, Repeat, TrendingUp, Trophy } from "lucide-react";
+import { Acordeao, CheckSucesso } from "@/components/ui/Motion";
 import { ICON, STROKE } from "@/lib/icones";
 import type { ExercicioEfetivo, SerieRegistrada } from "@/lib/isabela/tipos";
 import { GrupoBadge } from "@/components/GrupoBadge";
@@ -109,7 +110,10 @@ export function ExercicioCard({
       : "Primeira vez neste exercício: escolha uma carga leve, que permita terminar todas as repetições com folga.";
 
   return (
-    <div className={cn("rounded-xl border bg-base-800 shadow-panel transition-colors duration-200", completo ? "border-accent/40 bg-accent-soft/40" : "border-line")}>
+    <div
+      className={cn("t-acc rounded-xl border bg-base-800 shadow-panel transition-colors duration-200", completo ? "border-accent/40 bg-accent-soft/40" : "border-line")}
+      data-open={expandido ? "true" : "false"}
+    >
       <div className="flex w-full items-center gap-2 p-3 text-left">
         <button type="button" onClick={onToggleExpandido} aria-expanded={expandido} className="flex min-h-12 min-w-0 flex-1 items-center gap-2 text-left">
           <div className="min-w-0 flex-1">
@@ -117,8 +121,8 @@ export function ExercicioCard({
               <span className="rounded-md bg-base-600 px-1.5 py-0.5 text-xs font-bold tabular-nums text-ink-muted">{exercicio.slotKey}</span>
               <span className="line-clamp-2 min-w-0 text-[15px] font-semibold leading-tight tracking-tight text-ink">{exercicio.nome}</span>
               {completo && (
-                <span className="anim-confirmar flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-accent text-on-solid">
-                  <Check aria-hidden="true" size={ICON.xs} strokeWidth={STROKE.forte} />
+                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-accent text-on-solid">
+                  <CheckSucesso size={ICON.xs} />
                 </span>
               )}
               {cargaNova && (
@@ -135,7 +139,9 @@ export function ExercicioCard({
               <span className="text-xs text-ink-muted">· {feitas}/{totalSeries} feitas · desc. {exercicio.descanso}</span>
             </div>
           </div>
-          <ChevronDown aria-hidden="true" size={ICON.md} className={cn("shrink-0 text-ink-faint transition-transform duration-200", expandido && "rotate-180")} />
+          <span className="t-acc-chevron shrink-0 text-ink-faint" aria-hidden="true">
+            <ChevronDown size={ICON.md} />
+          </span>
         </button>
 
         {expandido && exercicio.imagem && (
@@ -150,8 +156,8 @@ export function ExercicioCard({
         )}
       </div>
 
-      {expandido && (
-        <div className="anim-revelar border-t border-line p-3 pt-3">
+      <Acordeao aberto={expandido}>
+        <div className="border-t border-line p-3 pt-3">
           {erroSalvar && (
             <p role="alert" className="mb-2 text-xs font-medium text-danger">
               Não foi possível salvar no dispositivo. Tente novamente.
@@ -219,7 +225,7 @@ export function ExercicioCard({
             </div>
           )}
         </div>
-      )}
+      </Acordeao>
 
       {fotoAberta && exercicio.imagem && <ImagemExercicio pasta={exercicio.imagem} titulo={exercicio.nome} onClose={() => setFotoAberta(false)} />}
       {trocando && (

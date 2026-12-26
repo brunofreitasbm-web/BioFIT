@@ -1,4 +1,7 @@
+"use client";
+
 import Link from "next/link";
+import { CheckSucesso, NumeroPop } from "@/components/ui/Motion";
 import { kgComVirgula } from "@/lib/format";
 import type { ResumoTreino } from "@/lib/resumoTreino";
 
@@ -15,19 +18,30 @@ export function FimDeTreino({
   const volume = Math.round(resumo.volumeKg).toLocaleString("pt-BR");
   return (
     <section aria-label="Treino concluído" className="anim-revelar mb-4 border-2 border-brand p-4">
-      <h2 className="text-2xl font-extrabold uppercase leading-none tracking-tight text-brand">Treino concluído</h2>
+      <div className="flex items-center gap-2.5">
+        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand text-on-solid">
+          <CheckSucesso size={18} />
+        </span>
+        <h2 className="text-2xl font-extrabold uppercase leading-none tracking-tight text-brand">Treino concluído</h2>
+      </div>
       <dl className="mt-3 flex gap-6">
         <div>
-          <dt className="font-mono text-[11px] uppercase tracking-[0.08em] text-ink-muted">Séries</dt>
-          <dd className="text-3xl font-extrabold tabular-nums text-ink">{resumo.series}</dd>
+          <dt className="font-mono text-xs uppercase tracking-[0.08em] text-ink-muted">Séries</dt>
+          <dd className="text-3xl font-extrabold tabular-nums text-ink">
+            <NumeroPop valor={String(resumo.series)} />
+          </dd>
         </div>
         <div>
-          <dt className="font-mono text-[11px] uppercase tracking-[0.08em] text-ink-muted">Volume (kg)</dt>
-          <dd className="text-3xl font-extrabold tabular-nums text-ink">{volume}</dd>
+          <dt className="font-mono text-xs uppercase tracking-[0.08em] text-ink-muted">Volume (kg)</dt>
+          <dd className="text-3xl font-extrabold tabular-nums text-ink">
+            <NumeroPop valor={volume} />
+          </dd>
         </div>
         <div>
-          <dt className="font-mono text-[11px] uppercase tracking-[0.08em] text-ink-muted">Recordes</dt>
-          <dd className="text-3xl font-extrabold tabular-nums text-ink">{resumo.recordes.length}</dd>
+          <dt className="font-mono text-xs uppercase tracking-[0.08em] text-ink-muted">Recordes</dt>
+          <dd className="text-3xl font-extrabold tabular-nums text-ink">
+            <NumeroPop valor={String(resumo.recordes.length)} />
+          </dd>
         </div>
       </dl>
       {resumo.recordes.length > 0 && (
@@ -43,10 +57,10 @@ export function FimDeTreino({
         </ul>
       )}
       <div className="mt-4 flex gap-2">
-        <button type="button" onClick={onFechar} className="toque h-12 flex-1 rounded bg-brand text-sm font-extrabold uppercase tracking-[0.06em] text-on-solid">
+        <button type="button" onClick={onFechar} className="t-press h-12 flex-1 rounded bg-brand text-sm font-extrabold uppercase tracking-[0.06em] text-on-solid">
           Fechar
         </button>
-        <Link href="/relatorio" className="toque flex h-12 flex-1 items-center justify-center rounded border border-line text-sm font-bold uppercase tracking-[0.06em] text-ink">
+        <Link href="/relatorio" className="t-press flex h-12 flex-1 items-center justify-center rounded border border-line text-sm font-bold uppercase tracking-[0.06em] text-ink">
           Relatório
         </Link>
       </div>

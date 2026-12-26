@@ -1,9 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import { HelpCircle } from "lucide-react";
 import { Gauge } from "@/components/painel/graficos/Gauge";
 import { CurvaIntraday } from "@/components/painel/graficos/CurvaIntraday";
+import { Acordeao, NumeroSutil } from "@/components/ui/Motion";
 import { cn } from "@/lib/cn";
 import { formatarDataBR } from "@/lib/format";
 import {
@@ -84,12 +85,10 @@ export function AbaHoje({
   d,
   dataSelecionada,
   onSincronizar,
-  sincronizando = false,
 }: {
   d: DadosPainel;
   dataSelecionada?: string;
-  onSincronizar?: () => void;
-  sincronizando?: boolean;
+  onSincronizar?: () => Promise<void> | void;
 }) {
   const [explicarPesos, setExplicarPesos] = useState(false);
 
@@ -139,7 +138,7 @@ export function AbaHoje({
                   type="button"
                   onClick={() => setExplicarPesos((v) => !v)}
                   aria-expanded={explicarPesos}
-                  className="inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-xs text-ink-faint transition-colors hover:text-ink"
+                  className="t-press inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-xs text-ink-faint hover:text-ink"
                   title="Por que os pesos mudaram?"
                 >
                   <HelpCircle className="h-3.5 w-3.5" aria-hidden="true" />
@@ -148,11 +147,13 @@ export function AbaHoje({
               )}
             </div>
 
-            {explicarPesos && faltantes.length > 0 && (
-              <p className="mb-3 rounded-lg border border-line bg-base-900/70 p-2.5 text-xs leading-relaxed text-ink-muted">
-                Os pesos foram reescalonados para somar 100% porque{" "}
-                <strong className="text-ink">{faltantes.join(", ")}</strong> não {faltantes.length === 1 ? "estava disponível" : "estavam disponíveis"} neste dia.
-              </p>
+            {faltantes.length > 0 && (
+              <Acordeao aberto={explicarPesos}>
+                <p className="mb-3 rounded-lg border border-line bg-base-900/70 p-2.5 text-xs leading-relaxed text-ink-muted">
+                  Os pesos foram reescalonados para somar 100% porque{" "}
+                  <strong className="text-ink">{faltantes.join(", ")}</strong> não {faltantes.length === 1 ? "estava disponível" : "estavam disponíveis"} neste dia.
+                </p>
+              </Acordeao>
             )}
 
             <ul className="space-y-3">
@@ -166,18 +167,18 @@ export function AbaHoje({
                       </span>
                       <span className="flex items-center gap-1.5 tabular-nums">
                         <span className={cn("font-semibold", st.texto)}>{st.nivel}</span>
-                        <span className="font-semibold text-ink">{c.nota}</span>
+                        <NumeroSutil valor={String(c.nota)} className="font-semibold text-ink" />
                       </span>
                     </div>
                     <div
-                      className="h-2 rounded-full bg-base-600"
+                      className="t-progress bg-base-600"
                       role="progressbar"
                       aria-valuenow={c.nota}
                       aria-valuemin={0}
                       aria-valuemax={100}
                       aria-label={`${c.rotulo}: ${c.nota} de 100 (${st.nivel})`}
                     >
-                      <div className={cn("h-2 rounded-full transition-all", st.barra)} style={{ width: `${c.nota}%` }} />
+                      <div className={cn("t-progress-fill", st.barra)} style={{ "--value": c.nota / 100 } as CSSProperties} />
                     </div>
                     <div className="mt-1 text-xs leading-snug text-ink-faint">{detalheLegivel(c.chave, c.detalhe)}</div>
                   </li>
@@ -240,14 +241,14 @@ export function AbaHoje({
                 </span>
               </div>
               <div
-                className="h-2 overflow-hidden rounded-full bg-base-600"
+                className="t-progress bg-base-600"
                 role="progressbar"
                 aria-valuenow={div.n}
                 aria-valuemin={0}
                 aria-valuemax={MIN_DIAS_CALIBRACAO}
                 aria-label={`Calibração: ${div.n} de ${MIN_DIAS_CALIBRACAO} dias com ambas as leituras`}
               >
-                <div className="h-2 rounded-full bg-brand transition-all" style={{ width: `${Math.max(div.n > 0 ? 12 : 0, calibracaoPct)}%` }} />
+                <div className="t-progress-fill bg-brand" style={{ "--value": Math.max(div.n > 0 ? 0.12 : 0, calibracaoPct / 100) } as CSSProperties} />
               </div>
               <p className="mt-1.5 text-xs leading-snug text-ink-muted">
                 {faltamCalibracao === 1
@@ -268,7 +269,6 @@ export function AbaHoje({
             rotulo="Body Battery"
             treinos={treinosDoDia}
             onSincronizar={onSincronizar}
-            sincronizando={sincronizando}
           />
         </Cartao>
       </div>

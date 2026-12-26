@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import {
   Sparkles,
   X,
@@ -14,8 +15,15 @@ import {
   Dumbbell,
 } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { Acordeao, PensandoIA, TextoStream } from "@/components/ui/Motion";
 import { useCoachChat } from "@/hooks/useCoachChat";
 import type { ContextoTreinoIA } from "@/lib/ai/prompts";
+
+const ESTADOS_PENSANDO = [
+  "Analisando histórico de treino…",
+  "Checando recuperação e RIR…",
+  "Calculando recomendação…",
+];
 interface AiCoachModalProps {
   aberto: boolean;
   onFechar: () => void;
@@ -50,15 +58,43 @@ export function AiCoachModal({ aberto, onFechar, contextoInicial }: AiCoachModal
     fimRef,
   } = useCoachChat({ contexto: contextoInicial, ativo: aberto });
 
-  if (!aberto) return null;
+  const [montado, setMontado] = useState(aberto);
+  const [fase, setFase] = useState<"closed" | "open" | "closing">(aberto ? "open" : "closed");
+
+  useEffect(() => {
+    if (aberto) {
+      setMontado(true);
+      const raf = requestAnimationFrame(() => setFase("open"));
+      return () => cancelAnimationFrame(raf);
+    }
+    if (!montado) return;
+    setFase("closing");
+    const timer = setTimeout(() => {
+      setFase("closed");
+      setMontado(false);
+    }, 150);
+    return () => clearTimeout(timer);
+  }, [aberto, montado]);
+
+  if (!montado) return null;
 
   return (
     <div
       role="dialog"
       aria-modal="true"
-      className="fixed inset-0 z-coach flex items-end sm:items-center justify-center bg-base-950/80 p-0 sm:p-4 backdrop-blur-sm anim-revelar"
+      className={cn(
+        "t-modal-backdrop fixed inset-0 z-coach flex items-end sm:items-center justify-center bg-base-950/80 p-0 sm:p-4 backdrop-blur-sm",
+        fase === "open" && "is-open",
+        fase === "closing" && "is-closing",
+      )}
     >
-      <div className="flex h-[92dvh] sm:h-[85vh] w-full max-w-lg flex-col rounded-t-2xl sm:rounded-2xl border border-line vidro-forte shadow-2xl overflow-hidden">
+      <div
+        className={cn(
+          "t-modal flex h-[92dvh] sm:h-[85vh] w-full max-w-lg flex-col rounded-t-2xl sm:rounded-2xl border border-line vidro-forte shadow-2xl overflow-hidden",
+          fase === "open" && "is-open",
+          fase === "closing" && "is-closing",
+        )}
+      >
         <header className="flex items-center justify-between border-b border-line bg-base-800 px-4 py-3">
           <div className="flex items-center gap-2.5">
             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-tr from-brand to-brand-hover text-on-solid shadow-sm">
@@ -121,8 +157,8 @@ export function AiCoachModal({ aberto, onFechar, contextoInicial }: AiCoachModal
           </div>
         )}
 
-        {mostrarConfigChave && (
-          <div className="border-b border-line bg-base-800/90 p-4 anim-revelar">
+        <Acordeao aberto={mostrarConfigChave}>
+          <div className="border-b border-line bg-base-800/90 p-4">
             <div className="mb-2 flex items-center justify-between">
               <span className="text-xs font-semibold uppercase tracking-wider text-ink">
                 Chave da API DeepSeek
@@ -140,7 +176,7 @@ export function AiCoachModal({ aberto, onFechar, contextoInicial }: AiCoachModal
               <button
                 type="button"
                 onClick={salvarChave}
-                className="flex items-center gap-1 rounded-lg bg-brand px-3 py-2 text-xs font-semibold text-on-solid transition-transform active:scale-95 hover:bg-brand-hover"
+                className="t-press flex items-center gap-1 rounded-lg bg-brand px-3 py-2 text-xs font-semibold text-on-solid hover:bg-brand-hover"
               >
                 {chaveSalva ? <Check size={14} /> : "Salvar"}
               </button>
@@ -149,7 +185,7 @@ export function AiCoachModal({ aberto, onFechar, contextoInicial }: AiCoachModal
               Também pode ser configurada no arquivo <code className="rounded bg-base-700 px-1 text-ink">.env.local</code> como <code className="rounded bg-base-700 px-1 text-brand">DEEPSEEK_API_KEY</code>.
             </p>
           </div>
-        )}
+        </Acordeao>
 
         {erro && (
           <div className="flex items-start gap-2 border-b border-danger/40 bg-danger-soft px-4 py-2.5 text-xs text-danger">
@@ -201,7 +237,9 @@ export function AiCoachModal({ aberto, onFechar, contextoInicial }: AiCoachModal
               </div>
             </div>
           ) : (
-            mensagens.map((msg) => (
+            mensagens.map((msg, idx) => {
+              const ehUltimaAssistente = msg.role === "assistant" && idx === mensagens.length - 1;
+              return (
               <div
                 key={msg.id}
                 className={cn("flex flex-col", msg.role === "user" ? "items-end" : "items-start")}
@@ -215,18 +253,17 @@ export function AiCoachModal({ aberto, onFechar, contextoInicial }: AiCoachModal
                   )}
                 >
                   {msg.content ? (
-                    msg.content
+                    <TextoStream texto={msg.content} ativo={ehUltimaAssistente && carregando} />
                   ) : (
-                    <span className="inline-flex items-center gap-1 text-ink-faint">
-                      <RefreshCw size={13} className="animate-spin" /> Pensando...
-                    </span>
+                    <PensandoIA estados={ESTADOS_PENSANDO} className="text-xs" />
                   )}
                 </div>
-                <span className="mt-1 px-1 text-[11px] text-ink-faint">
+                <span className="mt-1 px-1 text-xs text-ink-faint">
                   {new Date(msg.timestamp).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
                 </span>
               </div>
-            ))
+              );
+            })
           )}
           <div ref={fimRef} />
         </div>

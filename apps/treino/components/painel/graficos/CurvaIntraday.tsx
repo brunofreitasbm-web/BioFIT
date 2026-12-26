@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { HelpCircle, RefreshCw, Watch } from "lucide-react";
-import { cn } from "@/lib/cn";
+import { ChevronDown, HelpCircle, RefreshCw, Watch } from "lucide-react";
+import { Acordeao, BotaoCarregando } from "@/components/ui/Motion";
 import { numeroBR } from "@/lib/format";
 
 interface FaixaTreino {
@@ -22,13 +22,11 @@ export function CurvaIntraday({
   rotulo,
   treinos = [],
   onSincronizar,
-  sincronizando = false,
 }: {
   pontos: [number, number][];
   rotulo: string;
   treinos?: FaixaTreino[];
-  onSincronizar?: () => void;
-  sincronizando?: boolean;
+  onSincronizar?: () => Promise<void> | void;
 }) {
   const [mostrarGuia, setMostrarGuia] = useState(false);
 
@@ -44,33 +42,36 @@ export function CurvaIntraday({
         </p>
         <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
           {onSincronizar && (
+            <BotaoCarregando
+              onExecutar={onSincronizar}
+              className="inline-flex items-center justify-center rounded-full border border-brand/60 bg-brand-soft/60 px-3.5 py-1.5 text-xs font-semibold text-brand hover:bg-brand-soft disabled:opacity-60"
+            >
+              <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+              Sincronizar agora
+            </BotaoCarregando>
+          )}
+          <div className="t-acc" data-open={mostrarGuia ? "true" : "false"}>
             <button
               type="button"
-              onClick={onSincronizar}
-              disabled={sincronizando}
-              className="inline-flex items-center gap-1.5 rounded-full border border-brand/60 bg-brand-soft/60 px-3 py-1.5 text-xs font-semibold text-brand transition-colors hover:bg-brand-soft disabled:opacity-60"
+              onClick={() => setMostrarGuia((v) => !v)}
+              aria-expanded={mostrarGuia}
+              className="t-press inline-flex items-center gap-1.5 rounded-full border border-line bg-base-800 px-3 py-1.5 text-xs font-medium text-ink-muted hover:text-ink"
             >
-              <RefreshCw className={cn("h-3.5 w-3.5", sincronizando && "animate-spin")} aria-hidden="true" />
-              {sincronizando ? "Atualizando…" : "Sincronizar agora"}
+              <HelpCircle className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{mostrarGuia ? "Ocultar guia" : "Ver guia de sincronização"}</span>
+              <span className="t-acc-chevron" aria-hidden="true">
+                <ChevronDown className="h-3.5 w-3.5" />
+              </span>
             </button>
-          )}
-          <button
-            type="button"
-            onClick={() => setMostrarGuia((v) => !v)}
-            aria-expanded={mostrarGuia}
-            className="inline-flex items-center gap-1.5 rounded-full border border-line bg-base-800 px-3 py-1.5 text-xs font-medium text-ink-muted transition-colors hover:text-ink"
-          >
-            <HelpCircle className="h-3.5 w-3.5" aria-hidden="true" />
-            {mostrarGuia ? "Ocultar guia" : "Ver guia de sincronização"}
-          </button>
+          </div>
         </div>
-        {mostrarGuia && (
-          <ol className="mt-3 max-w-md list-decimal space-y-1 rounded-lg border border-line bg-base-800/80 p-3 pl-7 text-left text-xs leading-relaxed text-ink-muted">
+        <Acordeao aberto={mostrarGuia} className="w-full max-w-md">
+          <ol className="mt-3 list-decimal space-y-1 rounded-lg border border-line bg-base-800/80 p-3 pl-7 text-left text-xs leading-relaxed text-ink-muted">
             <li>Abra o app <strong className="text-ink">Garmin Connect</strong> no celular e aguarde o ícone de sincronização concluir.</li>
             <li>Use o relógio no pulso ao longo do dia e para dormir — pausas longas interrompem a curva de Body Battery, Sono e VFC.</li>
             <li>Depois que os dados aparecerem no Garmin Connect, clique em <strong className="text-ink">Sincronizar agora</strong> para recarregar o painel.</li>
           </ol>
-        )}
+        </Acordeao>
       </div>
     );
   }

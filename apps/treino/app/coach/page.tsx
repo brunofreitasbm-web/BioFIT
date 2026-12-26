@@ -13,7 +13,14 @@ import {
   RefreshCw,
 } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { PensandoIA, TextoStream } from "@/components/ui/Motion";
 import { toISODate } from "@/lib/datas";
+
+const ESTADOS_ANALISE = [
+  "Lendo treinos e bioimpedância…",
+  "Cruzando recuperação Garmin…",
+  "Montando orientação…",
+];
 import { useCoachChat } from "@/hooks/useCoachChat";
 import type { ContextoTreinoIA, GarminJanela } from "@/lib/ai/prompts";
 import { buscarGarminHoje } from "@/lib/garminHoje";
@@ -180,7 +187,9 @@ export default function CoachPage() {
             </div>
           </div>
         ) : (
-          mensagens.map((msg) => (
+          mensagens.map((msg, idx) => {
+            const ehUltimaAssistente = msg.role === "assistant" && idx === mensagens.length - 1;
+            return (
             <div
               key={msg.id}
               className={cn("flex flex-col", msg.role === "user" ? "items-end" : "items-start")}
@@ -193,14 +202,15 @@ export default function CoachPage() {
                     : "border border-line bg-base-800 text-ink",
                 )}
               >
-                {msg.content || (
-                  <span className="inline-flex items-center gap-1.5 text-ink-faint">
-                    <RefreshCw size={14} className="animate-spin" /> Analisando...
-                  </span>
+                {msg.content ? (
+                  <TextoStream texto={msg.content} ativo={ehUltimaAssistente && carregando} />
+                ) : (
+                  <PensandoIA estados={ESTADOS_ANALISE} className="text-xs" />
                 )}
               </div>
             </div>
-          ))
+            );
+          })
         )}
         <div ref={fimRef} />
       </div>

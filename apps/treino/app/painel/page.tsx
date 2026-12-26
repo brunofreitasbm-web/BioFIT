@@ -13,6 +13,7 @@ import { AbaRoadmap } from "@/components/painel/AbaRoadmap";
 import { RoadmapPrevisoes } from "@/components/painel/RoadmapPrevisoes";
 import type { ExercicioE1rm, MetaGrupo } from "@/lib/painel/previsoes";
 import { AbaMontar } from "@/components/painel/AbaMontar";
+import { useTabsDeslizantes } from "@/components/ui/Motion";
 import { gruposAbaixo } from "@/lib/montarTreino";
 import { cn } from "@/lib/cn";
 import { somaDias } from "@/lib/datas";
@@ -57,10 +58,10 @@ export default function Painel() {
   const [aba, setAba] = useState<Aba>("Hoje");
   const [periodo, setPeriodo] = useState(90);
   const [dataSelecionada, setDataSelecionada] = useState<string | null>(null);
-  const [sincronizando, setSincronizando] = useState(false);
+  const { barRef: abasBarRef, pillRef: abasPillRef } = useTabsDeslizantes(aba === "Montar treino" ? null : aba);
+  const { barRef: periodoBarRef, pillRef: periodoPillRef } = useTabsDeslizantes(aba === "Recuperação" ? String(periodo) : null);
 
   const buscarDados = useCallback(async (signal?: AbortSignal, silencioso = false) => {
-    if (silencioso) setSincronizando(true);
     try {
       const r = await fetch("/api/painel/dados", { signal, cache: "no-store" });
       if (!r.ok) throw new Error(`HTTP ${r.status}`);
@@ -82,9 +83,10 @@ export default function Painel() {
         setEstado({ tipo: "vazio", msg: j?.motivo ?? "Sem dados." });
       }
     } catch (e) {
-      if ((e as Error)?.name !== "AbortError" && !silencioso) setEstado({ tipo: "erro" });
-    } finally {
-      if (silencioso) setSincronizando(false);
+      if ((e as Error)?.name !== "AbortError") {
+        if (!silencioso) setEstado({ tipo: "erro" });
+        else throw e;
+      }
     }
   }, []);
 
@@ -178,7 +180,7 @@ export default function Painel() {
                 disabled={!temAnterior}
                 aria-label="Dia anterior (seta esquerda)"
                 title="Dia anterior (←)"
-                className="flex h-7 w-7 items-center justify-center rounded-full text-ink-muted transition-colors hover:bg-base-700 hover:text-ink disabled:cursor-not-allowed disabled:opacity-40"
+                className="t-press t-press--icon flex h-7 w-7 items-center justify-center rounded-full text-ink-muted hover:bg-base-700 hover:text-ink disabled:cursor-not-allowed disabled:opacity-40"
               >
                 <ChevronLeft className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -204,7 +206,7 @@ export default function Painel() {
                 disabled={!temProxima}
                 aria-label="Próximo dia (seta direita)"
                 title="Próximo dia (→)"
-                className="flex h-7 w-7 items-center justify-center rounded-full text-ink-muted transition-colors hover:bg-base-700 hover:text-ink disabled:cursor-not-allowed disabled:opacity-40"
+                className="t-press t-press--icon flex h-7 w-7 items-center justify-center rounded-full text-ink-muted hover:bg-base-700 hover:text-ink disabled:cursor-not-allowed disabled:opacity-40"
               >
                 <ChevronRight className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -221,14 +223,23 @@ export default function Painel() {
           )}
 
           {aba === "Recuperação" && (
-            <div className="flex gap-1 rounded-full border border-line bg-base-800 p-1 text-xs font-medium" role="group" aria-label="Período">
+            <div
+              ref={periodoBarRef}
+              className="t-tabs flex gap-1 rounded-full border border-line bg-base-800 p-1 text-xs font-medium"
+              role="group"
+              aria-label="Período"
+            >
+              <span ref={periodoPillRef} className="t-tabs-pill" aria-hidden="true" />
               {PERIODOS.map((p) => (
                 <button
                   key={p.dias}
                   type="button"
                   onClick={() => setPeriodo(p.dias)}
                   aria-pressed={periodo === p.dias}
-                  className={cn("rounded-full px-3 py-1.5", periodo === p.dias ? "bg-brand text-on-solid" : "text-ink-muted hover:text-ink")}
+                  className={cn(
+                    "t-tab rounded-full px-3 py-1.5",
+                    periodo === p.dias ? "font-semibold text-on-solid" : "text-ink-muted hover:text-ink",
+                  )}
                 >
                   {p.rotulo}
                 </button>
@@ -238,7 +249,11 @@ export default function Painel() {
         </header>
 
         <div className="mb-5 flex flex-wrap items-center justify-between gap-2" role="tablist" aria-label="Seções do painel">
-          <div className="flex min-w-0 flex-1 gap-1 overflow-x-auto rounded-full border border-line bg-base-800 p-1 text-sm font-medium">
+          <div
+            ref={abasBarRef}
+            className="t-tabs flex min-w-0 flex-1 gap-1 overflow-x-auto rounded-full border border-line bg-base-800 p-1 text-sm font-medium"
+          >
+            <span ref={abasPillRef} className="t-tabs-pill" aria-hidden="true" />
             {ABAS_ANALISE.map((item) => (
               <button
                 key={item.id}
@@ -248,8 +263,8 @@ export default function Painel() {
                 title={item.dica}
                 onClick={() => setAba(item.id)}
                 className={cn(
-                  "flex-1 whitespace-nowrap rounded-full px-3.5 py-2 transition-colors",
-                  aba === item.id ? "bg-brand font-semibold text-on-solid shadow-sm" : "text-ink-muted hover:text-ink",
+                  "t-tab flex-1 whitespace-nowrap rounded-full px-3.5 py-2",
+                  aba === item.id ? "font-semibold text-on-solid" : "text-ink-muted hover:text-ink",
                 )}
               >
                 {item.rotulo}
@@ -263,7 +278,7 @@ export default function Painel() {
             aria-selected={aba === "Montar treino"}
             onClick={() => setAba("Montar treino")}
             className={cn(
-              "inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-4 py-2 text-sm font-semibold transition-colors",
+              "t-press inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-4 py-2 text-sm font-semibold",
               aba === "Montar treino"
                 ? "border-brand bg-brand text-on-solid shadow-sm"
                 : "border-brand/70 bg-brand-soft/40 text-brand hover:bg-brand-soft",
@@ -280,7 +295,6 @@ export default function Painel() {
           </p>
         ))}
 
-        {estado.tipo === "carregando" && <p className="py-16 text-center text-ink-muted">Carregando…</p>}
         {estado.tipo === "erro" && <p className="py-16 text-center text-danger">Não consegui carregar os dados. Tente de novo em instantes.</p>}
         {estado.tipo === "vazio" && (
           <div className="space-y-4">
@@ -289,28 +303,42 @@ export default function Painel() {
           </div>
         )}
 
-        {dados && carregado && (
-          <div role="tabpanel">
-            {aba === "Hoje" && (
-              <AbaHoje
-                d={dados}
-                dataSelecionada={dataAtual ?? dados.hoje}
-                onSincronizar={() => void buscarDados(undefined, true)}
-                sincronizando={sincronizando}
-              />
+        {(estado.tipo === "carregando" || (dados && carregado)) && (
+          <div className={cn("t-skel", Boolean(dados && carregado) && "is-revealed")} aria-busy={estado.tipo === "carregando"}>
+            {estado.tipo === "carregando" && (
+              <div className="t-skel-skeleton is-pulsing grid gap-4 md:grid-cols-3" aria-label="Carregando painel">
+                <div className="t-skel-bar h-96 rounded-xl border border-line/40 bg-base-800" />
+                <div className="space-y-4 md:col-span-2">
+                  <div className="t-skel-bar h-28 rounded-xl border border-line/40 bg-base-800" />
+                  <div className="t-skel-bar h-36 rounded-xl border border-line/40 bg-base-800" />
+                  <div className="t-skel-bar h-44 rounded-xl border border-line/40 bg-base-800" />
+                </div>
+              </div>
             )}
-            {aba === "Recuperação" && <AbaRecuperacao dias={diasVisiveis} />}
-            {aba === "Carga" && <AbaCarga d={dados} />}
-            {aba === "Ciclos" && <AbaMesos d={carregado.mesos} />}
-            {aba === "Correlações" && <AbaCruzamentos d={dados} />}
-            {aba === "Corpo" && <AbaCorpo corpo={carregado.corpo} intervalos={intervalos} />}
-            {aba === "Roadmap" && (
-              <>
-                <RoadmapPrevisoes mesos={carregado.mesos} metas={carregado.metas} e1rm={carregado.e1rm} hoje={dados.hoje} />
-                <AbaRoadmap />
-              </>
+
+            {dados && carregado && (
+              <div className="t-skel-content" role="tabpanel">
+                {aba === "Hoje" && (
+                  <AbaHoje
+                    d={dados}
+                    dataSelecionada={dataAtual ?? dados.hoje}
+                    onSincronizar={() => buscarDados(undefined, true)}
+                  />
+                )}
+                {aba === "Recuperação" && <AbaRecuperacao dias={diasVisiveis} />}
+                {aba === "Carga" && <AbaCarga d={dados} />}
+                {aba === "Ciclos" && <AbaMesos d={carregado.mesos} />}
+                {aba === "Correlações" && <AbaCruzamentos d={dados} />}
+                {aba === "Corpo" && <AbaCorpo corpo={carregado.corpo} intervalos={intervalos} />}
+                {aba === "Roadmap" && (
+                  <>
+                    <RoadmapPrevisoes mesos={carregado.mesos} metas={carregado.metas} e1rm={carregado.e1rm} hoje={dados.hoje} />
+                    <AbaRoadmap />
+                  </>
+                )}
+                {aba === "Montar treino" && <AbaMontar abaixo={abaixoDaMeta} />}
+              </div>
             )}
-            {aba === "Montar treino" && <AbaMontar abaixo={abaixoDaMeta} />}
           </div>
         )}
         {estado.tipo !== "ok" && aba === "Montar treino" && <AbaMontar abaixo={[]} />}

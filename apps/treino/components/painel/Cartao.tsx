@@ -2,6 +2,7 @@
 
 import { useId, useState, type ReactNode } from "react";
 import { Info } from "lucide-react";
+import { NumeroSutil } from "@/components/ui/Motion";
 import { cn } from "@/lib/cn";
 import type { Confianca } from "@/lib/painel/tipos";
 
@@ -68,17 +69,17 @@ export function Metrica({
             <span
               id={tipId}
               role="tooltip"
-              className={cn(
-                "pointer-events-none absolute bottom-full left-1/2 z-20 mb-2 w-52 -translate-x-1/2 rounded-lg border border-line bg-base-800 px-2.5 py-2 text-left font-sans text-xs font-normal leading-snug text-ink shadow-lg transition-opacity",
-                aberto ? "opacity-100" : "opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100",
-              )}
+              data-show={aberto ? "true" : "false"}
+              className="t-tt absolute bottom-full left-1/2 z-20 mb-2 w-52 -translate-x-1/2 rounded-lg border border-line px-2.5 py-2 text-left font-sans text-xs font-normal leading-snug shadow-lg"
             >
               {dicaVazio}
             </span>
           </button>
         </div>
       ) : (
-        <div className="font-display text-xl font-bold text-ink">{valor}</div>
+        <div className="font-display text-xl font-bold text-ink">
+          <NumeroSutil valor={valor} />
+        </div>
       )}
       {sub && <div className="mt-0.5 text-xs leading-snug text-ink-faint">{sub}</div>}
     </div>

@@ -1,33 +1,61 @@
 {
-  "version": 2,
   "skills": {
     "design-mobile-apps": {
-      "source": "designed-by-ai/skills",
       "commit": "03c20aec6dcedb5fabfb03dc37982eb52ef19ed6",
-      "sourceType": "github",
+      "computedHash": "eec6dae3f26f8f154fe190a53387f0b2eab39aa120932d5c33af7f3284f04b10",
       "skillPath": "skills/design-mobile-apps/SKILL.md",
-      "computedHash": "eec6dae3f26f8f154fe190a53387f0b2eab39aa120932d5c33af7f3284f04b10"
+      "source": "designed-by-ai/skills",
+      "sourceType": "github"
     },
     "frontend-design": {
-      "source": "anthropics/skills",
       "commit": "e4bb5d960d87126ff3b3a8af1a104b7db67560ba",
-      "sourceType": "github",
+      "computedHash": "83485963700bcf11d5bf78118facb301676b69d918fee2e45a95e7f1a2840f6c",
       "skillPath": "skills/frontend-design/SKILL.md",
-      "computedHash": "83485963700bcf11d5bf78118facb301676b69d918fee2e45a95e7f1a2840f6c"
+      "source": "anthropics/skills",
+      "sourceType": "github"
+    },
+    "transitions-dev": {
+      "commit": "fbd2aee22cc504cd8e33a604e1d05efa34719b1b",
+      "computedHash": "e305ce269cd8463d75195dcb15cb5c82258f6d462284213fd1a213532b24eb2d",
+      "skillPath": "skills/transitions-dev/SKILL.md",
+      "source": "Jakubantalik/transitions.dev",
+      "sourceType": "github"
+    },
+    "transitions-ds": {
+      "commit": "fbd2aee22cc504cd8e33a604e1d05efa34719b1b",
+      "computedHash": "3601981155492f62eb9fe9aa56a5591b8c18bba02850ab2f209683dfb1bf8d80",
+      "skillPath": "skills/transitions-ds/SKILL.md",
+      "source": "Jakubantalik/transitions.dev",
+      "sourceType": "github"
+    },
+    "transitions-polish": {
+      "commit": "fbd2aee22cc504cd8e33a604e1d05efa34719b1b",
+      "computedHash": "37a0842bfb0d9778b9a01fdd83947749476a9549addc60b31c9b8bfe2b2d9aae",
+      "skillPath": "skills/transitions-polish/SKILL.md",
+      "source": "Jakubantalik/transitions.dev",
+      "sourceType": "github"
+    },
+    "transitions-ui-generation": {
+      "commit": "fbd2aee22cc504cd8e33a604e1d05efa34719b1b",
+      "computedHash": "b289c2f1738174065bfd09118c5dfd4b82c0e6f6d948787c2e1576bf4a0a92fd",
+      "skillPath": "skills/transitions-ui-generation/SKILL.md",
+      "source": "Jakubantalik/transitions.dev",
+      "sourceType": "github"
     },
     "unslop": {
-      "source": "heydamir/unslop",
       "commit": "620163eedb3529d9cd23a3994ed8d287d06f760d",
-      "sourceType": "github",
+      "computedHash": "34b16270083f9892424a0b41dec4d5f25a73709c9cffa7702e57c723000e6df5",
       "skillPath": "skills/unslop/SKILL.md",
-      "computedHash": "34b16270083f9892424a0b41dec4d5f25a73709c9cffa7702e57c723000e6df5"
+      "source": "heydamir/unslop",
+      "sourceType": "github"
     },
     "untangle-codebase": {
-      "source": "caldoai/skills",
       "commit": "d5b68dace378219890d821adb3685538e2c69b04",
-      "sourceType": "github",
+      "computedHash": "73791c30d4da2e001bc095732771966338b764e2e7b57bb30a81439cff85aef4",
       "skillPath": "skills/untangle-codebase/SKILL.md",
-      "computedHash": "73791c30d4da2e001bc095732771966338b764e2e7b57bb30a81439cff85aef4"
+      "source": "caldoai/skills",
+      "sourceType": "github"
     }
-  }
+  },
+  "version": 2
 }

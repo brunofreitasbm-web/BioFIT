@@ -21,7 +21,7 @@ interface SerieRapidaProps {
   onAbrirFoco: () => void;
 }
 
-const passo = "toque flex h-12 w-12 shrink-0 items-center justify-center rounded border border-line bg-base-700 text-ink disabled:opacity-40";
+const passo = "t-press t-press--icon flex h-12 w-12 shrink-0 items-center justify-center rounded border border-line bg-base-700 text-ink disabled:opacity-40";
 
 // Registro de uma série em um toque: abre já com a carga e as reps sugeridas, `−`/`+` ajustam,
 // e "Concluir série" grava e dispara o descanso. O pai remonta (key) a cada série gravada.
@@ -113,7 +113,7 @@ export function SerieRapida({ serieNumero, totalSeries, kgInicial, repsInicial, 
         type="button"
         disabled={!valido}
         onClick={() => onConfirmar(serieNumero, kg, reps, rir)}
-        className="toque mt-4 flex h-14 w-full items-center justify-center rounded bg-brand text-base font-extrabold uppercase tracking-[0.06em] text-on-solid disabled:opacity-40"
+        className="t-press mt-4 flex h-14 w-full items-center justify-center rounded bg-brand text-base font-extrabold uppercase tracking-[0.06em] text-on-solid disabled:opacity-40"
       >
         Concluir série
       </button>
