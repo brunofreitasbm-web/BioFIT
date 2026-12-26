@@ -249,8 +249,8 @@ textarea:focus-visible {
   --c-base-500: 64 64 64;
   --c-line: 46 46 46;
   --c-ink: 255 255 255;
-  --c-ink-muted: 176 176 176;
-  --c-ink-faint: 143 143 143;
+  --c-ink-muted: 186 186 196;
+  --c-ink-faint: 161 161 170;
   --c-brand: 215 255 30;
   --c-brand-soft: 36 44 6;
   --c-brand-hover: 230 255 96;

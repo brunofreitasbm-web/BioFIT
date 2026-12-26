@@ -1,6 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { ArrowLeft, Calendar, ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import { AbaCarga } from "@/components/painel/AbaCarga";
 import { AbaCorpo } from "@/components/painel/AbaCorpo";
 import { AbaCruzamentos } from "@/components/painel/AbaCruzamentos";
@@ -14,13 +16,24 @@ import { AbaMontar } from "@/components/painel/AbaMontar";
 import { gruposAbaixo } from "@/lib/montarTreino";
 import { cn } from "@/lib/cn";
 import { somaDias } from "@/lib/datas";
+import { formatarDataBR } from "@/lib/format";
 import { cruzarIntervalos, type MedicaoCorpo } from "@/lib/painel/intervalos";
 import { montarDadosPainel } from "@/lib/painel/dados";
 import type { DadosMesos } from "@/lib/painel/mesos";
 import type { DiaForca, PainelGarmin } from "@/lib/painel/tipos";
 
-const ABAS = ["Hoje", "Recuperação", "Carga", "Mesos", "Cruzamentos", "Corpo", "Roadmap", "Montar treino"] as const;
-type Aba = (typeof ABAS)[number];
+type Aba = "Hoje" | "Recuperação" | "Carga" | "Ciclos" | "Correlações" | "Corpo" | "Roadmap" | "Montar treino";
+
+const ABAS_ANALISE: { id: Exclude<Aba, "Montar treino">; rotulo: string; dica: string }[] = [
+  { id: "Hoje", rotulo: "Hoje", dica: "Prontidão, métricas da manhã e curva do dia" },
+  { id: "Recuperação", rotulo: "Recuperação", dica: "Tendências de sono, VFC, FC de repouso e estresse" },
+  { id: "Carga", rotulo: "Carga", dica: "Volume de treino, carga aguda/crônica e ACWR" },
+  { id: "Ciclos", rotulo: "Ciclos", dica: "Mesociclos e fases planejadas × realizadas do programa" },
+  { id: "Correlações", rotulo: "Correlações", dica: "Cruzamentos entre sono, carga de treino e recuperação" },
+  { id: "Corpo", rotulo: "Corpo", dica: "Composição corporal e medidas" },
+  { id: "Roadmap", rotulo: "Roadmap", dica: "Metas por grupo, previsões de 1RM e próximos ciclos" },
+];
+
 const PERIODOS = [
   { rotulo: "30 dias", dias: 30 },
   { rotulo: "60 dias", dias: 60 },
@@ -43,28 +56,87 @@ export default function Painel() {
   const [estado, setEstado] = useState<Estado>({ tipo: "carregando" });
   const [aba, setAba] = useState<Aba>("Hoje");
   const [periodo, setPeriodo] = useState(90);
+  const [dataSelecionada, setDataSelecionada] = useState<string | null>(null);
+  const [sincronizando, setSincronizando] = useState(false);
+
+  const buscarDados = useCallback(async (signal?: AbortSignal, silencioso = false) => {
+    if (silencioso) setSincronizando(true);
+    try {
+      const r = await fetch("/api/painel/dados", { signal, cache: "no-store" });
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      const j = await r.json();
+      if (j?.disponivel) {
+        setEstado({
+          tipo: "ok",
+          dados: {
+            garmin: j.garmin,
+            forca: j.forca ?? [],
+            corpo: j.corpo ?? [],
+            mesos: j.mesos ?? null,
+            metas: j.metas ?? [],
+            e1rm: j.e1rm ?? [],
+            avisos: j.avisos ?? [],
+          },
+        });
+      } else if (!silencioso) {
+        setEstado({ tipo: "vazio", msg: j?.motivo ?? "Sem dados." });
+      }
+    } catch (e) {
+      if ((e as Error)?.name !== "AbortError" && !silencioso) setEstado({ tipo: "erro" });
+    } finally {
+      if (silencioso) setSincronizando(false);
+    }
+  }, []);
 
   useEffect(() => {
     const controle = new AbortController();
-    fetch("/api/painel/dados", { signal: controle.signal })
-      .then((r) => {
-        if (!r.ok) throw new Error(`HTTP ${r.status}`);
-        return r.json();
-      })
-      .then((j) => {
-        if (j?.disponivel) setEstado({ tipo: "ok", dados: { garmin: j.garmin, forca: j.forca ?? [], corpo: j.corpo ?? [], mesos: j.mesos ?? null, metas: j.metas ?? [], e1rm: j.e1rm ?? [], avisos: j.avisos ?? [] } });
-        else setEstado({ tipo: "vazio", msg: j?.motivo ?? "Sem dados." });
-      })
-      .catch((e) => {
-        if (e?.name !== "AbortError") setEstado({ tipo: "erro" });
-      });
+    void buscarDados(controle.signal, false);
     return () => controle.abort();
-  }, []);
+  }, [buscarDados]);
 
   const carregado = estado.tipo === "ok" ? estado.dados : null;
   const abaixoDaMeta = useMemo(() => gruposAbaixo(carregado?.mesos?.mesos.find((m) => m.atual)?.grupos ?? []), [carregado]);
   const dados = useMemo(() => (carregado ? montarDadosPainel(carregado.garmin, carregado.forca) : null), [carregado]);
   const intervalos = useMemo(() => (carregado && dados ? cruzarIntervalos(carregado.corpo, carregado.forca, dados.painel.dias) : []), [carregado, dados]);
+
+  const datasDisponiveis = useMemo(() => (dados ? dados.painel.dias.map((d) => d.data) : []), [dados]);
+  const idxData = useMemo(() => {
+    if (datasDisponiveis.length === 0) return -1;
+    if (!dataSelecionada) return datasDisponiveis.length - 1;
+    const i = datasDisponiveis.indexOf(dataSelecionada);
+    return i >= 0 ? i : datasDisponiveis.length - 1;
+  }, [datasDisponiveis, dataSelecionada]);
+
+  const dataAtual = idxData >= 0 ? datasDisponiveis[idxData] : null;
+  const temAnterior = idxData > 0;
+  const temProxima = idxData >= 0 && idxData < datasDisponiveis.length - 1;
+
+  const irDiaAnterior = useCallback(() => {
+    if (idxData > 0) setDataSelecionada(datasDisponiveis[idxData - 1]);
+  }, [idxData, datasDisponiveis]);
+
+  const irProximoDia = useCallback(() => {
+    if (idxData >= 0 && idxData < datasDisponiveis.length - 1) setDataSelecionada(datasDisponiveis[idxData + 1]);
+  }, [idxData, datasDisponiveis]);
+
+  useEffect(() => {
+    if (aba !== "Hoje" || datasDisponiveis.length < 2) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      const alvo = e.target as HTMLElement | null;
+      const tag = alvo?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || alvo?.isContentEditable) return;
+      if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        irDiaAnterior();
+      } else if (e.key === "ArrowRight") {
+        e.preventDefault();
+        irProximoDia();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [aba, datasDisponiveis.length, irDiaAnterior, irProximoDia]);
 
   // O período só afeta séries longas; prontidão e carga sempre usam o histórico todo.
   const diasVisiveis = useMemo(() => {
@@ -74,17 +146,80 @@ export default function Painel() {
   }, [dados, periodo]);
 
   return (
-    // Tela própria: cobre a moldura do app de treino (navegação, largura de celular). Não altera o app.
+    // Tela própria: cobre a moldura do app de treino (largura de celular). Não altera o app.
     <div className="fixed inset-0 z-painel overflow-y-auto bg-base-900 text-ink">
       <div className="mx-auto max-w-7xl px-4 py-6 md:px-8">
         <header className="mb-4 flex flex-wrap items-end justify-between gap-3">
           <div>
+            <Link
+              href="/"
+              className="mb-1.5 inline-flex items-center gap-1 text-xs font-medium text-ink-muted transition-colors hover:text-ink"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+              Voltar ao treino
+            </Link>
             <h1 className="font-display text-3xl font-extrabold tracking-tight text-ink">Painel geral</h1>
-            <p className="text-sm text-ink-muted">
+            <p className="mt-0.5 text-sm leading-snug text-ink-muted">
               Treino, recuperação e corpo no mesmo lugar.
-              {dados && ` Garmin de ${dados.painel.dias[0].data} a ${dados.hoje} (${dados.painel.dias.length} dias).`}
+              {dados &&
+                ` Garmin de ${formatarDataBR(dados.painel.dias[0].data)} a ${formatarDataBR(dados.hoje)} (${dados.painel.dias.length} dias).`}
             </p>
           </div>
+
+          {aba === "Hoje" && dados && dataAtual && (
+            <div
+              className="flex items-center gap-1 rounded-full border border-line bg-base-800 p-1 text-xs font-medium"
+              role="group"
+              aria-label="Selecionar data de referência"
+            >
+              <button
+                type="button"
+                onClick={irDiaAnterior}
+                disabled={!temAnterior}
+                aria-label="Dia anterior (seta esquerda)"
+                title="Dia anterior (←)"
+                className="flex h-7 w-7 items-center justify-center rounded-full text-ink-muted transition-colors hover:bg-base-700 hover:text-ink disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+              </button>
+              <label className="relative inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold text-ink hover:bg-base-700">
+                <Calendar className="h-3.5 w-3.5 text-brand" aria-hidden="true" />
+                <span className="sr-only">Data de referência</span>
+                <select
+                  value={dataAtual}
+                  onChange={(e) => setDataSelecionada(e.target.value)}
+                  aria-label="Escolher data de referência"
+                  className="cursor-pointer appearance-none bg-transparent pr-1 text-xs font-semibold tabular-nums text-ink focus:shadow-none"
+                >
+                  {[...datasDisponiveis].reverse().map((iso) => (
+                    <option key={iso} value={iso} className="bg-base-800 text-ink">
+                      {formatarDataBR(iso)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <button
+                type="button"
+                onClick={irProximoDia}
+                disabled={!temProxima}
+                aria-label="Próximo dia (seta direita)"
+                title="Próximo dia (→)"
+                className="flex h-7 w-7 items-center justify-center rounded-full text-ink-muted transition-colors hover:bg-base-700 hover:text-ink disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                <ChevronRight className="h-4 w-4" aria-hidden="true" />
+              </button>
+              {temProxima && (
+                <button
+                  type="button"
+                  onClick={() => setDataSelecionada(dados.hoje)}
+                  className="ml-0.5 rounded-full bg-base-700 px-2.5 py-1 text-xs font-medium text-ink transition-colors hover:bg-base-600"
+                >
+                  Mais recente
+                </button>
+              )}
+            </div>
+          )}
+
           {aba === "Recuperação" && (
             <div className="flex gap-1 rounded-full border border-line bg-base-800 p-1 text-xs font-medium" role="group" aria-label="Período">
               {PERIODOS.map((p) => (
@@ -102,19 +237,41 @@ export default function Painel() {
           )}
         </header>
 
-        <div className="mb-5 flex gap-1 overflow-x-auto rounded-full border border-line bg-base-800 p-1 text-sm font-medium" role="tablist" aria-label="Seções do painel">
-          {ABAS.map((a) => (
-            <button
-              key={a}
-              type="button"
-              role="tab"
-              aria-selected={aba === a}
-              onClick={() => setAba(a)}
-              className={cn("flex-1 whitespace-nowrap rounded-full px-4 py-2", aba === a ? "bg-brand text-on-solid shadow-sm" : "text-ink-muted hover:text-ink")}
-            >
-              {a}
-            </button>
-          ))}
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-2" role="tablist" aria-label="Seções do painel">
+          <div className="flex min-w-0 flex-1 gap-1 overflow-x-auto rounded-full border border-line bg-base-800 p-1 text-sm font-medium">
+            {ABAS_ANALISE.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                role="tab"
+                aria-selected={aba === item.id}
+                title={item.dica}
+                onClick={() => setAba(item.id)}
+                className={cn(
+                  "flex-1 whitespace-nowrap rounded-full px-3.5 py-2 transition-colors",
+                  aba === item.id ? "bg-brand font-semibold text-on-solid shadow-sm" : "text-ink-muted hover:text-ink",
+                )}
+              >
+                {item.rotulo}
+              </button>
+            ))}
+          </div>
+
+          <button
+            type="button"
+            role="tab"
+            aria-selected={aba === "Montar treino"}
+            onClick={() => setAba("Montar treino")}
+            className={cn(
+              "inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-4 py-2 text-sm font-semibold transition-colors",
+              aba === "Montar treino"
+                ? "border-brand bg-brand text-on-solid shadow-sm"
+                : "border-brand/70 bg-brand-soft/40 text-brand hover:bg-brand-soft",
+            )}
+          >
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            Montar treino
+          </button>
         </div>
 
         {carregado?.avisos.map((a) => (
@@ -134,11 +291,18 @@ export default function Painel() {
 
         {dados && carregado && (
           <div role="tabpanel">
-            {aba === "Hoje" && <AbaHoje d={dados} />}
+            {aba === "Hoje" && (
+              <AbaHoje
+                d={dados}
+                dataSelecionada={dataAtual ?? dados.hoje}
+                onSincronizar={() => void buscarDados(undefined, true)}
+                sincronizando={sincronizando}
+              />
+            )}
             {aba === "Recuperação" && <AbaRecuperacao dias={diasVisiveis} />}
             {aba === "Carga" && <AbaCarga d={dados} />}
-            {aba === "Mesos" && <AbaMesos d={carregado.mesos} />}
-            {aba === "Cruzamentos" && <AbaCruzamentos d={dados} />}
+            {aba === "Ciclos" && <AbaMesos d={carregado.mesos} />}
+            {aba === "Correlações" && <AbaCruzamentos d={dados} />}
             {aba === "Corpo" && <AbaCorpo corpo={carregado.corpo} intervalos={intervalos} />}
             {aba === "Roadmap" && (
               <>

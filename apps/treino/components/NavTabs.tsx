@@ -14,8 +14,8 @@ const TABS = [
 // com um filete no topo. Cada toque tem 56 px de altura.
 export function NavTabs() {
   const pathname = usePathname();
-  // A área /isabela tem navegação própria (app/isabela/layout.tsx).
-  if (pathname.startsWith("/isabela")) return null;
+  // A área /isabela tem navegação própria e /painel usa sua própria barra de seções.
+  if (pathname.startsWith("/isabela") || pathname.startsWith("/painel")) return null;
 
   const ativa = TABS.findIndex(({ href }) => (href === "/" ? pathname === "/" : pathname.startsWith(href)));
 

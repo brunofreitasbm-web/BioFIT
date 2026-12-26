@@ -20,7 +20,30 @@ const PESOS_PADRAO = {
   carga: 0.1, // carga dos últimos 3 dias contra o habitual
 } as const;
 
-type ChaveComponente = keyof typeof PESOS_PADRAO;
+export const ROTULOS_COMPONENTES: Record<ChaveComponente, string> = {
+  hrv: "VFC",
+  fcRepouso: "FC de repouso",
+  sono: "Sono",
+  bodyBattery: "Body Battery",
+  carga: "Carga 72 h",
+};
+
+/** Converte pesos que somam 1 em inteiros percentuais que somam exatamente 100 (método dos maiores restos). */
+export function pesosPercentuais(pesos: number[]): number[] {
+  if (pesos.length === 0) return [];
+  const exatos = pesos.map((p) => p * 100);
+  const pisos = exatos.map((v) => Math.floor(v));
+  let resto = 100 - pisos.reduce((a, b) => a + b, 0);
+  const ordem = exatos
+    .map((v, i) => ({ i, frac: v - pisos[i] }))
+    .sort((a, b) => b.frac - a.frac || a.i - b.i);
+  for (let k = 0; k < resto && k < ordem.length; k++) {
+    pisos[ordem[k].i] += 1;
+  }
+  return pisos;
+}
+
+export type ChaveComponente = keyof typeof PESOS_PADRAO;
 
 interface ComponenteProntidao {
   chave: ChaveComponente;
@@ -55,7 +78,7 @@ export function recomendacaoDe(score: number): Recomendacao {
 
 const TEXTOS: Record<Recomendacao, string> = {
   pesado: "Pronto para carga alta: pode buscar as séries de topo.",
-  moderado: "Treino normal. Evite falhar nas primeiras séries.",
+  moderado: "Evite falhar nas primeiras séries.",
   leve: "Reduza o volume em cerca de 30% ou mantenha a carga com RIR maior.",
   recuperar: "Priorize descanso, sono e caminhada leve.",
 };

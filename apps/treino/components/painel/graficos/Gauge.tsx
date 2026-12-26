@@ -1,12 +1,25 @@
+import { cn } from "@/lib/cn";
 import { PRONTIDAO_LEVE_MIN, PRONTIDAO_MODERADO_MIN, PRONTIDAO_PESADO_MIN } from "@/lib/painel/prontidao";
 
 // Medidor semicircular 0–100. A cor segue a recomendação, mas o número e o texto também
 // aparecem: a cor nunca é o único canal de informação.
 
 const COR = (v: number) =>
-  v >= PRONTIDAO_PESADO_MIN ? "stroke-accent" : v >= PRONTIDAO_MODERADO_MIN ? "stroke-brand" : v >= PRONTIDAO_LEVE_MIN ? "stroke-brand/60" : "stroke-danger";
+  v >= PRONTIDAO_PESADO_MIN ? "stroke-accent" : v >= PRONTIDAO_MODERADO_MIN ? "stroke-brand" : v >= PRONTIDAO_LEVE_MIN ? "stroke-warn" : "stroke-danger";
 
-export function Gauge({ valor, rotulo, sub }: { valor: number | null; rotulo: string; sub?: string }) {
+export function Gauge({
+  valor,
+  rotulo,
+  badge,
+  badgeClassName,
+  sub,
+}: {
+  valor: number | null;
+  rotulo: string;
+  badge?: string;
+  badgeClassName?: string;
+  sub?: string;
+}) {
   const R = 70;
   const C = Math.PI * R;
   const v = valor === null ? 0 : Math.min(100, Math.max(0, valor));
@@ -21,11 +34,20 @@ export function Gauge({ valor, rotulo, sub }: { valor: number | null; rotulo: st
         <text x={90} y={78} textAnchor="middle" className="fill-ink font-display" fontSize={40} fontWeight={700}>
           {valor ?? "—"}
         </text>
-        <text x={90} y={98} textAnchor="middle" className="fill-ink-muted" fontSize={11}>
+        <text x={90} y={98} textAnchor="middle" className="fill-ink-muted" fontSize={12}>
           {rotulo}
         </text>
       </svg>
-      {sub && <figcaption className="mt-1 text-center text-xs text-ink-muted">{sub}</figcaption>}
+      {(badge || sub) && (
+        <figcaption className="mt-2 flex flex-col items-center gap-1.5 text-center">
+          {badge && (
+            <span className={cn("inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold", badgeClassName)}>
+              {badge}
+            </span>
+          )}
+          {sub && <p className="text-xs leading-relaxed text-ink-muted">{sub}</p>}
+        </figcaption>
+      )}
     </figure>
   );
 }

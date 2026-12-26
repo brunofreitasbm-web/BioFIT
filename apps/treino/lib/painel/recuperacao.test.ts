@@ -3,7 +3,7 @@ import { carga72Relativa, resumoCarga, serieCarga, trimpTreino, zonaAcwr } from 
 import { alertaPrecoce, defasagemDoseResposta, horarioTreinoVsSono, janelaIdeal, sonoVsDesempenho } from "./cruzamentos";
 import { correlacao, intervaloIso, zscore } from "./estatistica";
 import { somaDias } from "@/lib/datas";
-import { calcularProntidao, recomendacaoDe } from "./prontidao";
+import { calcularProntidao, pesosPercentuais, recomendacaoDe } from "./prontidao";
 import type { DiaForca, DiaRecuperacao, TreinoGarmin } from "./tipos";
 
 function dia(data: string, o: Partial<DiaRecuperacao> = {}): DiaRecuperacao {
@@ -183,6 +183,19 @@ describe("prontidão", () => {
     const ranks = Array.from({ length: 101 }, (_, score) => ordem.indexOf(recomendacaoDe(score)));
     for (let i = 1; i < ranks.length; i++) expect(ranks[i]).toBeGreaterThanOrEqual(ranks[i - 1]);
     expect(new Set(ranks)).toEqual(new Set([0, 1, 2, 3]));
+  });
+
+  it("pesosPercentuais soma exatamente 100% mesmo com dízimas (ex.: 4/9, 3/9, 2/9)", () => {
+    const pcts = pesosPercentuais([4 / 9, 3 / 9, 2 / 9]);
+    expect(pcts).toEqual([45, 33, 22]);
+    expect(pcts.reduce((a, b) => a + b, 0)).toBe(100);
+    expect(pesosPercentuais([])).toEqual([]);
+  });
+
+  it("texto de recomendação moderada não repete o rótulo 'Treino normal'", () => {
+    const p = calcularProntidao([dia("2026-10-11", { bodyBatteryAcordar: 63 })], "2026-10-11");
+    expect(p.recomendacao).toBe("moderado");
+    expect(p.texto).not.toMatch(/^Treino normal/i);
   });
 });
 
